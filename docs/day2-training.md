@@ -6,6 +6,8 @@ Nov 27, 2026
 
 On Day 1 every program was built with `-O0`, so the code followed the source line by line. Real programs are built with optimization. Today you read the same programs at `-O2` and learn how functions pass arguments and use the stack. You also see how inlining and tail calls change what both tools show.
 
+Then you read floating-point code, and learn to tell MinGW's library code from the program's own. The day ends with a checkpoint: a program you solve on your own.
+
 **Why this matters.** Almost every program you will meet outside this course is a release build. Installers, games, drivers and Windows itself are compiled with optimization, so `-O0` code is the exception. If you can only read `-O0` code, you can only read code built for debugging.
 
 **Goals for the day**
@@ -16,16 +18,24 @@ On Day 1 every program was built with `-O0`, so the code followed the source lin
 4. Set function signatures in Ghidra so the decompiler shows the right arguments.
 5. Use x64dbg's call stack to see how the program got where it is, and know when a tail call hides a step.
 6. Match functions between an `-O0` and an `-O2` build with Version Tracking.
+7. Tell the MinGW startup and library code from the program's own code, with and without symbols.
+8. Read floating-point code: the XMM registers, the scalar instructions, and the jumps after `comisd`.
+9. Solve an unseen program on your own, with the Day 0 method.
 
 **What you need**
 
 - The portable kit and the course repo, as on Day 1.
 - Your Day 1 Ghidra project with `ex1.exe`, `ex2.exe` and `ex3.exe` analyzed, and your Day 1 notes.
-- Today's programs in `lab/day2`. Three of them are the Day 1 sources built again with `-O2`, so you already know the answers to those.
+- Today's programs in `lab/day2`. Three of them are the Day 1 sources built again with `-O2`, so you already know the answers to those. One more is Day 1's `ex2` built with its symbol names.
+- The notes template from Day 0, [analysis-notes.md](templates/analysis-notes.md), for the checkpoint.
 
 **Before you start**
 
 Read [The stack and the calling convention](primers/05-stack-and-calls.md) in full; today builds on all of it. Skim the `-O2` section of [How C control flow compiles](primers/06-control-flow.md). If registers or flags feel shaky, reread [Registers and flags](primers/02-registers-and-flags.md).
+
+For Module 2B, read three new primer sections: [The XMM registers](primers/02-registers-and-flags.md#the-xmm-registers), [Floating-point compares and jumps](primers/02-registers-and-flags.md#floating-point-compares-and-jumps) and [Floating-point arguments and return values](primers/05-stack-and-calls.md#floating-point-arguments-and-return-values). They take about 15 minutes together.
+
+For the checkpoint, reread the method in the Day 0 primer, [How to approach a program](primers/00-approach.md).
 
 Throughout the guide, pointers that start with "Primer:" lead to the exact primer section behind a step. Follow them when a step doesn't make sense, then come back.
 
@@ -41,25 +51,28 @@ The kit's GCC may be newer and pick other registers, offsets and instruction ord
 
 ## Schedule
 
-The day runs about 7 hours 15 minutes with breaks, and roughly half of it is hands-on exercise time. The extra-credit challenges in "Beyond this lesson" are outside this schedule.
+The day runs about 7 hours 30 minutes with breaks, and roughly half of it is hands-on exercise time. The extra-credit challenges in [Beyond this lesson](#beyond-this-lesson) are outside this schedule. Three exercises from earlier versions of this guide are now extra credit there: `ex1` and `ex3` at `-O2`, and the shorter call stack in x64dbg.
 
 | Time | Block | What you do |
 | --- | --- | --- |
 | 0:00–0:20 | Module 0: Setup | Snapshot the VM, build the Day 2 programs |
 | 0:20–1:00 | Module 1A: What `-O2` changes | Inlining, registers, arithmetic, loops; analyzer options; worked examples |
-| 1:00–2:15 | Exercise 1.1–1.4 | Compare `ex1o2`, `ex2o2`, `ex3o2` with Day 1; Version Tracking on `ex2` |
-| 2:15–2:30 | Break |  |
-| 2:30–3:05 | Module 2A: The stack and the calling convention | Frames, shadow space, stack arguments, function signatures; a seven-argument example |
-| 3:05–4:05 | Exercise 2.1–2.3 | Map the call chain in `ex4`; read stack arguments; the call stack in x64dbg |
-| 4:05–4:50 | Lunch |  |
-| 4:50–5:45 | Module 3: Inlining and tail calls | A tail-call example; Exercise 3.1–3.2 on `ex4o2` |
-| 5:45–6:45 | Module 4: Capstone | Recover the boarding pass from `ex5` with both tools |
-| 6:45–7:00 | Review | Go over the answer key and write up your notes |
-| 7:00–7:15 | Wrap-up | Cheat sheet additions and the plan for Day 3 |
+| 1:00–1:25 | Exercise 1.1 | Find what became of `make_serial` in `ex2o2` |
+| 1:25–1:45 | Module 1B and Exercise 1.2: Library code | `ex2sym` against `ex2`: symbols, startup code, Function ID |
+| 1:45–2:05 | Exercise 1.3 | Version Tracking from `ex2` to `ex2o2` |
+| 2:05–2:20 | Break |  |
+| 2:20–2:55 | Module 2A: The stack and the calling convention | Frames, shadow space, stack arguments, function signatures; a seven-argument example |
+| 2:55–3:55 | Exercise 2.1–2.3 | Map the call chain in `ex4`; read stack arguments; the call stack in x64dbg |
+| 3:55–4:40 | Lunch |  |
+| 4:40–5:10 | Module 2B and Exercise 2.4: Floating point | XMM registers, `comisd` and its jumps; recover the fuel load in `ex6` |
+| 5:10–5:50 | Module 3: Inlining and tail calls | A tail-call example; Exercise 3.1 on `ex4o2` |
+| 5:50–6:35 | Module 4: Capstone | Recover the boarding pass from `ex5` with both tools |
+| 6:35–7:20 | Checkpoint | Solve `checkpoint.exe` on your own and write it up |
+| 7:20–7:30 | Wrap-up | Check the answer key, cheat sheet additions, the plan for Day 3 |
 
 ## Module 0: Build the practice programs (20 min)
 
-Today's programs are in the repo's `lab/day2` folder. Three of them reuse the Day 1 sources; the Day 2 Makefile builds them again with `-O2`.
+Today's programs are in the repo's `lab/day2` folder. Four of them reuse the Day 1 sources: the Day 2 Makefile builds three again with `-O2`, and one without `-s`.
 
 | Program | Source | Built with | What it is |
 | --- | --- | --- | --- |
@@ -69,27 +82,34 @@ Today's programs are in the repo's `lab/day2` folder. Three of them reuse the Da
 | `ex4.exe` | [ex4\_chain.c](../lab/day2/ex4_chain.c) | `-O0` | An access code checked through a chain of calls |
 | `ex4o2.exe` | [ex4\_chain.c](../lab/day2/ex4_chain.c) | `-O2` | The same program, optimized |
 | `ex5.exe` | [ex5\_boarding.c](../lab/day2/ex5_boarding.c) | `-O2` | A boarding pass that is never stored as a string |
+| `ex6.exe` | [ex6\_float.c](../lab/day2/ex6_float.c) | `-O2` | A fuel calculator that works in `double` |
+| `ex2sym.exe` | [ex2\_serial.c](../lab/day1/ex2_serial.c) | `-O0`, no `-s` | Day 1's serial check, with its symbol names kept |
+| `checkpoint.exe` | not shown | `-O2` | The end-of-day checkpoint |
 
-Don't open `ex4_chain.c` or `ex5_boarding.c` yet. The aim is to recover them with the tools.
+Don't open `ex4_chain.c`, `ex5_boarding.c` or `ex6_float.c` yet. The aim is to recover them with the tools. The checkpoint's source is in the answer folder, `lab/solutions/day2`; don't open it at all.
 
-You know what `ex1`, `ex2` and `ex3` do, so every difference in their `-O2` builds comes from the optimizer.
+You know what `ex1`, `ex2` and `ex3` do, so every difference in their `-O2` builds comes from the optimizer. Today's exercises use `ex2o2`; `ex1o2` and `ex3o2` are for the extra credit.
 
 **Compile** with `make`. Open `RE-Portable\Devkit.cmd`; its shell starts in the repo's `lab` folder. Then run:
 
 ```bash
 make day1     # rebuilds bin/day1/ if you cleaned it
-make day2     # builds bin/day2/ex1o2.exe ... ex5.exe
+make day2     # builds bin/day2/ex1o2.exe ... ex6.exe, ex2sym.exe and checkpoint.exe
 ```
 
 The executables go into `bin/day2`. Every program gets the usual `-O0 -s -Wall`. For the optimized ones, the Day 2 Makefile adds `-O2` after it, and the last `-O` option wins. Plain `make` builds every day at once.
 
+For `ex2sym`, the Makefile leaves out `-s`, so the symbol names stay in the file.
+
 `make` prints each `gcc` command it runs, so you can check that the optimized programs got `-O2`.
 
-Run each new program once with a wrong answer: `ex4` asks for an access code and `ex5` for a boarding pass. Then import all six into your Day 1 Ghidra project and analyze them. Leave the analysis options at their defaults for now; Exercise 1.1 looks at them.
+Run each new program once with a wrong answer. `ex4` asks for an access code, `ex5` for a boarding pass and `ex6` for a fuel load.
 
-**Common mistake.** Importing `bin/day1/ex1.exe` again instead of `bin/day2/ex1o2.exe` gives you two identical programs. Check the file name in the project window before you analyze.
+Then import `ex2o2`, `ex2sym`, `ex4`, `ex4o2`, `ex5` and `ex6` into your Day 1 Ghidra project and analyze them. Leave the analysis options at their defaults for now; Exercise 1.2 looks at them. Import `checkpoint.exe` only when you reach the checkpoint.
 
-## Module 1: Optimized code (1 h 55 min)
+**Common mistake.** Importing `bin/day1/ex2.exe` again instead of `bin/day2/ex2o2.exe` gives you two identical programs. Check the file name in the project window before you analyze.
+
+## Module 1: Optimized code and library code (1 h 45 min)
 
 ### 1A. What `-O2` changes (40 min)
 
@@ -441,24 +461,10 @@ add   eax, edx                     ; + p[1]
 
 A run of near-identical blocks with offsets `+0x1`, `+0x2`, `+0x3` is an unrolled loop. An unfamiliar start value may be a known constant already put through the first step.
 
-### Exercise 1.1: ex1 at -O2, side by side (15 min)
+### Exercise 1.1: Where did make\_serial go? (25 min)
 
-1. Open `ex1o2.exe` in the CodeBrowser. Open Day 1's `ex1.exe` in the same CodeBrowser with File → Open. Each program gets its own tab above the Listing.
-2. Find `main` in `ex1o2` from the "Access granted!" string, as on Day 1, and rename it.
-3. Compare the two `main` functions in the Listing. How does the `-O2` one set up its frame: does it start with `push rbp`, and does it realign the stack with `and rsp, -16`? Is `strcmp` still called? At `-O2`, GCC may replace it with its own compares against large constants loaded with `movabs`. If you see those, read the constants as text: they are little-endian ([Little-endian byte order](primers/01-numbers-and-data.md#little-endian-byte-order)).
-4. Compare the decompiler output. If `strcmp` is still called, it looks almost the same even though the instructions differ. If GCC inlined the compare, the decompiler shows the comparison as numbers instead of a string; note which you got.
-5. Open Analysis → Auto Analyze for `ex1o2` and read the list of analyzers. Find **Decompiler Parameter ID**; it uses the decompiler to work out each function's parameters. If it is not ticked, tick it and click Analyze.
-
-**Write down:** the number of instructions in each `main`, and one difference you can see in the Listing but not in the decompiler.
-
-**What to look at.** Read the first five or six instructions of each `main`. At `-O0`, the arguments for each call are built in RAX and copied, as in the primer's [worked example](primers/05-stack-and-calls.md#worked-example-ex3s-main). At `-O2`, look for addresses that are loaded straight into RCX or RDX, or kept in a non-volatile register.
-
-**Common mistakes.** The decompiler follows the tab you clicked last, so you may be reading the wrong program's `main`. Check the tab name above the Listing before you compare. To count instructions, count the instruction lines in the Listing from the first one to the last `ret`.
-
-### Exercise 1.2: Where did make\_serial go? (25 min)
-
-1. Open `ex2o2.exe` and find `main` from "Invalid serial."
-2. On Day 1, `main` called `make_serial`. Look for that call now. Is there one?
+1. Open `ex2o2.exe` in the CodeBrowser and find `main` from "Invalid serial."
+2. Open Day 1's `ex2.exe` in the same CodeBrowser with File → Open. Each program gets its own tab above the Listing. On Day 1, `main` called `make_serial`. Look for that call in `ex2o2` now. Is there one?
 3. Find the loop inside `main` that walks the name. Open the Function Graph and point out the loop.
 4. Find the three constants you know from Day 1: `0x1337`, 31 and `0xC0FFEE`. One of them may not appear as a number. Work out how the multiply by 31 is done instead.
 5. Run your Day 1 keygen for a new name and check the serial against `ex2o2.exe`. The code changed; the algorithm did not.
@@ -471,22 +477,50 @@ A run of near-identical blocks with offsets `+0x1`, `+0x2`, `+0x3` is an unrolle
 
 **Common mistakes.** A search for `0x1f` that finds nothing doesn't mean the multiply is gone. It means it is no longer a multiply instruction. If the keygen disagrees with `ex2o2.exe`, check that you typed the serial in hex, as on Day 1.
 
-### Exercise 1.3: ex3 at -O2 (15 min)
+The decompiler follows the tab you clicked last, so check the tab name above the Listing before you compare.
 
-1. Open `ex3o2.exe` and find `main` from "Bad license key."
-2. Find the `IsDebuggerPresent` call and the branch to "Debugger detected. Bye."
-3. Find the XOR with `0x42`. On Day 1 it was in its own `decode` function. Where is it now?
-4. If the loop uses XMM registers and `pxor`, the compiler is working on 16 bytes at a time. Find where it handles the bytes that are left over.
+### 1B. Library code and the program's own (5 min)
 
-**Write down:** whether `decode` still exists, and where the decoded key is written.
+Most of a small program is not its author's code. MinGW links in startup code, which runs before and after `main`, and parts of the C runtime, such as `printf`. On Day 1 you skipped all of it by starting from a string.
 
-**Why this step matters.** Decoders for hidden strings are small, so the optimizer often inlines them. Finding the decode loop and the buffer it writes is the skill you need for string obfuscation on Day 14.
+**What `-s` removes.** A PE file can carry a symbol table: the names and addresses of functions and globals. `-s` strips it, and any debug sections too. The code doesn't change: `ex2.exe` and `ex2sym.exe` come from the same source and options, so every function sits at the same address in both.
 
-**What to look at.** The `IsDebuggerPresent` call is still made through the IAT, as on Day 1, because a DLL function can't be inlined. Primer: [Imports and the IAT](primers/04-memory-layout.md#imports-and-the-iat). For the XOR, look for `0x42` in `main`'s Listing and read the instructions around it.
+**The startup chain.** The entry point is not `main`. In a MinGW console program it is `mainCRTStartup`, which calls `__tmainCRTStartup` to set up the runtime. That function calls `__main`, then calls `main` with `argc`, `argv` and `envp`, and finally passes `main`'s result to `exit`.
 
-**Common mistakes.** A loop that handles 16 bytes at a time is usually followed by a plain loop or a few single-byte steps for the rest. Both parts are the same source loop; don't treat them as two algorithms. If you see no XMM registers at all, your compiler chose a plain loop, and step 4 doesn't apply.
+GCC also puts a call to `__main` at the start of `main` itself. Primer: [The hidden call: \_\_main](primers/05-stack-and-calls.md#the-hidden-call-__main).
 
-### Exercise 1.4: Match ex2 and ex2o2 with Version Tracking (20 min)
+**Spotting library code without names.** These signs help in a stripped build:
+
+- Strings. The program's own functions use the strings you see in its messages. Runtime functions use few strings, mostly error messages such as "Mingw-w64 runtime failure:".
+- Calls into DLLs. A one-instruction `jmp` through the IAT is an import stub, not code to reverse. Primer: [Imports and the IAT](primers/04-memory-layout.md#imports-and-the-iat).
+- Position. In MinGW builds the program's own functions sit close together near the start of `.text`, just after the startup code.
+- The path from the entry point. A function that runs before `main` is startup code.
+- Exact matches. Functions that stay byte-for-byte the same between an `-O0` and an `-O2` build are almost always runtime code, which comes precompiled. Exercise 1.3 uses this.
+
+**Function ID.** Ghidra's Function ID analyzer hashes each function and looks the hash up in databases of known library functions. On a match it gives the function the library name. The databases that come with Ghidra are built from Microsoft Visual Studio's libraries, so MinGW's runtime may get few names or none.
+
+Treat Function ID as "see what it finds". A short function can match a wrong name, so check each name against what the function does.
+
+### Exercise 1.2: ex2 with its symbols (15 min)
+
+1. Open `ex2sym.exe` in the CodeBrowser. If Ghidra reports debug information during import or analysis, accept the defaults.
+2. In the Symbol Tree, open Functions. Estimate how many functions there are, and find `main` and `make_serial`.
+3. Note `main`'s address. Open `ex2.exe` from Day 1 in the same CodeBrowser and go to that address with `G`. Is it the function you renamed `main` on Day 1?
+4. In `ex2sym`, start at the entry point (the `entry` function, under Exports in the Symbol Tree) and follow the calls down to `main`. Note what is loaded into ECX, EDX and R8 just before the call.
+5. In `ex2.exe`, find the call to `main` the same way, from the entry point, without using any string.
+6. Open Window → Memory Map and note the size of `.text`. Compare it with the size of `main` and `make_serial` together.
+7. In `ex2.exe`, open Analysis → Auto Analyze and read the list of analyzers. Find **Function ID** and **Decompiler Parameter ID**, which uses the decompiler to work out each function's parameters. If Decompiler Parameter ID is not ticked, tick it and click Analyze.
+8. Function ID normally runs during auto-analysis, so `ex2.exe` may already have its results. Run it once more with Analysis → One Shot → Function ID. Then look in the Symbol Tree for function names that are not `FUN_` names or imports. For each one, look at the function and decide whether you believe the name.
+
+**Write down:** roughly how many functions `ex2sym` has, the chain from the entry point to `main`, and the registers loaded for `main`. Add how much of `.text` is the program's own code, and what Function ID named.
+
+**Why this step matters.** In a real stripped program, most functions are library code. Recognizing them quickly keeps you from reversing `printf` by mistake.
+
+**What to look at.** The call to `main` is the next call after the one to `__main`, and its arguments are loaded from global variables. Library names in `ex2sym` often start with `_` or `__`, or name a C runtime function.
+
+**Common mistakes.** Addresses only line up between builds made with the same options, so don't compare `ex2sym` with `ex2o2` this way. If Function ID finds nothing, that is a normal result for MinGW code, not a mistake.
+
+### Exercise 1.3: Match ex2 and ex2o2 with Version Tracking (20 min)
 
 Version Tracking compares two programs and pairs up functions and data that correspond. It carries your renames and comments from one build to another, such as from an old version of a program to a new one.
 
@@ -507,7 +541,9 @@ Version Tracking compares two programs and pairs up functions and data that corr
 
 **Common mistakes.** If you swap source and destination, names flow the wrong way, from the build you haven't renamed. Start a new session with the right order. If Data Reference Match finds nothing, go back to step 5 and check that the data matches were accepted, not just selected.
 
-## Module 2: The stack and the calling convention (1 h 35 min)
+**Stretch goal:** start a second session with `ex2sym.exe` as the source and `ex2o2.exe` as the destination, and run Exact Function Bytes Match. Apply the function names from the runtime matches. The stripped `-O2` build now has names for much of its library code, taken from a build that kept them.
+
+## Module 2: The stack and the calling convention (2 h 5 min)
 
 ### 2A. Stack frames and arguments (35 min)
 
@@ -524,7 +560,7 @@ Primer: [What the stack is](primers/05-stack-and-calls.md#what-the-stack-is), [P
 **The Windows x64 calling convention** (Day 1 covered the first point):
 
 - The first four integer or pointer arguments go in RCX, RDX, R8 and R9. A 32-bit argument uses the lower half: ECX, EDX, R8D, R9D.
-- Arguments five and up go on the stack. Floating-point arguments use XMM0 to XMM3 instead; today's programs have none.
+- Arguments five and up go on the stack. Floating-point arguments use XMM0 to XMM3 instead; Module 2B covers them.
 - The caller always reserves 32 bytes just above the return address, the **shadow space** (also called home space). The callee may save RCX, RDX, R8 and R9 there.
 - So at the `call`, argument 5 is at `[rsp+0x20]` and argument 6 at `[rsp+0x28]`. Inside the callee, the return address moves them 8 bytes up, to `[rsp+0x28]` and `[rsp+0x30]`.
 - The result comes back in RAX (EAX for 32 bits).
@@ -697,7 +733,102 @@ Notice that no `-O2` instruction saves the register arguments; the shadow space 
 
 Primer: [ASLR: why x64dbg's addresses differ](primers/04-memory-layout.md#aslr-why-x64dbgs-addresses-differ).
 
-## Module 3: Inlining and tail calls (55 min)
+### 2B. Floating-point code (10 min)
+
+`float` and `double` values live in their own registers, XMM0 to XMM15, and use their own instructions. The method doesn't change: find where each value comes from, and read the compare that decides the branch.
+
+- **Registers.** Scalar code uses the low 64 bits of an XMM register for a `double` and the low 32 bits for a `float`.
+- **Instructions.** The suffix gives the type: `sd` for `double`, `ss` for `float`. `movsd` loads or stores, and `addsd`, `subsd`, `mulsd` and `divsd` do the arithmetic.
+- **Conversions.** `cvtsi2sd` turns an `int` into a `double`. `cvttsd2si` turns a `double` into an `int` and drops the fraction, like a C cast.
+- **Constants.** There is no instruction that loads a floating-point constant directly. Each constant sits in `.rdata` and is read RIP-relative, and Ghidra's decompiler shows its value.
+- **Compares.** `comisd` and `ucomisd` set ZF, PF and CF the way an unsigned compare does. So the jumps after them are `ja`, `jae`, `jb` and `jbe`, never `jg` or `jl`.
+- **Arguments.** Floating-point arguments 1 to 4 go in XMM0 to XMM3, by position. In `f(int a, double b)`, `a` is in ECX and `b` in XMM1. The result comes back in XMM0.
+- **Saved registers.** XMM6 to XMM15 are non-volatile. A function that keeps a `double` across a call saves one of them with `movups` or `movaps` at its start.
+
+Primer: [The XMM registers](primers/02-registers-and-flags.md#the-xmm-registers), [Floating-point compares and jumps](primers/02-registers-and-flags.md#floating-point-compares-and-jumps) and [Floating-point arguments and return values](primers/05-stack-and-calls.md#floating-point-arguments-and-return-values).
+
+**In x64dbg.** The register pane shows the XMM registers below the general-purpose ones, in its FPU section. You may need to scroll down or show that section first. They are shown in hex by default, so a `double` reads as a 64-bit pattern such as `0x3FF0000000000000`, which is 1.0.
+
+#### Worked example 6: a double argument and a compare
+
+This is not one of today's programs.
+
+```c
+double area(int w, double h) { return w * h * 0.5; }
+
+void check_temp(double t) {
+    if (t > 37.5) fever();
+}
+```
+
+Reverser's pseudo-code:
+
+```
+area:        return (double)w * h * 0.5
+check_temp:  if (t > 37.5) fever()
+```
+
+At `-O0`, `area` saves both arguments in their home slots. `h` is the second argument, so it uses the second slot, even though it arrived in XMM1 rather than RDX:
+
+```
+push     rbp
+mov      rbp, rsp
+mov      dword ptr [rbp+0x10], ecx    ; w, home slot 1
+movsd    qword ptr [rbp+0x18], xmm1   ; h, home slot 2
+pxor     xmm0, xmm0                   ; clear XMM0 before the conversion
+cvtsi2sd xmm0, dword ptr [rbp+0x10]   ; (double)w
+movupd   xmm1, xmm0
+mulsd    xmm1, qword ptr [rbp+0x18]   ; w * h
+movsd    xmm0, qword ptr [.Lhalf]     ; 0.5, read from .rdata
+mulsd    xmm0, xmm1                   ; the result, in XMM0
+pop      rbp
+ret
+```
+
+At `-O2` the arguments stay in their registers:
+
+```
+pxor     xmm0, xmm0
+cvtsi2sd xmm0, ecx                    ; (double)w
+mulsd    xmm0, xmm1                   ; * h
+mulsd    xmm0, qword ptr [.Lhalf]     ; * 0.5; the bytes are 0x3FE0000000000000
+ret
+```
+
+`check_temp` at `-O2` is a compare and an unsigned-style jump:
+
+```
+comisd   xmm0, qword ptr [.Ltemp]     ; t compared with 37.5 from .rdata
+ja       .Lfever                      ; CF = 0 and ZF = 0: t > 37.5
+ret
+.Lfever:
+jmp      fever                        ; a tail call, as in Module 3
+```
+
+`ja` reads CF and ZF. If `t` is NaN, `comisd` sets CF, so `ja` is not taken, as C requires.
+
+### Exercise 2.4: The fuel calculator in ex6 (20 min)
+
+`ex6.exe` asks how much fuel to load for a trip. One whole number of litres is accepted.
+
+1. Open `ex6.exe` in the CodeBrowser and find `main` from "Trip plan accepted."
+2. Find the two calls that come after the input is checked. For the first, find what is loaded into ECX and into XMM1. Follow the XMM1 load into `.rdata` and read its value.
+3. Go into the first function. Edit its signature to `double range_km(int litres, double per_100km)`. Read its instructions: which one converts `litres`, and which constants does it use?
+4. Go into the second function. What does its `cvttsd2si` do to the result? Give it a name and a signature.
+5. Back in `main`, find each `comisd` and the jump after it. Write the accept condition as one line of C.
+6. Which register keeps the first result while the second function runs? Find where `main` saves that register at its start.
+7. Work out which fuel load passes, and run `ex6.exe` with it. Python is fine for the arithmetic.
+8. In x64dbg, break on the first `comisd`, run with your answer, and read the register it compares. Check its hex value against your result.
+
+**Write down:** the constants and their values, the accept condition, the register that survives the call and why, and the fuel load.
+
+**Why this step matters.** Prices, physics, sensor readings and game logic all use floating point. The instructions look unfamiliar, but the reading is the same as for integer code.
+
+**What to look at.** Read `comisd a, b` followed by `jb` as "jump if a is below b". In Ghidra, a value in `.rdata` that is used by `mulsd` or `comisd` is an 8-byte `double`. If the Listing shows it as a large hex number, decode it with Python: `struct.unpack("<d", (0x3FF0000000000000).to_bytes(8, "little"))[0]` prints 1.0, after `import struct`.
+
+**Common mistakes.** XMM1 holds the second argument even when XMM0 is unused, because the slot depends on the position. A double's bytes read as an integer are meaningless; always decode them as a `double`. Don't forget the truncation: `cvttsd2si` turns 3.9 into 3.
+
+## Module 3: Inlining and tail calls (40 min)
 
 **Inlining**, again: a small function's body is copied into the caller. When the helper is short enough, it can shrink to a single instruction.
 
@@ -713,7 +844,7 @@ Primer: [Call and ret](primers/05-stack-and-calls.md#call-and-ret) explains why 
 
 **Telling a tail call from an ordinary jump.** Every function has jumps inside it, for `if` and loops. A tail call is a `jmp` to the start of another function, usually as the last instruction of a block. In Ghidra its target is a function name, not a `LAB_` label, and the decompiler shows it as a call whose result is returned.
 
-#### Worked example 6: a tail call
+#### Worked example 7: a tail call
 
 This is not one of today's programs.
 
@@ -790,26 +921,13 @@ Two details are worth noting. The `-O0` test `jns` and the `-O2` test `js` jump 
 
 **Common mistakes.** The functions may sit in a different order than in the `-O0` build, so match them by what they do, not by address. If a `jmp` target shows as a `LAB_` label instead of a function, Ghidra did not create a function there. Check whether the target is the start of a function you already know.
 
-### Exercise 3.2: The shorter call stack (15 min)
-
-1. Open `ex4o2.exe` in x64dbg, line up the addresses, and break on the first instruction of `check_door`.
-2. Run it and type any number. Open the Call Stack tab. Compare it with Exercise 2.3. Which callers are missing?
-3. Restart it (Ctrl+F2). Break on the call to `check_access` in `main`, and step with F7 until you reach `check_door`. Watch RSP at each `jmp`.
-4. Read EDX at `check_door`. It should be the same code as in `ex4.exe`.
-
-**Stretch goal:** run Version Tracking with `ex4.exe` as the source and `ex4o2.exe` as the destination. Which correlators match the functions that survived?
-
-**What to look at.** Write down RSP at each `call` and each `jmp` as you step, in a small table. Compare it with RSP at the same point in `ex4.exe`. The difference is the frames the `-O2` build never built.
-
-**Common mistakes.** Stepping with F8 at the `call` to `check_access` runs the whole chain at once and you miss it. Use F7 there. If you overshoot, restart with Ctrl+F2 and run to your breakpoint again.
-
-## Module 4: Capstone, the boarding pass in ex5 (1 h)
+## Module 4: Capstone, the boarding pass in ex5 (45 min)
 
 `ex5.exe` is built only at `-O2`. Its boarding pass is put together on the stack at runtime and is never stored as one string. Use Ghidra to find how it is built, then x64dbg to read it from memory.
 
 **Why this matters in real RE.** Programs sometimes build strings on the stack so that a strings search misses them, and compilers do it on their own for short copies. Either way, you have to read the stores.
 
-### Part A: Static analysis in Ghidra (25 min)
+### Part A: Static analysis in Ghidra (20 min)
 
 1. Import and analyze `ex5.exe`. Search Defined Strings for anything that looks like a pass. You won't find the whole pass.
 2. Find `main` from "Boarding pass rejected." Follow the call that receives your input, and rename the functions you find.
@@ -825,7 +943,7 @@ In Python, `(0x34333231).to_bytes(4, "little")` prints `b'1234'`; use the same p
 
 **Common mistakes.** Reading the hex digits from left to right gives the characters in reverse order. Missing one write leaves a gap, so check that the offsets cover the whole pass with no holes. The zero byte at the end is the terminator, not part of the pass.
 
-### Part B: Dynamic analysis in x64dbg (25 min)
+### Part B: Dynamic analysis in x64dbg (20 min)
 
 1. Open `ex5.exe` in x64dbg and press F9 to reach the entry point.
 2. Open the Symbols tab, select the C runtime DLL (`msvcrt.dll`), find `strcmp`, and press F2 on it.
@@ -839,7 +957,26 @@ In Python, `(0x34333231).to_bytes(4, "little")` prints `b'1234'`; use the same p
 
 **What to look at.** A breakpoint on a DLL function stops for every caller, including the C runtime's own startup code. Check the Call Stack tab each time it stops; only continue when the chain leads back to `ex5.exe`. To decide which caller's frame holds the pass, compare its address with RSP at each level of the call stack.
 
-**Deliverable:** a half-page write-up. Cover the pass, how and where it is built, and which functions were inlined. Add the call chain from `main` to `strcmp`, and why the last call is not a tail call.
+**Deliverable (5 min):** a short write-up. Cover the pass, how and where it is built, and which functions were inlined. Add the call chain from `main` to `strcmp`, and why the last call is not a tail call.
+
+## Checkpoint (45 min)
+
+`checkpoint.exe` is a program you haven't seen. Solve it on your own, without its source, the answer key or a classmate. It needs only today's skills and Day 1's.
+
+Work the way the Day 0 primer, [How to approach a program](primers/00-approach.md), describes, and keep your notes in the [notes template](templates/analysis-notes.md). Its source and the answer are in `lab/solutions/day2`, so keep that folder closed until you have written up your result.
+
+**The task.** The program asks for a locker number, then a PIN. Find out how the right PIN is decided, and show that you can open any locker.
+
+**Deliverable:** a write-up of about a page, with:
+
+- the PIN for at least two lockers, checked against the program;
+- how the PIN is computed, as pseudo-code or a short Python keygen;
+- the call chain from `main` to the check, and how each argument travels;
+- what the optimizer did: which helpers were inlined, and how any division was done.
+
+**A suggested split.** Spend about 5 minutes running the program and finding your anchors, and 25 minutes on the static analysis. Then take 10 minutes to check your result in x64dbg and with your keygen, and 5 minutes to finish the write-up.
+
+**When you are done,** compare your write-up with the answer and model write-up in [lab/solutions/day2/checkpoint.md](../lab/solutions/day2/checkpoint.md). It also lists what a complete answer covers. If you ran out of time, note where you got stuck and which method step would have helped.
 
 ## Beyond this lesson
 
@@ -860,6 +997,11 @@ To change a source, copy it into a folder of your own first, such as `lab/mine`,
 | 3 | Recover a division from its magic number | ★★ |
 | 4 | Break the tail call | ★★★ |
 | 5 | `ex4`'s code from the `-O2` Listing alone | ★★★ |
+| 6 | `ex1` at `-O2`, side by side | ★ |
+| 7 | `ex3` at `-O2` | ★ |
+| 8 | The shorter call stack | ★★ |
+| 9 | `ex6` at `-O0` | ★ |
+| 10 | `float` instead of `double`, and an equality test | ★★ |
 
 ### 1. The optimization ladder for ex2 (★)
 
@@ -897,25 +1039,84 @@ To change a source, copy it into a folder of your own first, such as `lab/mine`,
 
 **What to check:** write `zone_key` as pseudo-code from the Listing alone, turning every multiply and shift back into C operators. Turn it into a Python function and check that it prints the code `ex4o2.exe` accepts. Compare it with your Exercise 2.2 notes only at the end.
 
+### 6. ex1 at -O2, side by side (★)
+
+**Goal:** compare the `-O0` and `-O2` builds of the smallest Day 1 program. This was Exercise 1.1 in earlier versions of this guide; its analyzer step is now in Exercise 1.2.
+
+1. Open `ex1o2.exe` in the CodeBrowser. Open Day 1's `ex1.exe` in the same CodeBrowser with File → Open. Each program gets its own tab above the Listing.
+2. Find `main` in `ex1o2` from the "Access granted!" string, as on Day 1, and rename it.
+3. Compare the two `main` functions in the Listing. How does the `-O2` one set up its frame: does it start with `push rbp`, and does it realign the stack with `and rsp, -16`? Is `strcmp` still called? At `-O2`, GCC may replace it with its own compares against large constants loaded with `movabs`. If you see those, read the constants as text: they are little-endian ([Little-endian byte order](primers/01-numbers-and-data.md#little-endian-byte-order)).
+4. Compare the decompiler output. If `strcmp` is still called, it looks almost the same even though the instructions differ. If GCC inlined the compare, the decompiler shows the comparison as numbers instead of a string; note which you got.
+**Write down:** the number of instructions in each `main`, and one difference you can see in the Listing but not in the decompiler.
+
+**What to look at.** Read the first five or six instructions of each `main`. At `-O0`, the arguments for each call are built in RAX and copied, as in the primer's [worked example](primers/05-stack-and-calls.md#worked-example-ex3s-main). At `-O2`, look for addresses that are loaded straight into RCX or RDX, or kept in a non-volatile register.
+
+**Common mistakes.** The decompiler follows the tab you clicked last, so you may be reading the wrong program's `main`. Check the tab name above the Listing before you compare. To count instructions, count the instruction lines in the Listing from the first one to the last `ret`.
+
+### 7. ex3 at -O2 (★)
+
+**Goal:** find an inlined decoder. This was Exercise 1.3 in earlier versions of this guide. Module 2B introduces the XMM registers that step 4 mentions.
+
+1. Open `ex3o2.exe` and find `main` from "Bad license key."
+2. Find the `IsDebuggerPresent` call and the branch to "Debugger detected. Bye."
+3. Find the XOR with `0x42`. On Day 1 it was in its own `decode` function. Where is it now?
+4. If the loop uses XMM registers and `pxor`, the compiler is working on 16 bytes at a time. Find where it handles the bytes that are left over.
+
+**Write down:** whether `decode` still exists, and where the decoded key is written.
+
+**Why this step matters.** Decoders for hidden strings are small, so the optimizer often inlines them. Finding the decode loop and the buffer it writes is the skill you need for string obfuscation on Day 14.
+
+**What to look at.** The `IsDebuggerPresent` call is still made through the IAT, as on Day 1, because a DLL function can't be inlined. Primer: [Imports and the IAT](primers/04-memory-layout.md#imports-and-the-iat). For the XOR, look for `0x42` in `main`'s Listing and read the instructions around it.
+
+**Common mistakes.** A loop that handles 16 bytes at a time is usually followed by a plain loop or a few single-byte steps for the rest. Both parts are the same source loop; don't treat them as two algorithms. If you see no XMM registers at all, your compiler chose a plain loop, and step 4 doesn't apply.
+
+### 8. The shorter call stack (★★)
+
+**Goal:** see in x64dbg which callers a tail call removes. Do Exercise 3.1 first. This was Exercise 3.2 in earlier versions of this guide.
+
+1. Open `ex4o2.exe` in x64dbg, line up the addresses, and break on the first instruction of `check_door`.
+2. Run it and type any number. Open the Call Stack tab. Compare it with Exercise 2.3. Which callers are missing?
+3. Restart it (Ctrl+F2). Break on the call to `check_access` in `main`, and step with F7 until you reach `check_door`. Watch RSP at each `jmp`.
+4. Read EDX at `check_door`. It should be the same code as in `ex4.exe`.
+
+**Stretch goal:** run Version Tracking with `ex4.exe` as the source and `ex4o2.exe` as the destination. Which correlators match the functions that survived?
+
+**What to look at.** Write down RSP at each `call` and each `jmp` as you step, in a small table. Compare it with RSP at the same point in `ex4.exe`. The difference is the frames the `-O2` build never built.
+
+**Common mistakes.** Stepping with F8 at the `call` to `check_access` runs the whole chain at once and you miss it. Use F7 there. If you overshoot, restart with Ctrl+F2 and run to your breakpoint again.
+
+### 9. ex6 at -O0 (★)
+
+**Goal:** see the same floating-point code without optimization. Build `ex6_float.c` at `-O0` as `ex6o0.exe`, with `gcc -s -Wall -O0 day2/ex6_float.c -o bin/day2/ex6o0.exe`.
+
+**What to check:** where `range_km` saves its two arguments, and with which instructions. How `main` keeps the first result while it calls the second function. Whether the three tests in `main` come in the same order as in `ex6.exe`, and which jumps they use.
+
+### 10. float instead of double, and an equality test (★★)
+
+**Goal:** tell `float` code from `double` code, and see how `==` handles NaN. Copy `ex6_float.c` to `lab/mine`, replace every `double` with `float`, and build it at `-O2`. Then make a second copy of the original that accepts only `km == 815.625`.
+
+**What to check:** which instructions now end in `ss`, which still end in `sd`, and where `cvtss2sd` or `cvtsd2ss` appear. Explain why some `double` instructions remain. In the second copy, find the compare and the two jumps after it, and explain the one that tests PF.
+
 ## Answer key and hints
 
 Try each exercise for at least 15 minutes before you look here. Addresses and exact instructions depend on your compiler version, so they're left out.
 
 | Exercise | Hint | Answer |
 | --- | --- | --- |
-| 1.1 | Look at the first few instructions of each `main`, and look for `movabs` | It depends on the compiler build. `ex1o2`'s `main` has fewer instructions; it may still use RBP, because GCC realigns `main`'s stack with `and rsp, -16`. GCC may inline `strcmp` as 8-byte compares against `movabs` constants that hold the password in little-endian chunks; then the decompiler shows numbers, not a string. Either way the password is still `hunter2-ghidra` |
-| 1.2 | Search `main` for `shl` and `sub`, or `imul` | `make_serial` was inlined into `main`; `h * 31` is done as `(h << 5) - h` or with `imul`; the keygen still works |
-| 1.3 | The XOR is no longer in a function of its own | `decode` was inlined into `main`; the key is decoded into a buffer on `main`'s stack; it is still `R3v3rs1ng_D4y1` |
-| 1.4 | Reference correlators only use matches you have accepted | Exact bytes match the runtime functions; Data Reference Match pairs `main` through its strings; `make_serial` has no partner because it no longer exists in `ex2o2` |
+| 1.1 | Search `main` for `shl` and `sub`, or `imul` | `make_serial` was inlined into `main`; `h * 31` is done as `(h << 5) - h` or with `imul`; the keygen still works |
+| 1.2 | Follow the calls from `entry` until one gets three values loaded from globals | With MinGW-w64 GCC 13, `ex2sym` has about 180 named functions, about 55 of them one-instruction import stubs. `main` is at the same address in `ex2` and `ex2sym`. The chain is `mainCRTStartup` → `__tmainCRTStartup` → `__main`, then `main(argc, argv, envp)` with ECX, RDX and R8 loaded from globals; the result goes to `exit`. `main` and `make_serial` take under 400 bytes of a `.text` of about 55 KB, under 1%. Function ID's bundled databases target Visual Studio, so expect few or no names on MinGW code, and check any it gives |
+| 1.3 | Reference correlators only use matches you have accepted | Exact bytes match the runtime functions; Data Reference Match pairs `main` through its strings; `make_serial` has no partner because it no longer exists in `ex2o2` |
 | 2.1 | Start from the call that gets the result of `strtoul` | `main` → `check_access` → `check_zone` → `zone_key`, then `check_zone` → `check_door`; `zone_key` calls `rotl` |
 | 2.2 | `0xc0de` is 49374 and `0x2026` is 8230 | `zone_key(7, 4, 12, 5, 0xC0DE, 0x2026)`: 7, 4, 12, 5 in ECX, EDX, R8D, R9D; `0xC0DE` at `[rsp+0x20]` and `0x2026` at `[rsp+0x28]`. The code is **25039268** |
 | 2.2 formula | `rotl(x, n)` rotates `x` left by `n` bits | `k = zone*1000003 + floor*7919 + door`, then `k = rotl(k, shift) ^ salt`, then the code is `(k + pepper) % 100000000` (32-bit) |
 | 2.3 | ECX is the first argument of `check_door` | ECX holds your number and EDX the code, `0x17E11A4` = 25039268 |
+| 2.4 | 14.0625 km per litre is `0.9 / 6.4 * 100` | `range_km(litres, 6.4)`: `litres` in ECX, 6.4 in XMM1. It returns `litres * 0.9 / 6.4 * 100.0` in XMM0. `rest_stops(km)` is `(int)(km / 250.0)`, by `cvttsd2si`. The condition is `km >= 812.0 && stops == 3 && km < 820.0`, from `comisd` with `jb` and `ja`. `km` stays in XMM6 across the second call; `main` saves XMM6 with `movups` because it is non-volatile. The fuel load is **58** litres: 815.625 km, `0x40897D0000000000` in XMM6 |
 | 3.1 | Look at the last instruction of each small function | `rotl` was inlined as `rol`; `check_access` and `check_zone` end in `jmp`; arguments 5 and 6 are at `[rbp+0x30]` and `[rbp+0x38]` in `ex4`, and `[rsp+0x28]` and `[rsp+0x30]` in `ex4o2`; the multiply implements `% 100000000` in both builds |
-| 3.2 | A `jmp` pushes nothing | Only `main` (and the runtime) is above `check_door`; `check_access` and `check_zone` left no return address. RSP doesn't change at the `jmp` instructions |
 | 4A | Read the bytes of each number from lowest to highest | The pass is built in a local buffer of the function that `main` calls, as a few large values plus a zero byte. The pass is `FR4ME-W4LK3R` |
 | 4A tail call | Where does the second `strcmp` argument live? | The callee gets a pointer into the caller's own frame, so that frame must stay alive until the call returns |
 | 4B | `strcmp` gets the input in RCX and the pass in RDX | The chain is `main` → `check_pass` → `same` → `strcmp`; the pass is in `check_pass`'s frame |
+
+| Checkpoint | Solve it before you look | The answer, grading notes and a model write-up are in [lab/solutions/day2/checkpoint.md](../lab/solutions/day2/checkpoint.md) |
 
 A script that computes the access code for Exercise 2.2 is in [lab/solutions/day2/ex4\_code.py](../lab/solutions/day2/ex4_code.py).
 
@@ -935,8 +1136,14 @@ Add these rows to your Day 1 cheat sheet.
 | Return to the program's own code | n/a | Alt+F9 (Run to user code) |
 | Label an address | `L` | `:` |
 | Comment an instruction | `;` | `;` |
+| Name library functions | Analysis → One Shot → Function ID; check every name | n/a |
+| Read a `double` argument or result | Edit Function Signature with a `double` parameter | XMM registers in the register pane |
 
 **Remember for x64:** arguments 1 to 4 in RCX, RDX, R8, R9; arguments 5 and 6 at `[rsp+0x20]` and `[rsp+0x28]` at the call; 32 bytes of shadow space; the result in RAX; a `jmp` at the end of a function is often a tail call.
+
+**Remember for floating point:** arguments in XMM0 to XMM3 by position, the result in XMM0; `sd` is `double` and `ss` is `float`; after `comisd`, read `ja` and `jb` as greater and less; constants come from `.rdata`; XMM6 to XMM15 survive calls.
+
+**Remember for stripped programs:** the entry point is startup code; `main` is the next call after `__main`, with `argc`, `argv` and `envp` loaded from globals; most functions belong to the runtime.
 
 **Remember for `-O2`:** `lea` and shifts are often multiplies; a large constant then a shift is a division; a `push` of RBX or RSI means a value outlives a call; a missing function was probably inlined.
 

@@ -54,6 +54,7 @@ Menu paths and shortcuts were written for x64dbg 2026.x and are still to be chec
 | Follow a struct in the dump | Click in the dump, press Ctrl+G and enter the struct's address or an expression such as `rax`. Read each field at its offset. | Ctrl+G | Day 4 |
 | Follow a pointer field | In the dump, press Ctrl+G and enter the field as an expression, such as `[rcx+8]` for a list node's `next`. Repeat until it is 0. | Ctrl+G | Day 4 |
 | Match the dump to a field's size | Right-click the dump and switch between hex bytes, 16-bit or 32-bit integers, and addresses. | | Day 4 |
+| Read floating-point registers | Register pane, below the general-purpose registers, in its FPU section. XMM0 to XMM3 hold arguments 1 to 4 by position, and XMM0 holds a `double` result. Values show in hex by default. | | Day 2 |
 
 ## Watching values
 
