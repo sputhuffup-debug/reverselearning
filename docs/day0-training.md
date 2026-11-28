@@ -116,7 +116,7 @@ Each launcher sets up its tool's environment from the kit's folder, wherever tha
 | `x32dbg.cmd` | x32dbg, the 32-bit debugger | Same layout and keys, for PE32 programs |
 | `Devkit.cmd` | A w64devkit shell with GCC, `make` and binutils on the PATH | Opens in the repo's `lab` folder, from `data\lab-path.txt`. Pass a folder to open somewhere else: `Devkit.cmd D:\path\to\lab` |
 
-Start `Ghidra.cmd` once now and close it again; the first start takes longer. Then take a second **snapshot**, called "kit ready".
+Start `Ghidra.cmd` once now and close it again; the first start takes longer. If a launcher misbehaves, read its log in the kit's `logs` folder (for example `logs\Ghidra.log`), or run it with `/check` to test it without starting anything. Then take a second **snapshot**, called "kit ready".
 
 **If it doesn't match.** If `Devkit.cmd` prints "Lab folder not found", the repo moved after the build. Edit `RE-Portable\data\lab-path.txt` to the new `lab` path.
 

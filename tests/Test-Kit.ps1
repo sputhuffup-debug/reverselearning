@@ -118,25 +118,41 @@ function Test-PortableBlock {
     $script:SettingsInKit = [bool]$vm
 }
 
-function Invoke-LauncherFix {
-    # Runs the exact fix-ghidra-paths command line from Ghidra.cmd, with ROOT set the way the
-    # launcher sets it (%~dp0, which always ends in a backslash), without starting Ghidra itself.
-    $line = Get-Content (Join-Path $Kit 'Ghidra.cmd') | Where-Object { $_ -match 'fix-ghidra-paths' } | Select-Object -First 1
-    if (-not $line) { Write-Result $false 'Ghidra.cmd calls fix-ghidra-paths.ps1'; return }
-    # Start from stale paths, so the check proves the launcher really rewrites them.
-    $propsFile = Join-Path $Kit 'ghidra\support\launch.properties'
-    $r = $Kit -replace '\\', '/'
-    $stale = (Get-Content -LiteralPath $propsFile) | ForEach-Object { $_.Replace("$r/", 'X:/old-location/') }
-    Set-Content -LiteralPath $propsFile -Value $stale -Encoding ASCII
-    $tmp = Join-Path ([IO.Path]::GetTempPath()) ('launcher-' + [IO.Path]::GetRandomFileName() + '.cmd')
-    Set-Content -LiteralPath $tmp -Encoding ASCII -Value @('@echo off', "set `"ROOT=$Kit\`"", $line, 'exit /b %errorlevel%')
-    $p = Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', "`"$tmp`"" -NoNewWindow -Wait -PassThru
-    Remove-Item -LiteralPath $tmp
-    Write-Result ($p.ExitCode -eq 0) "Ghidra.cmd's fix-ghidra-paths line runs" "(exit $($p.ExitCode); line: $line)"
+function Invoke-Launcher {
+    # Runs a kit launcher with /check (verify and log, start nothing). Returns @{ Code; Output; Log },
+    # where Log is the text that run appended to logs\<name>.log.
+    param([string]$Name, [string[]]$More = @())
+    $logFile = Join-Path $Kit "logs\$Name.log"
+    $before  = 0
+    if (Test-Path -LiteralPath $logFile) { $before = (Get-Item -LiteralPath $logFile).Length }
+    $r = Invoke-Program 'cmd.exe' @() -Arguments (@('/c', "`"`"$Kit\$Name.cmd`"", '/check') + $More + @('"'))
+    $log = ''
+    if (Test-Path -LiteralPath $logFile) {
+        $all = [IO.File]::ReadAllText($logFile)
+        if ($all.Length -ge $before) { $log = $all.Substring([int]$before) } else { $log = $all }
+    }
+    @{ Code = $r.Code; Output = $r.Output; Log = $log }
 }
 
+Write-Host "Launchers and their logs"
+# Start from stale paths, so the check proves Ghidra.cmd really rewrites them.
+$propsFile = Join-Path $Kit 'ghidra\support\launch.properties'
+$kitFwd    = $Kit -replace '\\', '/'
+$stale = (Get-Content -LiteralPath $propsFile) | ForEach-Object { $_.Replace("$kitFwd/", 'X:/old-location/') }
+Set-Content -LiteralPath $propsFile -Value $stale -Encoding ASCII
+$g = Invoke-Launcher 'Ghidra'
+Write-Result ($g.Code -eq 0) 'Ghidra.cmd /check exits 0' "(exit $($g.Code): $($g.Output)`n$($g.Log))"
+Write-Result ($g.Log -match '==== Ghidra\.cmd ') 'Ghidra.cmd writes logs\Ghidra.log' "(log: $($g.Log))"
+Write-Result ($g.Log -match 'fix-ghidra-paths\.ps1 exit code: 0') 'Ghidra.cmd logs a clean path fix' "(log: $($g.Log))"
+Write-Result ($g.Log -match 'java -version exit code: 0' -and $g.Log -match 'version "') 'Ghidra.cmd logs the Java check' "(log: $($g.Log))"
+foreach ($l in 'x64dbg', 'x32dbg', 'Devkit', 'Devkit32') {
+    $c = Invoke-Launcher $l
+    Write-Result ($c.Code -eq 0 -and $c.Log -match "==== $l\.cmd ") "$l.cmd /check exits 0 and logs to logs\$l.log" "(exit $($c.Code): $($c.Output)`n$($c.Log))"
+}
+$d = Invoke-Launcher 'Devkit'
+Write-Result ($d.Log -match 'gcc --version exit code: 0') 'Devkit.cmd /check finds the compiler' "(log: $($d.Log))"
+
 Write-Host "Portable paths"
-Invoke-LauncherFix
 Test-PortableBlock $Kit 'after launcher:'
 # Re-applying must be idempotent (no duplicated lines).
 & (Join-Path $Kit 'data\fix-ghidra-paths.ps1') -Root $Kit

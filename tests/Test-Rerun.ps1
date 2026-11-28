@@ -57,7 +57,19 @@ $skips = ([regex]::Matches($text, 'already installed in .* - skipping')).Count
 Write-Result ($skips -eq 5) 'all five tools skipped' "(skipped $skips)"
 Write-Result ($text -notmatch 'Downloading') 'nothing downloaded'
 
-Write-Host "Re-run with x64dbg.exe missing"
+# A launcher from an older kit (no version marker; this is the old Ghidra.cmd with the quoting bug)
+# must be replaced, with a backup; a launcher marked "portable-re-lab: keep" must be left alone.
+$ghidraCmd = Join-Path $Kit 'Ghidra.cmd'
+$oldGhidra = @('@echo off', 'setlocal', 'set "ROOT=%~dp0"',
+               'powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%data\fix-ghidra-paths.ps1" -Root "%ROOT%"',
+               'start "" "%ROOT%ghidra\ghidraRun.bat"')
+Set-Content -LiteralPath $ghidraCmd -Value $oldGhidra -Encoding ASCII
+$devkitCmd = Join-Path $Kit 'Devkit.cmd'
+$devkitReal = Get-Content -LiteralPath $devkitCmd -Raw      # restored at the end; later tests use it
+Set-Content -LiteralPath $devkitCmd -Value @('@echo off', 'rem portable-re-lab: keep', 'echo my own devkit') -Encoding ASCII
+$devkitBefore = Get-Content -LiteralPath $devkitCmd -Raw
+
+Write-Host "Re-run with x64dbg.exe missing (and an old Ghidra.cmd, a kept Devkit.cmd)"
 Remove-Item -LiteralPath (Join-Path $x64 'x64dbg.exe')
 $text = Invoke-Build
 $skips = ([regex]::Matches($text, 'already installed in .* - skipping')).Count
@@ -71,6 +83,17 @@ Write-Host "User files"
 Write-Result (Test-Path -LiteralPath $plugin) 'user plugin kept'
 Write-Result ((Get-Content -LiteralPath $userIni) -contains 'UserSetting=1') 'user x64dbg.ini kept unchanged'
 Write-Result ((Get-Content -LiteralPath $launcher -Raw) -eq $launcherBefore) 'edited launcher not overwritten'
+
+Write-Host "Launcher upgrades"
+$newGhidra = Get-Content -LiteralPath $ghidraCmd -Raw
+Write-Result ($newGhidra -match 'portable-re-lab launcher v\d+' -and $newGhidra -match '%ROOT:~0,-1%') 'old Ghidra.cmd replaced by the current one'
+$baks = @(Get-ChildItem -LiteralPath $Kit -Filter 'Ghidra.cmd.bak-*')
+Write-Result ($baks.Count -ge 1) 'old Ghidra.cmd kept as a .bak copy' "(found $($baks.Count))"
+if ($baks.Count -ge 1) {
+    Write-Result ((Get-Content -LiteralPath $baks[0].FullName) -contains $oldGhidra[3]) 'the .bak copy holds the old launcher'
+}
+Write-Result ((Get-Content -LiteralPath $devkitCmd -Raw) -eq $devkitBefore) "launcher marked 'portable-re-lab: keep' left alone"
+[IO.File]::WriteAllText($devkitCmd, $devkitReal)
 
 Write-Host ""
 if ($script:Failures -gt 0) {
