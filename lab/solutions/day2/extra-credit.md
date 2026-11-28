@@ -105,3 +105,60 @@ return k - q * 100000000                    // k % 100000000
 2^57 / `0x55e63b89` is 100000000.0…, which confirms the divisor. With `zone_key(7, 4, 12, 5, 0xC0DE, 0x2026)` the code is 25039268, the same as in the answer key and in [ex4\_code.py](ex4_code.py).
 
 GCC may order the first three lines differently; any order that computes the same sum is right. All arithmetic is 32-bit, so mask with `& 0xFFFFFFFF` in Python after each step.
+
+## 6. ex1 at -O2, side by side (★)
+
+This was Exercise 1.1 in earlier versions of the guide.
+
+**Hints.** Look at the first few instructions of each `main`, and look for `movabs`.
+
+**Expected results.** It depends on the compiler build. `ex1o2`'s `main` has fewer instructions; it may still use RBP, because GCC realigns `main`'s stack with `and rsp, -16`. GCC may inline `strcmp` as 8-byte compares against `movabs` constants that hold the password in little-endian chunks; then the decompiler shows numbers, not a string. Either way the password is still `hunter2-ghidra`.
+
+## 7. ex3 at -O2 (★)
+
+This was Exercise 1.3 in earlier versions of the guide.
+
+**Hints.** The XOR is no longer in a function of its own. Search `main`'s Listing for `0x42`.
+
+**Expected results.** `decode` was inlined into `main`; the key is decoded into a buffer on `main`'s stack; it is still `R3v3rs1ng_D4y1`.
+
+GCC 13 kept a plain byte loop, with `xor edx, 0x42` in it. If your build's loop uses XMM registers and `pxor` instead, it XORs 16 bytes at once. That is the packed form of the XMM instructions from Module 2B; the bytes left over are handled one at a time after it.
+
+## 8. The shorter call stack (★★)
+
+This was Exercise 3.2 in earlier versions of the guide.
+
+**Hints.** A `jmp` pushes nothing.
+
+**Expected results.** Only `main` (and the runtime) is above `check_door`; `check_access` and `check_zone` left no return address. RSP doesn't change at the `jmp` instructions. EDX at `check_door` holds `0x17E11A4`, which is 25039268, the same code as in `ex4.exe`.
+
+For the stretch goal, expect Exact Function Bytes Match to pair mostly runtime functions, since the five changed shape. Data Reference Match should pair `main` once its strings are accepted, as in Exercise 1.3. The other functions use no strings of their own. Check which correlators, if any, pair them, and match the rest by hand from your notes.
+
+## 9. ex6 at -O0 (★)
+
+**Build:** `gcc -s -Wall -O0 day2/ex6_float.c -o bin/day2/ex6o0.exe`
+
+**Hints.** Start at `range_km`'s prologue. Look for `movsd` with a memory operand at `[rbp+0x18]`.
+
+**Expected results** with GCC 13:
+
+- `range_km` saves ECX at `[rbp+0x10]` and XMM1 at `[rbp+0x18]` with `movsd`. Those are the home slots of arguments 1 and 2: a `double` uses the second slot because it is the second argument.
+- `cvtsi2sd xmm1, dword ptr [rbp+0x10]` converts the `int` straight from memory, after a `pxor` that clears XMM1.
+- `main` stores the result of `range_km` in its frame with `movq rax, xmm0` and a `mov` to the stack. It loads it back the same way to pass it to `rest_stops`. That round trip through RAX moves the 8 bytes without converting them.
+- The three tests come in source order: `comisd` and `jb` for `km >= 812`, then `comisd` with the operands swapped and `jbe` for `km < 820`, then `cmp ..., 3`. At `-O2` the `stops == 3` test moves between the two compares, and the last jump becomes `ja` into the accept block.
+
+The accepted input does not change: 58 litres.
+
+## 10. float instead of double, and an equality test (★★)
+
+**Hints.** The suffix tells you the type: `ss` for `float`, `sd` for `double`. A constant written as `0.9` without an `f` is a `double` in C, even in a `float` expression.
+
+**Expected results** with GCC 13 at `-O2`, after replacing every `double` with `float` in a copy of `ex6_float.c`:
+
+- `range_km` still starts with `cvtsi2sd` and `mulsd`, because `litres * 0.9` is a `double` expression. It then converts with `cvtsd2ss` and finishes with `divss` and `mulss`.
+- `rest_stops` converts its `float` back with `cvtss2sd` before the `divsd` by 250.0, then uses `cvttsd2si`.
+- `main`'s compares become `comiss`, with 4-byte constants in `.rdata`. 812.0 as a `float` is `0x444B0000`.
+
+The mix of `ss` and `sd` instructions with `cvtss2sd` and `cvtsd2ss` between them is the sign of a `float` program using `double` constants. Adding `f` to every constant (`0.9f`) removes the conversions.
+
+For the equality test, a copy that accepts only `km == 815.625` compiles to `ucomisd`. Then `jp` goes to the reject block and `je` to the accept block. The `jp` handles NaN: an unordered compare sets ZF, PF and CF, so ZF alone would call NaN equal to everything. GCC uses `ucomisd` for `==` and `!=`, and `comisd` for `<`, `<=`, `>` and `>=`.

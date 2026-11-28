@@ -140,6 +140,57 @@ A call can destroy some registers and must keep others. **Volatile** registers (
 
 This explains two patterns you will see. A function that starts with `push rbx` and `push rsi` uses those registers and must restore them. And a value that must outlive a call is kept in a non-volatile register or on the stack, never in RCX.
 
+## Floating-point arguments and return values
+
+`float` and `double` arguments travel in XMM registers. [Registers and flags](02-registers-and-flags.md#the-xmm-registers) introduces the registers and their instructions. The table in the calling convention above already gives the rule: the slot is chosen by position, not by type.
+
+So in `double area(int w, double h)`, `w` arrives in ECX and `h` in XMM1. RDX and XMM0 go unused, because each position has one integer slot and one XMM slot, and only one of them is used. The result comes back in XMM0, not RAX.
+
+This is `area` from MinGW GCC at `-O2`, for `return w * h * 0.5;`:
+
+```
+pxor     xmm0, xmm0
+cvtsi2sd xmm0, ecx                    ; (double)w
+mulsd    xmm0, xmm1                   ; * h, the second argument
+mulsd    xmm0, qword ptr [rip+...]    ; * 0.5, a constant in .rdata
+ret                                   ; the result is in XMM0
+```
+
+At `-O0`, GCC saves the arguments in their home slots as usual. `h` is the second argument, so it goes in the second slot, `[rbp+0x18]`, with `movsd qword ptr [rbp+0x18], xmm1`.
+
+**Arguments five and up.** A `double` beyond the fourth argument goes on the stack, in an 8-byte slot, exactly like an integer. A `float` also gets a full 8-byte slot.
+
+**Keeping a double across a call.** XMM0 to XMM5 are volatile, and XMM6 to XMM15 are non-volatile. A function that needs a `double` after a call keeps it in XMM6 or above, and saves that register first. There is no `push` for XMM registers, so it uses a 16-byte store into its frame:
+
+```c
+double twice_area(int w, double h) {
+    double a = area(w, h);       /* inlined at -O2 */
+    normal();                    /* some other call */
+    return a + a;
+}
+```
+
+```
+sub      rsp, 0x38
+movups   xmmword ptr [rsp+0x20], xmm6 ; save XMM6: it is non-volatile
+pxor     xmm6, xmm6
+cvtsi2sd xmm6, ecx
+mulsd    xmm6, xmm1
+mulsd    xmm6, qword ptr [rip+...]    ; a = w * h * 0.5, kept in XMM6
+call     normal
+addsd    xmm6, xmm6                   ; a + a
+movupd   xmm0, xmm6                   ; the result goes in XMM0
+movups   xmm6, xmmword ptr [rsp+0x20] ; restore XMM6 for the caller
+add      rsp, 0x38
+ret
+```
+
+Look for a `movups` or `movaps` of XMM6 or higher into the frame at a function's start, and a matching load before `ret`. That pair is the XMM version of `push rbx` and `pop rbx`.
+
+**printf and other variadic functions.** A function with `...` in its prototype can't know where to look for a `double`. So the convention says a caller passes it in both places: the XMM register and the integer register of the same position. For `printf("%.2f\n", x)`, GCC copies `x` into XMM1 and into RDX with `movq rdx, xmm0`.
+
+**In the tools.** When Ghidra guesses a function's parameters wrong, set the signature with `double` where it belongs. Ghidra then assigns the XMM registers by position. In x64dbg, read XMM0 to XMM3 at a `call` for the arguments, and XMM0 after it for the result.
+
 ## Stack alignment
 
 RSP must be a multiple of 16 at every `call` instruction. The `call` then pushes 8 bytes, so at a function's first instruction RSP ends in `8` in hex. Some instructions that move 16 bytes at a time crash on misaligned data, so the rule matters.
@@ -291,6 +342,7 @@ On any `call`, read RCX, RDX, R8 and R9 for the arguments, and step over it to r
 6. A function puts a value in RCX, calls `puts`, then reads RCX again. Why is that a bug, and where should the value be kept instead?
 7. In `ex3`'s `main`, why is `decode`'s second argument loaded into EDX and not RDX?
 8. Why is `IsDebuggerPresent` called with `CALL RAX` while `puts` is called with `CALL 0x140008bc8`?
+9. A function is declared `double scale(char *name, int n, double f)`. Where does each argument arrive, and where is the result?
 
 <details><summary>Answers</summary>
 
@@ -302,5 +354,6 @@ On any `call`, read RCX, RDX, R8 and R9 for the arguments, and step over it to r
 6. RCX is volatile, so `puts` may change it. Keep the value in a non-volatile register such as RBX, or on the stack.
 7. Writing EDX also clears the top half of RDX, so RDX becomes 14. The 32-bit instruction is shorter.
 8. `IsDebuggerPresent` is declared `dllimport`, so GCC reads its address from the IAT and calls it directly. `puts` isn't, so the call goes to a stub that jumps through the IAT.
+9. `name` in RCX, `n` in EDX and `f` in XMM2, because `f` is the third argument. The result comes back in XMM0.
 
 </details>

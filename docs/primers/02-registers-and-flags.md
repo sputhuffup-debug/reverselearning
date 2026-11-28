@@ -1,6 +1,6 @@
 # Registers and flags
 
-The CPU's own storage: the general-purpose registers, their smaller parts, the instruction pointer and the flags that decide every branch. [Day 1](../day1-training.md) relies on it when you read RCX, RDX and RAX in x64dbg and flip ZF to change a branch.
+The CPU's own storage: the general-purpose registers, their smaller parts, the instruction pointer and the flags that decide every branch. [Day 1](../day1-training.md) relies on it when you read RCX, RDX and RAX in x64dbg and flip ZF to change a branch. The last two sections, on the XMM registers and floating-point compares, are for [Day 2](../day2-training.md).
 
 Reading time: about 15 minutes. Read [Numbers and data](01-numbers-and-data.md) first if hex or two's complement are new to you.
 
@@ -177,6 +177,91 @@ With a wrong password, `strcmp` returns a nonzero value, so `test` sets ZF to 0 
 
 Flipping a flag changes one run only. To make the change permanent, you patch the jump itself, as in Day 1's Part C. Setting RAX to 0 after `IsDebuggerPresent` works the same way: it changes what `test eax, eax` sees.
 
+## The XMM registers
+
+`float` and `double` values don't use the general-purpose registers. x86-64 has 16 more registers for them, **XMM0** to **XMM15**, each 128 bits (16 bytes) wide.
+
+Most C code uses only the low part of an XMM register. A `double` takes the low 64 bits, and a `float` the low 32 bits. Instructions that work on one value this way are **scalar** instructions. **Packed** (SIMD) instructions treat the full 128 bits as several values at once; compilers use them to speed up loops over arrays.
+
+```
+ bit 127                          64 63              32 31             0
++-----------------------------------+------------------+----------------+
+|                          XMM0 (128 bits)                              |
++-----------------------------------+------------------+----------------+
+                                    |       a double (64 bits)          |
+                                    +------------------+----------------+
+                                                       | a float (32)   |
+                                                       +----------------+
+```
+
+The last two letters of each instruction give the type: `sd` is scalar double, `ss` is scalar single (a `float`). `pd` and `ps` are the packed forms. These are the ones you will meet most:
+
+| Instruction | What it does |
+| --- | --- |
+| `movsd xmm0, qword ptr [rcx]` | Load a `double` (8 bytes). With the operands the other way round, it stores one |
+| `movss xmm0, dword ptr [rcx]` | Load a `float` (4 bytes) |
+| `movapd`, `movupd`, `movaps`, `movups` | Copy a whole XMM register. Compilers also use them to save XMM registers on the stack |
+| `addsd`, `subsd`, `mulsd`, `divsd` | Add, subtract, multiply and divide `double` values. The `ss` forms do the same for `float` |
+| `cvtsi2sd xmm0, ecx` | Convert an `int` to a `double`: `(double)i` |
+| `cvttsd2si eax, xmm0` | Convert a `double` to an `int`, dropping the fraction: `(int)d` |
+| `cvtss2sd`, `cvtsd2ss` | Convert a `float` to a `double`, and back |
+| `pxor xmm0, xmm0` | Set the whole register to zero, like `xor eax, eax` |
+| `movq rax, xmm0` | Copy 64 bits between an XMM register and a general-purpose one, without converting them |
+| `comisd`, `ucomisd` | Compare two `double` values and set the flags; see the next section |
+
+The second `t` in `cvttsd2si` means truncate: it rounds toward zero, as a C cast does, so 3.9 becomes 3 and -3.9 becomes -3. `cvtsd2si`, without it, rounds to the nearest whole number and is rare in compiled C.
+
+`cvtsi2sd` writes only the low 64 bits of its register. GCC often clears the register with `pxor` just before it, so the result doesn't depend on whatever was there.
+
+One name clash: `movsd` is also an old string instruction that copies a dword. With XMM operands it is always the `double` move.
+
+**Constants.** No instruction puts a floating-point constant straight into an XMM register. So the compiler stores each constant in `.rdata` and loads it RIP-relative, as in `mulsd xmm0, qword ptr [rip+0x2b1c]`. [Reading assembly](03-reading-assembly.md) explains RIP-relative operands.
+
+Ghidra's decompiler shows such a constant as a number, such as `0.9`. In the Listing or a dump you see its 8 bytes, which as a 64-bit number are `0x3FECCCCCCCCCCCCD`. In Python, `struct.unpack("<d", (0x3FECCCCCCCCCCCCD).to_bytes(8, "little"))[0]` prints 0.9, after `import struct`.
+
+Some patterns are worth knowing on sight: 1.0 is `0x3FF0000000000000`, 0.5 is `0x3FE0000000000000` and 100.0 is `0x4059000000000000`. A qword that starts with `3F` or `40` and ends in many zeros is probably a `double`.
+
+**Kept across calls?** XMM0 to XMM5 are volatile, and XMM6 to XMM15 are non-volatile. [The stack and calls](05-stack-and-calls.md) shows how a function saves the ones it uses.
+
+In x64dbg the XMM registers are in the register pane, below the general-purpose registers. It shows them in hex by default, so a `double` appears as its 64-bit pattern.
+
+## Floating-point compares and jumps
+
+`comisd a, b` compares two `double` values and sets ZF, PF and CF. It always clears OF and SF. So the result looks like an unsigned compare. Compiled code follows it with the unsigned jumps `ja`, `jae`, `jb` and `jbe`, or with `je` and `jne`.
+
+| Result of `comisd a, b` | ZF | PF | CF | Jumps that are taken |
+| --- | --- | --- | --- | --- |
+| a > b | 0 | 0 | 0 | `ja`, `jae`, `jne` |
+| a < b | 0 | 0 | 1 | `jb`, `jbe`, `jne` |
+| a == b | 1 | 0 | 0 | `je`, `jae`, `jbe` |
+| unordered | 1 | 1 | 1 | `jb`, `jbe`, `je`, `jp` |
+
+"Unordered" means at least one value is NaN, "not a number", the result of something like 0.0 / 0.0. PF, the parity flag, is 1 only in that case, and `jp` jumps when PF is 1.
+
+So don't expect `jl` or `jg` after a floating-point compare. They read SF and OF, which `comisd` always clears. A `ja` or `jb` after `comisd` is simply "greater" or "less", and says nothing about signed or unsigned types.
+
+This is `if (t > 37.5) fever();` built by MinGW GCC at `-O2`:
+
+```
+comisd xmm0, qword ptr [rip+...]   ; t compared with 37.5, read from .rdata
+ja     .Lfever                     ; CF = 0 and ZF = 0: t > 37.5
+ret
+```
+
+When `t` is NaN, `comisd` sets CF and ZF, so `ja` is not taken. That matches C, where every compare with NaN is false.
+
+`ucomisd` sets the flags the same way. The two differ only in which NaN values raise an "invalid operation" exception, and programs normally leave that exception switched off. GCC uses `comisd` for `<`, `<=`, `>` and `>=`, and `ucomisd` for `==` and `!=`.
+
+An `==` test needs one more jump, because NaN also sets ZF:
+
+```
+ucomisd xmm6, qword ptr [rip+...]  ; compare with a constant
+jp      .Lnot_equal                ; PF = 1: unordered, so not equal
+je      .Lequal                    ; ZF = 1 and PF = 0: equal
+```
+
+The `float` versions are `comiss` and `ucomiss`. They set the flags in the same way.
+
 ## Check yourself
 
 1. Which registers hold the first four integer arguments in Windows x64 code? Which holds the return value?
@@ -187,6 +272,7 @@ Flipping a flag changes one run only. To make the change permanent, you patch th
 6. A loop ends with `cmp eax, edx` and `jb` back to the top. Are the values signed or unsigned?
 7. EAX is `0xFFFFFFFE` and the code runs `cmp eax, 3`. Does `jg` jump? Does `ja` jump?
 8. You are paused on a `je` in x64dbg, and ZF is 0. What happens when you press F8, and what changes if you set ZF to 1 first?
+9. The code runs `comisd xmm0, xmm1` and then `jb .Lsmall`. When does the jump go to `.Lsmall`, and why would a `jl` there be wrong?
 
 <details><summary>Answers</summary>
 
@@ -198,5 +284,6 @@ Flipping a flag changes one run only. To make the change permanent, you patch th
 6. Unsigned. `jb` means "below", the unsigned less-than.
 7. As signed, EAX is -2, which is not greater than 3, so `jg` doesn't jump. As unsigned, it is 4,294,967,294, which is above 3, so `ja` jumps.
 8. With ZF = 0, `je` doesn't jump and execution falls through to the next instruction. With ZF set to 1, `je` jumps to its target.
+9. It jumps when XMM0 is less than XMM1, and also when either is NaN, because an unordered result sets CF. `comisd` always clears SF and OF, so `jl` would never see the result of the compare.
 
 </details>
