@@ -31,6 +31,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\Build-PortableRE.ps1 -Destina
 powershell -ExecutionPolicy Bypass -File .\scripts\Build-PortableRE.ps1 -Destination .\RE-Portable -Force
 ```
 
+Without `-Destination`, the kit goes in `RE-Portable\` at the repo root, whichever folder you run the script from (Git ignores it). The kit is relocatable: to move it, close its tools and move the folder; the launchers fix their paths on the next start.
+
 You can run the script again safely: tools that are already installed are skipped, and your settings and plugins are kept. Launchers from an older kit are updated, and the old copy is kept as `<name>.bak-<date>`. To keep your own edits to a launcher, add the line `rem portable-re-lab: keep` to it.
 
 ### Logs and troubleshooting
