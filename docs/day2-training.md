@@ -959,9 +959,9 @@ In Python, `(0x34333231).to_bytes(4, "little")` prints `b'1234'`; use the same p
 
 **Deliverable (5 min):** a short write-up. Cover the pass, how and where it is built, and which functions were inlined. Add the call chain from `main` to `strcmp`, and why the last call is not a tail call.
 
-## Checkpoint (45 min)
+## Checkpoint
 
-`checkpoint.exe` is a program you haven't seen. Solve it on your own, without its source, the answer key or a classmate. It needs only today's skills and Day 1's.
+Allow about 45 minutes. `checkpoint.exe` is a program you haven't seen. Solve it on your own, without its source, the answer key or a classmate. It needs only today's skills and Day 1's.
 
 Work the way the Day 0 primer, [How to approach a program](primers/00-approach.md), describes, and keep your notes in the [notes template](templates/analysis-notes.md). Its source and the answer are in `lab/solutions/day2`, so keep that folder closed until you have written up your result.
 

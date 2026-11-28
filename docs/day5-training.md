@@ -512,9 +512,9 @@ int size = askInt("Dump records", "Record size in bytes?");    // Cancel stops t
 
 To check it, run it on a table from Day 4 with the record size you found there. Each line should start where your structure did. Columns that change in a pattern are often an index or a length; columns that look random are often encoded text.
 
-## Checkpoint (45 min)
+## Checkpoint
 
-The checkpoint is blind: no walkthrough and no source. It checks that you can run the five steps yourself on a program you have not seen. Work alone, and write notes a colleague could follow.
+Allow about 45 minutes. The checkpoint is blind: no walkthrough and no source. It checks that you can run the five steps yourself on a program you have not seen. Work alone, and write notes a colleague could follow.
 
 **The task.** `bin/day5/checkpoint.exe` asks for a passphrase. Find the passphrase it accepts, with a script that reads it from the program.
 
