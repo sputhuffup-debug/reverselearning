@@ -31,7 +31,16 @@ powershell -ExecutionPolicy Bypass -File .\scripts\Build-PortableRE.ps1 -Destina
 powershell -ExecutionPolicy Bypass -File .\scripts\Build-PortableRE.ps1 -Destination .\RE-Portable -Force
 ```
 
-You can run the script again safely: tools that are already installed are skipped, and your settings and plugins are kept.
+You can run the script again safely: tools that are already installed are skipped, and your settings and plugins are kept. Launchers from an older kit are updated, and the old copy is kept as `<name>.bak-<date>`. To keep your own edits to a launcher, add the line `rem portable-re-lab: keep` to it.
+
+### Logs and troubleshooting
+
+Every launcher appends a timestamped block to `RE-Portable\logs\<launcher>.log`: the kit path, what it checked (Ghidra's path fix, Java, the debugger, the lab folder and compiler) and what it started. A log moves to `.log.old` once it passes 1 MB. Each launcher also takes `/check`, which runs the checks and writes the log without starting anything:
+
+```bat
+RE-Portable\Ghidra.cmd /check
+type RE-Portable\logs\Ghidra.log
+```
 
 ## Building the practice programs
 

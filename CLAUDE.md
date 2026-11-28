@@ -6,6 +6,7 @@ Portable Windows reverse-engineering kit (Ghidra + Temurin JDK + x64dbg + w64dev
 ## Rules
 - Target Windows PowerShell 5.1 (no PS7-only syntax: no `??`, ternary, `-Parallel`, `&&`). Keep `$ErrorActionPreference = 'Stop'`.
 - The build script must stay safe to re-run: never delete user files; skip what is installed; `-Force` overwrites but never deletes.
+- Generated launchers (`*.cmd`, `data\fix-ghidra-paths.ps1`) carry the marker `portable-re-lab launcher vN`. When you change one, bump `$LauncherVersion` so existing kits get the new copy (the old one is kept as `.bak-<time>`; files with `rem portable-re-lab: keep` are never touched). Every launcher logs to `logs\<name>.log` and supports `/check`.
 - Always discover the latest releases through APIs (GitHub releases/latest, Adoptium); never hardcode versions or URLs to specific builds.
 - Verify SHA-256 when the source publishes one.
 - Keep the kit relocatable: no absolute paths baked in at build time except inside the `#PORTABLE` block that
