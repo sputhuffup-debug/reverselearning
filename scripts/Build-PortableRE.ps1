@@ -6,13 +6,15 @@
       - x64dbg          (latest snapshot)
       - w64devkit       (portable GCC toolchain for compiling practice programs)
       - w64devkit32     (the same toolchain for 32-bit x86 programs)
+      - Note Atlas      (the course's note-keeping app, copied from the repo's atlas\ folder)
 
     Safe to re-run. For each tool:
       - already installed (its main file is present)  -> skipped, nothing downloaded
       - folder exists but is incomplete                -> downloaded, and only MISSING files are added
       - folder missing                                 -> downloaded and installed
     Existing files are never overwritten unless you pass -Force, and nothing is ever deleted,
-    so your x64dbg settings/plugins and Ghidra settings are kept.
+    so your x64dbg settings/plugins and Ghidra settings are kept. Notes saved by the Note Atlas live
+    in notes\ and are never touched; the app itself (atlas\) is kept up to date like the launchers.
 
     Without -Destination the kit goes in RE-Portable\ at the repo root (next to scripts\ and lab\),
     whatever folder you run the script from. Git ignores it.
@@ -126,6 +128,26 @@ function Install-Component {
     Merge-Tree $src $dst
 }
 
+function Copy-ChangedFile {
+    # Copies $Src into $Dst, replacing only files whose content differs. Used for kit-owned code
+    # (the Note Atlas app) that should follow the repo. Nothing is deleted.
+    param([string]$Src, [string]$Dst)
+    $Src = (Resolve-Path -LiteralPath $Src).Path.TrimEnd('\')
+    if (-not (Test-Path -LiteralPath $Dst)) { New-Item -ItemType Directory $Dst | Out-Null }
+    $added = 0; $same = 0; $updated = 0
+    foreach ($item in Get-ChildItem -LiteralPath $Src -Recurse -Force) {
+        $target = Join-Path $Dst $item.FullName.Substring($Src.Length + 1)
+        if ($item.PSIsContainer) {
+            if (-not (Test-Path -LiteralPath $target)) { New-Item -ItemType Directory $target | Out-Null }
+        } elseif (-not (Test-Path -LiteralPath $target)) {
+            Copy-Item -LiteralPath $item.FullName $target; $added++
+        } elseif ((Get-FileHash -LiteralPath $item.FullName).Hash -ne (Get-FileHash -LiteralPath $target).Hash) {
+            Copy-Item -LiteralPath $item.FullName $target -Force; $updated++
+        } else { $same++ }
+    }
+    Write-Host "  Files added: $added, updated: $updated, unchanged: $same"
+}
+
 function Write-IfMissing {
     param([string]$Path, [string]$Content)
     if ((Test-Path -LiteralPath $Path) -and -not $Force) {
@@ -176,7 +198,7 @@ function Get-JdkMajor {
 
 # --- folders (created only if missing) ---------------------------------------
 if (-not (Test-Path -LiteralPath $Destination)) { New-Item -ItemType Directory $Destination | Out-Null }
-foreach ($d in @('data\ghidra-settings', 'data\home', 'projects', 'lab')) {
+foreach ($d in @('data\ghidra-settings', 'data\home', 'projects', 'lab', 'notes')) {
     $p = Join-Path $Destination $d
     if (-not (Test-Path -LiteralPath $p)) { New-Item -ItemType Directory $p | Out-Null }
 }
@@ -256,6 +278,18 @@ try {
     } catch {
         # Not fatal: the 64-bit kit is complete without it. Re-run the script later to add it.
         Write-Warning "32-bit w64devkit not installed: $($_.Exception.Message)"
+    }
+
+    # --- Note Atlas -------------------------------------------------------------
+    # The course's note-keeping app (atlas\Start-Atlas.ps1 serves atlas\app on localhost). It is
+    # kit code, so changed files are refreshed from the repo on every run. The notes it saves live
+    # in notes\, which the build creates once and never touches again.
+    Write-Host "Note Atlas"
+    $atlasSrc = Join-Path $RepoRoot 'atlas'
+    if (Test-Path -LiteralPath (Join-Path $atlasSrc 'Start-Atlas.ps1')) {
+        Copy-ChangedFile $atlasSrc (Join-Path $Destination 'atlas')
+    } else {
+        Write-Warning "No atlas\ folder next to scripts\ ($atlasSrc); the Note Atlas is not installed."
     }
 
     # --- launchers (updated when the kit's launcher version changes) ----------
@@ -443,6 +477,42 @@ exit /b 0
         Write-Launcher (Join-Path $Destination 'Devkit32.cmd') $devkitTemplate.Replace('__MARKER__', $LauncherMarker).Replace('__NAME__', 'Devkit32').Replace('__DEVKIT__', 'w64devkit32')
     }
 
+    # Atlas.cmd [/check] [port]: starts the Note Atlas server in its own window and opens the app in
+    # the browser. Notes go in the kit's notes\ folder.
+    Write-Launcher (Join-Path $Destination 'Atlas.cmd') (($cmdHead + @'
+rem Atlas.cmd [/check] [port]   /check tests the app, the notes folder and the port, but starts no server.
+set "MODE=run"
+if /i not "%~1"=="/check" goto args_done
+set "MODE=check"
+shift
+:args_done
+set "PORT=%~1"
+if not defined PORT set "PORT=8765"
+set "PS1=%ROOT%atlas\Start-Atlas.ps1"
+>>"%LOG%" echo PS1=%PS1%
+>>"%LOG%" echo NOTES=%ROOT%notes
+if exist "%PS1%" goto found
+>>"%LOG%" echo ERROR: Start-Atlas.ps1 not found.
+echo Note Atlas not found: "%PS1%". Run Build-PortableRE.ps1 again.
+pause
+exit /b 1
+:found
+if /i "%MODE%"=="check" goto check
+>>"%LOG%" echo starting the server on port %PORT%
+start "Note Atlas" powershell -NoProfile -ExecutionPolicy Bypass -File "%PS1%" -Notes "%ROOT%notes" -Port %PORT% -Log "%LOG%"
+exit /b 0
+:check
+powershell -NoProfile -ExecutionPolicy Bypass -File "%PS1%" -Notes "%ROOT%notes" -Port %PORT% -Check -NoBrowser >>"%LOG%" 2>&1
+set "RC=%ERRORLEVEL%"
+>>"%LOG%" echo Start-Atlas.ps1 -Check exit code: %RC%
+if "%RC%"=="0" goto check_done
+echo The Note Atlas check failed. Details: "%LOG%"
+exit /b %RC%
+:check_done
+>>"%LOG%" echo /check: not starting the server.
+exit /b 0
+'@).Replace('__MARKER__', $LauncherMarker).Replace('__NAME__', 'Atlas'))
+
     # Always re-apply paths (harmless if already set), so ghidraRun.bat also works when launched directly.
     & (Join-Path $Destination 'data\fix-ghidra-paths.ps1') -Root $Destination
 }
@@ -456,4 +526,5 @@ Write-Host "  Ghidra.cmd   - Ghidra with bundled JDK; settings in data\, save pr
 Write-Host "  x64dbg.cmd   - 64-bit debugger (x32dbg.cmd for 32-bit)"
 Write-Host "  Devkit.cmd   - GCC shell opened in the repo's lab folder (see data\lab-path.txt); run 'make' there"
 Write-Host "  Devkit32.cmd - the same with the 32-bit GCC (w64devkit32), for 32-bit programs"
+Write-Host "  Atlas.cmd    - the Note Atlas: your analysis notes in the browser, saved as JSON in notes\"
 Write-Host "  logs\        - each launcher logs to logs\<name>.log; any launcher takes /check to test it without starting anything"

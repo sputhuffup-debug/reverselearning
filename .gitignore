@@ -23,3 +23,6 @@ lab/bin/
 
 # Claude Code agent worktrees
 .claude/worktrees/
+
+# Note Atlas notes when the server runs from the repo (the kit keeps them in RE-Portable\notes)
+/notes/

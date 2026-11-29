@@ -10,13 +10,15 @@ A portable reverse-engineering lab kit for Windows, plus a beginner training cou
 - **Eclipse Temurin JDK**, at the version Ghidra requires
 - **x64dbg** (latest snapshot)
 - **w64devkit**, a portable GCC toolchain for compiling the practice programs, in 64-bit (`w64devkit\`) and 32-bit (`w64devkit32\`) builds
-- Launchers: `Ghidra.cmd`, `x64dbg.cmd`, `x32dbg.cmd`, `Devkit.cmd` (64-bit GCC), `Devkit32.cmd` (32-bit GCC)
+- **Note Atlas**, the course's note-keeping app: your analysis notes in the browser, saved as JSON in `notes\` (see [atlas/README.md](atlas/README.md))
+- Launchers: `Ghidra.cmd`, `x64dbg.cmd`, `x32dbg.cmd`, `Devkit.cmd` (64-bit GCC), `Devkit32.cmd` (32-bit GCC), `Atlas.cmd` (Note Atlas)
 
 Nothing is installed on the system. You can move the folder to another drive or PC, and Ghidra's settings stay inside it.
 
 The repo also has:
 
 - `lab/`: the practice programs, one folder per chapter that introduces programs (for example `lab/ch07/`: a plain-text password and a name-based serial). Spoilers, answer checks and extra-credit hints are in `lab/solutions/chNN/`.
+- `atlas/`: the Note Atlas app (a Windows PowerShell server and a browser app), which the build copies into the kit.
 - `docs/`: the course, as [chapters](docs/chapters/README.md) in parts (23 written so far). Each chapter teaches its own background, then hands-on exercises, and the last chapter of each part ends with a blind checkpoint. Also running [Ghidra](docs/ghidra-reference.md) and [x64dbg](docs/x64dbg-reference.md) references and the [roadmap](docs/roadmap.md).
 
 Requires Windows with PowerShell 5.1 or later. Use a VM for practice.
@@ -57,7 +59,7 @@ make clean
 
 The sources stay where they are. `make` rebuilds only what changed. Keep `OUT` free of spaces (make can't handle them) and use forward slashes.
 
-Then analyze the programs with `Ghidra.cmd` and `x64dbg.cmd`.
+Then analyze the programs with `Ghidra.cmd` and `x64dbg.cmd`, and keep your notes in the Note Atlas (`Atlas.cmd`).
 
 ## License
 

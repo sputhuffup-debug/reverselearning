@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Note Atlas</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="atlas.css">
+<script src="util.js" defer></script>
+<script src="markdown.js" defer></script>
+<script src="pe.js" defer></script>
+<script src="tools.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<div id="offline" class="offline" hidden>The Atlas server isn't answering, so nothing can be saved. Start <code>Atlas.cmd</code> again, then reload this page.</div>
+<div id="banner" class="banner" hidden></div>
+<div class="layout">
+  <aside class="sidebar">
+    <a class="brand" href="#/"><img src="icon.svg" alt="" width="22" height="22"> Note Atlas</a>
+    <div class="course-range" id="course-range"></div>
+    <nav class="side-links">
+      <a href="#/">Programs</a>
+      <a href="#/tools">Tools</a>
+      <a href="#/search">Search</a>
+      <a href="#/settings">Settings</a>
+    </nav>
+    <input id="quick-search" type="search" placeholder="Search all notes…" aria-label="Search all notes">
+    <div class="side-head">
+      <span>Programs</span>
+      <button id="new-program" class="btn btn-small" type="button">New</button>
+    </div>
+    <input id="filter" type="search" placeholder="Filter by name, tag, status" aria-label="Filter programs">
+    <nav id="program-list" class="program-list"></nav>
+  </aside>
+  <main id="main" class="content"></main>
+</div>
+</body>
+</html>

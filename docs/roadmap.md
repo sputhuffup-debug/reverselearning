@@ -127,11 +127,13 @@ A chapter is done when:
 - spoilers (keygens, decoders, solution scripts, extra-credit hints, checkpoint answers) are in `lab/solutions/chNN/`
 - every tool feature it teaches is in the Ghidra and x64dbg references
 - any new tool it needs is in the kit, installed and tested like the others
+- anything it teaches students to record or calculate is in the Note Atlas (a notes part or a tool tagged with the chapter), and `COURSE_CHAPTERS` covers it
 
 | Milestone | Delivers | Status |
 | --- | --- | --- |
 | Kit and CI | Portable kit (64-bit and 32-bit toolchains), launchers with logs, Windows CI | Done |
 | Parts 1 to 6 | Chapters 1 to 23, six checkpoints | Done |
+| Note Atlas | The kit's note-keeping app (`Atlas.cmd`), covering Chapters 1 to 5 | Done; grows with each chapter |
 | Part 7 | Chapters 24 to 29 (adds `g++` builds, already in w64devkit) | Planned |
 | Part 8 | Chapters 30 to 35; the kit adds ScyllaHide (Chapter 32) and UPX (Chapter 34) | Planned |
 
@@ -146,6 +148,8 @@ Work on the kit that supports the course, in priority order.
 | Launchers log to `logs\` and take `/check`; old launchers are upgraded on a re-run | | Done |
 | 32-bit toolchain in the kit (`w64devkit32\`, `Devkit32.cmd`), built and run in CI | Chapter 27 | Done |
 | CI runs solution scripts with `analyzeHeadless -postScript` and checks their output | Chapter 23 | Done (`scripts.psd1`) |
+| Note Atlas: a local web app for analysis notes (JSON per program in `notes\`), with the course's calculators; tested in CI from the repo and the kit | Chapters 1 to 5 | Done |
+| Note Atlas: extend to Chapters 6 to 23 (for example section-based file offsets for patches in Chapter 6, a stack frame and calling-convention notes part in Chapter 10, struct layouts in Chapter 19, a script log in Chapter 23) | Chapters 6 to 23 | Not started |
 | Version-aware updates: `data\versions.json`, `-Update`, `-Check` | | Not started |
 | Check every chapter's Ghidra and x64dbg menus and shortcuts, and its sample outputs, against the versions the kit installs (Ghidra 12.2, x64dbg 2026.05, w64devkit GCC 16.2) | Chapters 2 to 23 | Started (Chapter 2's section list and import helper fixed) |
 | Show the repo's script folders in Ghidra's Script Manager (Script Directories), set up by `Ghidra.cmd` | Chapter 23 | Not started |
@@ -163,5 +167,6 @@ Work on the kit that supports the course, in priority order.
 | Checkpoints | At the end of Chapters 2, 9, 14, 18, 21, 23 (and 29, 35 planned), about 45 minutes, blind |
 | 32-bit x86 | Its own chapter (27), with the kit's `w64devkit32` toolchain and x32dbg |
 | Ghidra scripting language | Java, taught step by step (see How scripting is taught) |
+| Note-keeping | The template, or the kit's Note Atlas: Windows PowerShell 5.1 serves a dependency-free web app on localhost, one JSON file per program; it gains parts and tools chapter by chapter |
 | Packing | Both UPX and a small custom packer written for the course |
 | Helper language (keygens, decoders, parsers) | Python; the kit adds a portable Python when the first chapter that needs it is built |

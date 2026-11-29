@@ -194,11 +194,22 @@ The course's [analysis notes template](../templates/analysis-notes.md) has a pla
 | Answer | The answer and the shortest way to show it is right |
 | Open questions | Anything you saw but didn't explain |
 
+### Notes in the Note Atlas
+
+The kit's **Note Atlas** (`Atlas.cmd`, from [Chapter 1](01-setting-up-the-lab.md)) holds the same parts in your browser, one page per program, saved as you type. It adds a few things a text file can't do:
+
+- **Read the file** fills in the size, the SHA-256, the kind, the sections (with permissions and entropy) and the imports from the `.exe`. **Pick strings** lists every string in the file so you tick the ones that matter. Do Steps 2 to 5 below by hand first, then compare.
+- Type an address as Ghidra shows it, such as `0x1400014d4`, and the Atlas stores the offset `0x14d4`.
+- **Address map** lists every offset in your notes in order, with its section. **Search** looks through all your programs at once.
+- **Export .md** writes the notes in the template's layout, to hand in or keep beside the program.
+
+Use the Atlas or the template, whichever you prefer; the checkpoints ask for the same parts either way.
+
 ## Exercise 2.1: The method, worked on sample
 
 This exercise applies each step of the method to `sample.exe`, and shows what each step finds (40 min). The source, [lab/ch02/sample.c](../../lab/ch02/sample.c), is open, so you can check every finding against it. Follow along in your own Devkit shell, Ghidra and x64dbg, and fill in a notes file as you go.
 
-The Devkit shell starts in the repo's `lab` folder, so the template is one folder up:
+In the Note Atlas, click **New program**, name it `sample` and set the chapter to 2. To use the template instead: the Devkit shell starts in the repo's `lab` folder, so the template is one folder up:
 
 ```bash
 mkdir -p ~/notes && cp ../docs/templates/analysis-notes.md ~/notes/sample.md
@@ -431,7 +442,7 @@ The `=` (`3D`) has become `00`, just as the decompiler said. The value alone is 
 
 Fill in the Answer with the run that proves it. Under Open questions, note anything you saw but didn't explain. For `sample`, that might be the first call in `main`, which [Chapter 5](05-reading-assembly.md#patterns-youll-see-a-lot) identifies.
 
-Check your notes against the template: every claim marked known or guessed, and every known claim saying how you checked it.
+Check your notes against the template: every claim marked known or guessed, and every known claim saying how you checked it. In the Note Atlas, the **Report** tab shows the notes laid out like the template.
 
 ## Checkpoint
 

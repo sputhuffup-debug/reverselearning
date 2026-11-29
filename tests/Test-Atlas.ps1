@@ -1,0 +1,172 @@
+<#
+.SYNOPSIS
+    Checks the Note Atlas server: it starts, serves the app, saves and reads notes as JSON, refuses
+    unsafe requests, and never removes a notes file.
+
+    Starts atlas\Start-Atlas.ps1 (from the repo, or from a kit with -Kit) on a free port with an
+    empty notes folder in %TEMP%, runs the checks over HTTP, then stops it.
+
+.EXAMPLE
+    powershell -ExecutionPolicy Bypass -File .\tests\Test-Atlas.ps1
+    powershell -ExecutionPolicy Bypass -File .\tests\Test-Atlas.ps1 -Kit $env:TEMP\RE-Portable
+#>
+[CmdletBinding()]
+param([string]$Kit = '')
+
+$ErrorActionPreference = 'Stop'
+$script:Failures = 0
+$atlasDir = if ($Kit) { Join-Path $Kit 'atlas' } else { Join-Path $PSScriptRoot '..\atlas' }
+$server = Join-Path $atlasDir 'Start-Atlas.ps1'
+$notes = Join-Path ([IO.Path]::GetTempPath()) ('atlas-test-' + [IO.Path]::GetRandomFileName())
+$logFile = "$notes.log"
+
+function Write-Result {
+    param([bool]$Ok, [string]$Name, [string]$Detail = '')
+    if ($Ok) { Write-Host "  PASS  $Name" -ForegroundColor Green; return }
+    $script:Failures++
+    Write-Host "  FAIL  $Name  $Detail" -ForegroundColor Red
+    if ($env:GITHUB_ACTIONS) {
+        $msg = ("$Name $Detail" -replace '%', '%25' -replace "`r", '' -replace "`n", '%0A')
+        Write-Host "::error title=Test-Atlas::$msg"
+    }
+}
+
+function Get-FreePort {
+    $l = New-Object Net.Sockets.TcpListener([Net.IPAddress]::Loopback, 0)
+    $l.Start(); $p = $l.LocalEndpoint.Port; $l.Stop(); $p
+}
+
+function Invoke-Http {
+    # One HTTP request with HttpWebRequest (the same in PowerShell 5.1 and 7); returns status and body.
+    param([string]$Method, [string]$Path, [string]$Body = $null, [hashtable]$Headers = @{ 'X-Atlas' = '1' }, [string]$HostHeader = '')
+    $req = [Net.HttpWebRequest]::Create("http://localhost:$script:Port$Path")
+    $req.Method = $Method
+    $req.Timeout = 15000
+    if ($HostHeader) { $req.Host = $HostHeader }
+    foreach ($k in $Headers.Keys) { $req.Headers[$k] = $Headers[$k] }
+    if (-not [string]::IsNullOrEmpty($Body)) {   # a [string] parameter turns $null into ""
+        $bytes = (New-Object Text.UTF8Encoding $false).GetBytes($Body)
+        $req.ContentType = 'application/json'
+        $req.ContentLength = $bytes.Length
+        $s = $req.GetRequestStream(); $s.Write($bytes, 0, $bytes.Length); $s.Close()
+    }
+    try { $res = $req.GetResponse() } catch [Net.WebException] {
+        $res = $_.Exception.Response
+        if ($null -eq $res) { return @{ Status = 0; Body = $_.Exception.Message; Type = '' } }
+    }
+    $reader = New-Object IO.StreamReader($res.GetResponseStream(), [Text.Encoding]::UTF8)
+    $text = $reader.ReadToEnd(); $reader.Close()
+    $r = @{ Status = [int]$res.StatusCode; Body = $text; Type = $res.ContentType; Csp = $res.Headers['Content-Security-Policy'] }
+    $res.Close()
+    $r
+}
+
+$shell = (Get-Process -Id $PID).Path     # powershell.exe on Windows PowerShell, pwsh on PowerShell 7
+$script:Port = Get-FreePort
+Write-Host "Note Atlas server: $server (port $script:Port, notes $notes)"
+
+Write-Host "/check"
+& $shell -NoProfile -ExecutionPolicy Bypass -File $server -Notes $notes -Port $script:Port -Check | Out-Host
+Write-Result ($LASTEXITCODE -eq 0) '-Check exits 0 on a free port'
+Write-Result (Test-Path -LiteralPath (Join-Path $notes 'programs')) '-Check creates the notes folders'
+
+$start = @{ FilePath = $shell; PassThru = $true; ArgumentList = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$server`"",
+    '-Notes', "`"$notes`"", '-Port', $script:Port, '-NoBrowser', '-Log', "`"$logFile`"") }
+if ($PSVersionTable.PSVersion.Major -lt 6 -or $IsWindows) { $start['WindowStyle'] = 'Hidden' }   # not on Linux or macOS
+$proc = Start-Process @start
+try {
+    $up = $false
+    for ($i = 0; $i -lt 60 -and -not $up; $i++) {
+        Start-Sleep -Milliseconds 500
+        $r = Invoke-Http GET '/api/info'
+        $up = $r.Status -eq 200
+    }
+    Write-Result $up 'server starts and answers /api/info' "($($r.Status) $($r.Body))"
+    if (-not $up) { throw 'server did not start' }
+
+    Write-Host "Second server on the same port"
+    & $shell -NoProfile -ExecutionPolicy Bypass -File $server -Notes $notes -Port $script:Port -Check | Out-Null
+    Write-Result ($LASTEXITCODE -ne 0) '-Check fails while the port is in use'
+
+    Write-Host "App files"
+    $r = Invoke-Http GET '/'
+    Write-Result ($r.Status -eq 200 -and $r.Body -match '<title>Note Atlas</title>' -and $r.Type -match 'text/html') 'GET / serves index.html'
+    Write-Result ($r.Csp -match "default-src 'self'") 'pages carry a Content-Security-Policy'
+    foreach ($f in 'app.js', 'atlas.css', 'markdown.js', 'pe.js', 'tools.js', 'util.js', 'icon.svg') {
+        $r = Invoke-Http GET "/$f"
+        Write-Result ($r.Status -eq 200) "GET /$f" "($($r.Status))"
+    }
+    foreach ($bad in '/../Start-Atlas.ps1', '/%2e%2e/Start-Atlas.ps1', '/..%5cStart-Atlas.ps1', '/nope.html', '/Start-Atlas.ps1') {
+        $r = Invoke-Http GET $bad
+        # Windows' http.sys answers some of these itself (400 or 403) before the server sees them.
+        Write-Result (@(400, 403, 404) -contains $r.Status) "GET $bad is refused" "($($r.Status))"
+    }
+
+    Write-Host "Saving and reading notes"
+    # Non-ASCII text built from code points, so this file stays ASCII (Windows PowerShell 5.1 reads
+    # a file without a BOM as ANSI).
+    $uni = 'Caf' + [char]0xE9 + ' ' + [char]0x2713 + ' ' + [char]0xFC + 'n' + [char]0xEF + 'c' + [char]0xF6 + 'd' + [char]0xE9
+    $doc = '{"revision":1,"schema":1,"id":"ch02-sample","name":"sample","chapter":"2","status":"triage","tags":["ch02"],"target":{"file":"bin/ch02/sample.exe","sha256":"abc"},"functions":[{"offset":"0x14d4","name":"main"}],"journal":[{"text":"' + $uni + '"}]}'
+    $r = Invoke-Http PUT '/api/programs/ch02-sample' $doc
+    Write-Result ($r.Status -eq 200 -and $r.Body -match '"revision":1') 'PUT saves a new program' "($($r.Status) $($r.Body))"
+    $file = Join-Path $notes 'programs\ch02-sample.json'
+    Write-Result (Test-Path -LiteralPath $file) 'it is saved as programs\<id>.json'
+    $r = Invoke-Http GET '/api/programs/ch02-sample'
+    Write-Result ($r.Status -eq 200 -and $r.Body.Contains($uni) -and $r.Body -match '"0x14d4"') 'GET returns it, Unicode intact' "($($r.Body))"
+    $r = Invoke-Http GET '/api/programs'
+    Write-Result ($r.Status -eq 200 -and $r.Body -match '"id":"ch02-sample"' -and $r.Body -match 'bin/ch02/sample.exe') 'the list summarizes it' "($($r.Body))"
+    $r = Invoke-Http GET '/api/programs?full=1'
+    Write-Result ($r.Body -match '"functions"') 'the full list includes every field'
+
+    $r = Invoke-Http PUT '/api/programs/ch02-sample' $doc
+    Write-Result ($r.Status -eq 409) 'a save that does not build on the stored revision gets 409' "($($r.Status))"
+    $r = Invoke-Http PUT '/api/programs/ch02-sample' $doc.Replace('"revision":1', '"revision":2').Replace('"triage"', '"solved"')
+    Write-Result ($r.Status -eq 200) 'the next revision saves'
+    Write-Result (Test-Path -LiteralPath "$file.bak") 'the previous copy is kept as .json.bak'
+    Write-Result ((Get-Content -LiteralPath "$file.bak" -Raw) -match '"triage"') 'the .bak holds the previous revision'
+
+    $big = '{"revision":1,"schema":1,"id":"big","name":"big","journal":[{"text":"' + ('x' * 3000000) + '"}]}'
+    $r = Invoke-Http PUT '/api/programs/big' $big
+    Write-Result ($r.Status -eq 200) 'notes larger than 2 MB save' "($($r.Status) $($r.Body.Substring(0, [Math]::Min(200, $r.Body.Length))))"
+
+    Write-Host "Refused requests"
+    $r = Invoke-Http PUT '/api/programs/x1' '{"revision":1,"id":"x1","name":"x"}' @{}
+    Write-Result ($r.Status -eq 403) 'a write without X-Atlas is refused' "($($r.Status))"
+    $r = Invoke-Http GET '/api/info' $null @{ 'X-Atlas' = '1' } "evil.example:$script:Port"
+    # HttpListener itself turns most foreign hosts away (400 on Windows, 404 elsewhere); the server's own check gives 403.
+    Write-Result (@(400, 403, 404) -contains $r.Status) 'a request with a foreign Host header is refused' "($($r.Status))"
+    $r = Invoke-Http PUT '/api/programs/Bad..Id' '{"revision":1,"id":"Bad..Id","name":"x"}'
+    Write-Result ($r.Status -eq 400 -or $r.Status -eq 404) 'a bad id is refused' "($($r.Status))"
+    $r = Invoke-Http PUT '/api/programs/other' '{"revision":1,"id":"ch02-sample","name":"x"}'
+    Write-Result ($r.Status -eq 400) 'an id that does not match the URL is refused' "($($r.Status))"
+    $r = Invoke-Http PUT '/api/programs/junk' 'not json'
+    Write-Result ($r.Status -eq 400) 'a body that is not JSON is refused' "($($r.Status))"
+    Write-Result (-not (Test-Path -LiteralPath (Join-Path $notes 'programs\junk.json'))) 'nothing is written for a refused save'
+
+    Write-Host "Deleting keeps the file"
+    $r = Invoke-Http DELETE '/api/programs/ch02-sample'
+    Write-Result ($r.Status -eq 200) 'DELETE succeeds'
+    Write-Result (-not (Test-Path -LiteralPath $file)) 'the program is gone from programs\'
+    $moved = @(Get-ChildItem -LiteralPath (Join-Path $notes 'deleted') -Filter 'ch02-sample-*.json')
+    Write-Result ($moved.Count -eq 1) 'its file is in deleted\' "(found $($moved.Count))"
+    $r = Invoke-Http GET '/api/programs/ch02-sample'
+    Write-Result ($r.Status -eq 404) 'GET after delete is 404'
+
+    Write-Host "Stopping"
+    $r = Invoke-Http POST '/api/shutdown' '{}'
+    Write-Result ($r.Status -eq 200) 'POST /api/shutdown answers'
+    $stopped = $proc.WaitForExit(15000)
+    Write-Result $stopped 'the server exits after a shutdown request'
+    $log = if (Test-Path -LiteralPath $logFile) { Get-Content -LiteralPath $logFile -Raw } else { '' }
+    Write-Result ($log -match 'Saved ch02-sample' -and $log -match 'Note Atlas stopped') '-Log records saves and the stop' "(log: $log)"
+} finally {
+    if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
+}
+
+Write-Host ""
+if ($script:Failures -gt 0) {
+    Write-Host "$($script:Failures) check(s) failed." -ForegroundColor Red
+    exit 1
+}
+Write-Host "All checks passed." -ForegroundColor Green
+exit 0   # the runner would otherwise report the last native exit code (the busy-port check's 1)
