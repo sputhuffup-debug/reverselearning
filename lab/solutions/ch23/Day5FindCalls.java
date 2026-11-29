@@ -1,4 +1,4 @@
-// SPOILER: complete solution for Day 5, Exercise 5.2.
+// SPOILER: complete solution for Chapter 23, Exercise 23.2.
 // Finds every call to strcmp (or to the function named in the first script argument) and prints
 // the calling function and any string the call is given as a direct reference.
 //@category Course.Day5

@@ -1,7 +1,7 @@
-// Day 5 checkpoint: recover the passphrase that checkpoint.exe in bin/day5 asks for.
+// Chapter 23 checkpoint: recover the passphrase that checkpoint.exe in bin/ch23 asks for.
 // Skeleton: it compiles and runs as it is, and prints nothing until you fill in the TODOs.
 //
-// Use the five steps from the guide, in this order:
+// Use the five steps from Chapter 23, in this order:
 //   1. By hand first. Find the code that checks the passphrase and the data it reads. Work out how
 //      one record is laid out and how the check uses it. Decode 2 or 3 records by hand, in your notes.
 //   2. Plan in words. Write one line per step in your notes, and compare it with the TODOs below.
@@ -50,6 +50,6 @@ public class Day5Checkpoint extends GhidraScript {
 
         // TODO 6: Skip the records the check skips, put the rest in the order the check uses, and print
         //         the passphrase. Print a message if a position is missing or used twice.
-        //         Arrays or a java.util.List both work; see the primer if you need a reminder.
+        //         Arrays or a java.util.List both work; see Chapter 22 if you need a reminder.
     }
 }

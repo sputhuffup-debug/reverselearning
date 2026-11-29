@@ -1,4 +1,4 @@
-// SPOILER: complete solution for Day 5, Exercise 5.1.
+// SPOILER: complete solution for Chapter 23, Exercise 23.1.
 // Lists every function in the program with its entry address and its size in bytes,
 // then the number of functions and how many of them are thunks (import stubs).
 //@category Course.Day5

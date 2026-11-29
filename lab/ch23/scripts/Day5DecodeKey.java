@@ -1,4 +1,4 @@
-// Day 5, Exercise 5.3: decode Day 1 ex3's license key from the program's bytes, the way you did
+// Chapter 23, Exercise 23.3: decode Chapter 9's ex3 license key from the program's bytes, the way you did
 // by hand: find main from a string, find decode, read its array and key, and XOR the bytes.
 // Skeleton: it compiles and runs as it is, and prints nothing until you fill in the TODOs.
 //@category Course.Day5

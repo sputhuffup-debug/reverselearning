@@ -1,5 +1,5 @@
-// SPOILER: complete solution for Day 5, Exercise 5.3.
-// Decodes Day 1 ex3's license key from the program's bytes: finds main from the
+// SPOILER: complete solution for Chapter 23, Exercise 23.3.
+// Decodes Chapter 9's ex3 license key from the program's bytes: finds main from the
 // "Bad license key." string, finds decode as the call just before strcmp, reads the
 // array, the XOR key and the length from the code, and prints the decoded key.
 //@category Course.Day5

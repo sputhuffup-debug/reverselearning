@@ -1,5 +1,5 @@
-// SPOILER: complete solution for Day 5, Exercise 5.4.
-// Decodes every message in Day 5's ex1: finds main from the "Message %d is sealed." string, finds the
+// SPOILER: complete solution for Chapter 23, Exercise 23.4.
+// Decodes every message in bin/ch23/ex1.exe: finds main from the "Message %d is sealed." string, finds the
 // message table as the address main takes in .data with LEA, then XORs each record's text with its own key.
 //@category Course.Day5
 

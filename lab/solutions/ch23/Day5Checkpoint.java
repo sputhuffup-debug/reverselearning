@@ -1,4 +1,4 @@
-// SPOILER: complete solution for the Day 5 checkpoint.
+// SPOILER: complete solution for the Chapter 23 checkpoint.
 // Recovers checkpoint.exe's passphrase: finds main from the "Relay open." string, finds the check
 // function as the last call before main uses that string, finds the station table as the lowest
 // .data address the check function refers to, then decodes every live station and sorts them.

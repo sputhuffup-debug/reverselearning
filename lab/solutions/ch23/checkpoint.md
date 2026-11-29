@@ -1,6 +1,6 @@
-# Day 5 checkpoint: answer and model write-up
+# Chapter 23 checkpoint: answer and model write-up
 
-SPOILERS for the [Checkpoint](../../../docs/day5-training.md#checkpoint). Finish your own notes and script before you read this.
+SPOILERS for the [Checkpoint](../../../docs/chapters/23-ghidra-scripting.md#checkpoint). Finish your own notes and script before you read this.
 
 The program's source is [checkpoint.c](checkpoint.c), and the complete script is [Day5Checkpoint.java](Day5Checkpoint.java). Addresses below come from one MinGW build; yours may differ by a few bytes.
 

@@ -1,4 +1,4 @@
-// Day 5, Exercise 5.4: decode every message in Day 5's ex1, sealed ones included.
+// Chapter 23, Exercise 23.4: decode every message in bin/ch23/ex1.exe, sealed ones included.
 // Find the message table from the code that uses it, then XOR each record's text with its own key.
 // Skeleton: it compiles and runs as it is, and prints nothing until you fill in the TODOs.
 //@category Course.Day5
@@ -25,7 +25,7 @@ public class Day5DecodeMessages extends GhidraScript {
     @Override
     protected void run() throws Exception {
         // TODO 2: Find the "Message %d is sealed" string and follow its reference to main, as in
-        //         Exercise 5.3. Look up findBytes(Address, String), getReferencesTo(Address) and
+        //         Exercise 23.3. Look up findBytes(Address, String), getReferencesTo(Address) and
         //         getFunctionContaining(Address). Print main's address.
 
         // TODO 3: Walk main's instructions and find the LEA whose reference points into the .data block.

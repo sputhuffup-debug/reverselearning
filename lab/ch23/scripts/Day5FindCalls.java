@@ -1,4 +1,4 @@
-// Day 5, Exercise 5.2: find every call to strcmp (or to the function named in the first
+// Chapter 23, Exercise 23.2: find every call to strcmp (or to the function named in the first
 // script argument), and print the calling function and any string passed as a direct reference.
 // Skeleton: it compiles and runs as it is, and prints nothing until you fill in the TODOs.
 //@category Course.Day5
@@ -20,7 +20,7 @@ public class Day5FindCalls extends GhidraScript {
         // TODO 1: Put "strcmp" in a String variable. If the script was given arguments, use the first
         //         one instead. Look up getScriptArgs(); it returns an empty array in the Script Manager.
 
-        // TODO 2: Walk the functions as in Exercise 5.1 and keep the ones with that name in a List.
+        // TODO 2: Walk the functions as in Exercise 23.1 and keep the ones with that name in a List.
         //         The import stub (a thunk) carries the import's name. Print a message and return
         //         if the list is empty.
 

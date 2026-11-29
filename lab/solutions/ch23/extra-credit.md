@@ -1,24 +1,24 @@
-# Day 5 extra credit: hints and expected output
+# Chapter 23 extra credit: hints and expected output
 
-SPOILERS for the challenges in [Beyond this lesson](../../../docs/day5-training.md#beyond-this-lesson). Write your own plan in words for a challenge before you read its hints.
+SPOILERS for the challenges in [Beyond this chapter](../../../docs/chapters/23-ghidra-scripting.md#beyond-this-chapter). Write your own plan in words for a challenge before you read its hints.
 
 There is no solution code here, only hints, the API calls to look up and the output to expect. The API is at [ghidra.re/ghidra_docs/api](https://ghidra.re/ghidra_docs/api/), or behind the Help button in the Script Manager.
 
-Addresses and counts from MinGW's startup code depend on your compiler, so they are left out. Save your scripts in your own folder, with class names that don't clash with `lab/day5/scripts` or this folder.
+Addresses and counts from MinGW's startup code depend on your compiler, so they are left out. Save your scripts in your own folder, with class names that don't clash with `lab/ch23/scripts` or this folder.
 
 ## 1. Count the calls to every import (★)
 
 **Hints**
 
-- Every import stub is a thunk, so Exercise 5.1's loop and `isThunk()` find them all.
-- For each thunk, count the references to its entry point that come from a call, as in Exercise 5.2's TODO 3.
-- A name-to-count table is a `Map`. `java.util.HashMap` has `put`, `get` and `getOrDefault`. Two parallel `List`s work too, if you prefer what the primer covers.
+- Every import stub is a thunk, so Exercise 23.1's loop and `isThunk()` find them all.
+- For each thunk, count the references to its entry point that come from a call, as in Exercise 23.2's TODO 3.
+- A name-to-count table is a `Map`. `java.util.HashMap` has `put`, `get` and `getOrDefault`. Two parallel `List`s work too, if you prefer what [Chapter 22](../../../docs/chapters/22-just-enough-java.md) covers.
 - Sort last. Print the table unsorted first and check the counts, then sort the names by their count. `List.sort` with a comparator does it; so does picking the largest one by one.
 - Leave out thunks with zero calls, or print them at the end. Many come from MinGW's startup code.
 
 **API calls to look up:** `getFirstFunction()`, `getFunctionAfter(Function)`, `Function.isThunk()`, `Function.getEntryPoint()`, `getReferencesTo(Address)`, `getInstructionAt(Address)`, `Instruction.getFlowType()`, `FlowType.isCall()`.
 
-**Expected output** on Day 1's `ex1`, among MinGW's own imports:
+**Expected output** on Chapter 7's `ex1`, among MinGW's own imports:
 
 ```text
 puts      2
@@ -27,7 +27,7 @@ fgets     1
 strcspn   1
 ```
 
-**The two questions.** `printf` has no stub because MinGW links its own `printf` into the program: it is ordinary code in `.text`, a `FUN_` function. `ex3` calls `IsDebuggerPresent` through its IAT slot: `MOV RAX,qword ptr [slot]` then `CALL RAX`. No stub exists, so there is nothing for this script to count. See primer 04, [Imports and the IAT](../../../docs/primers/04-memory-layout.md#imports-and-the-iat), and primer 05, [IsDebuggerPresent through the IAT](../../../docs/primers/05-stack-and-calls.md#isdebuggerpresent-through-the-iat).
+**The two questions.** `printf` has no stub because MinGW links its own `printf` into the program: it is ordinary code in `.text`, a `FUN_` function. `ex3` calls `IsDebuggerPresent` through its IAT slot: `MOV RAX,qword ptr [slot]` then `CALL RAX`. No stub exists, so there is nothing for this script to count. See [Imports and the IAT](../../../docs/chapters/06-a-program-in-memory.md#imports-and-the-iat) in Chapter 6, and [IsDebuggerPresent through the IAT](../../../docs/chapters/10-the-stack-and-calling-convention.md#isdebuggerpresent-through-the-iat) in Chapter 10.
 
 **Stretch:** also count calls made through an IAT slot. Show References to on the slot's address lists the `MOV`s that read it. In a script, `getReferencesTo` on the slot gives the same list; check that a call follows each `MOV`.
 
@@ -37,14 +37,14 @@ strcspn   1
 
 - Skip thunks, and skip any function whose name doesn't start with `FUN_`. That keeps your own renames and the import names.
 - Walk each function's instructions in address order, and stop at the first reference that leads to a string.
-- Reuse what Exercise 5.2 taught about strings. `getDataAt` misses strings Ghidra never defined, so also read the bytes up to the zero, and accept them only if they are all printable.
+- Reuse what Exercise 23.2 taught about strings. `getDataAt` misses strings Ghidra never defined, so also read the bytes up to the zero, and accept them only if they are all printable.
 - Build a valid name from the string: keep letters and digits, turn everything else into `_`, and cut it to about 24 characters. Add a prefix such as `uses_`, since a name can't start with a digit.
 - Two functions can use the same first string. If `setName` refuses the second name with an exception, catch it, print a message, and add the function's address to the name.
 - Print each rename as "old name -> new name", so the console is a record of what changed.
 
 **API calls to look up:** `Function.getName()`, `Function.getBody()`, `currentProgram.getListing().getInstructions(AddressSetView, boolean)`, `Instruction.getReferencesFrom()`, `getDataAt(Address)`, `getByte(Address)`, `Function.setName(String, SourceType)` with `SourceType.USER_DEFINED` (import `ghidra.program.model.symbol.SourceType`).
 
-**Expected output.** On Day 1's `ex1`, `main` becomes `uses_Enter_password_`, because "Enter password: " is the first string it loads. On `ex3`, `main` becomes `uses_Debugger_detected_Bye_` if your script reads undefined strings. If it trusts only defined data, `main` gets the name of the second string, `uses_License_key_`, which shows why reading the bytes matters.
+**Expected output.** On Chapter 7's `ex1`, `main` becomes `uses_Enter_password_`, because "Enter password: " is the first string it loads. On Chapter 9's `ex3`, `main` becomes `uses_Debugger_detected_Bye_` if your script reads undefined strings. If it trusts only defined data, `main` gets the name of the second string, `uses_License_key_`, which shows why reading the bytes matters.
 
 `decode` in `ex3` loads only the `secret` array, whose bytes aren't printable, so it keeps its `FUN_` name. A few MinGW startup functions get names from their own error messages.
 
@@ -62,7 +62,7 @@ strcspn   1
 
 **API calls to look up:** `currentProgram.getListing().getInstructions(boolean)`, `Instruction.getMnemonicString()`, `Instruction.getDefaultOperandRepresentation(int)`, `Instruction.getScalar(int)`, `Instruction.getFlowType()`, `FlowType.isConditional()` and `isJump()`, `Instruction.getFlows()`, `Address.compareTo(Address)`, `getFunctionContaining(Address)`, `setEOLComment(Address, String)`.
 
-**Expected output.** On Day 1's `ex3`, one comment, in `decode`, next to `XOR EAX,0x42`: for example "XOR in a loop, key 0x42". On Day 5's `ex1` at `-O0`, two of the program's own functions get comments:
+**Expected output.** On Chapter 9's `ex3`, one comment, in `decode`, next to `XOR EAX,0x42`: for example "XOR in a loop, key 0x42". On the keeper's log (`bin/ch23/ex1.exe`) at `-O0`, two of the program's own functions get comments:
 
 - `decode`: the `XOR` of two registers, holding the text byte and the record's key. No constant, because each message has its own key.
 - The unlock-word check: a loop that XORs each character of your input into a running value, then multiplies it by `0x01000193`. Starting at `0x811c9dc5`, that is the FNV-1a hash. The program compares the hash, never the word, which is why the word isn't in Defined Strings.
@@ -74,10 +74,10 @@ MinGW's runtime may add a few more. Check each one by its function name before y
 **Build it.** In the `Devkit.cmd` shell, from the repo's `lab` folder:
 
 ```bash
-gcc -O2 -s -Wall day5/ex1_messages.c -o bin/day5/ex1o2.exe
+gcc -O2 -s -Wall ch23/ex1_messages.c -o bin/ch23/ex1o2.exe
 ```
 
-Import `bin/day5/ex1o2.exe` into your `day5` folder in the Ghidra project and analyze it. This doesn't change the Makefile; `make clean` won't delete this file.
+Import `bin/ch23/ex1o2.exe` into your `ch23` folder in the Ghidra project and analyze it. This doesn't change the Makefile; `make clean` won't delete this file.
 
 **Hints**
 
@@ -108,7 +108,7 @@ Your script should also print the record size (0x30) and the count (20) it read,
 
 - `analyzeHeadless.bat` is in the kit's `ghidra\support` folder. It runs Ghidra with no window: it imports a program into a project, analyzes it, and runs scripts on it.
 - Use a separate, throwaway project folder. Create it first. `-deleteProject` removes the project when the run ends, so nothing is left behind.
-- `-scriptPath` names the folder that holds your script; use your own folder or `lab\day5\scripts`. `-postScript` names the script, and the words after it are its arguments: what `getScriptArgs()` returns.
+- `-scriptPath` names the folder that holds your script; use your own folder or `lab\ch23\scripts`. `-postScript` names the script, and the words after it are its arguments: what `getScriptArgs()` returns.
 - Ghidra must find a JDK. If it complains, set `JAVA_HOME` to the kit's `jdk` folder in that window first.
 - The output is long. Send it to a file and search it for `.java>`: every line your script prints starts with the script's name.
 - To run a script on a program already in your own project, use `-process` with the program's name, plus `-noanalysis`, instead of `-import`. Close that project in the Ghidra window first, because a project can only be open once.
@@ -116,13 +116,13 @@ Your script should also print the record size (0x30) and the count (20) it read,
 The command has this shape (one line in `cmd.exe`; put your own paths in):
 
 ```text
-<kit>\ghidra\support\analyzeHeadless.bat <empty folder> day5test -import <repo>\lab\bin\day1\ex3.exe -scriptPath <repo>\lab\day5\scripts -postScript Day5FindCalls.java puts -deleteProject > headless.txt
+<kit>\ghidra\support\analyzeHeadless.bat <empty folder> ch23test -import <repo>\lab\bin\ch09\ex3.exe -scriptPath <repo>\lab\ch23\scripts -postScript Day5FindCalls.java puts -deleteProject > headless.txt
 ```
 
 Then `findstr ".java>" headless.txt` shows only the script's lines.
 
-**Expected output.** The same lines the Script Manager printed, with Ghidra's log prefix in front. For `Day5FindCalls.java` with `puts` on `ex3`, the three calls, the strings "Debugger detected. Bye.", "License OK. Welcome!" and "Bad license key.", and your total of 3. For the capstone script on `bin\day5\ex1.exe`, the 20 messages.
+**Expected output.** The same lines the Script Manager printed, with Ghidra's log prefix in front. For `Day5FindCalls.java` with `puts` on `ex3`, the three calls, the strings "Debugger detected. Bye.", "License OK. Welcome!" and "Bad license key.", and your total of 3. For the capstone script on `bin\ch23\ex1.exe`, the 20 messages.
 
 If nothing from your script appears, search the file for `ERROR` and `Exception`. A compile error looks just like the one in the console. "Script not found" means `-scriptPath` or the script's name is wrong.
 
-Day 10 builds on this: scripts that take arguments, run on many programs, and save their results.
+A later scripting chapter builds on this: scripts that take arguments, run on many programs, and save their results.
