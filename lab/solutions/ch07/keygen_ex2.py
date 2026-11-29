@@ -1,4 +1,4 @@
-"""Keygen for ex2_serial (Day 1, Exercise 1.2). SPOILER: solution file."""
+"""Keygen for ex2_serial (Chapter 7, Exercise 7.2). SPOILER: solution file."""
 import sys
 
 

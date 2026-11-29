@@ -1,6 +1,6 @@
-# Day 1 checkpoint: answer and model write-up
+# Chapter 9 checkpoint: answer and model write-up
 
-SPOILERS for the [Checkpoint](../../../docs/day1-training.md#checkpoint). Solve `bin/day1/checkpoint.exe` first, then check your work here. The source is [checkpoint.c](checkpoint.c).
+SPOILERS for the [Checkpoint](../../../docs/chapters/09-capstone-solve-and-patch-ex3.md#checkpoint). Solve `bin/ch09/checkpoint.exe` first, then check your work here. The source is [checkpoint.c](checkpoint.c).
 
 Addresses and offsets below come from MinGW GCC at `-O0`. Your build may place things differently; the shapes stay the same.
 

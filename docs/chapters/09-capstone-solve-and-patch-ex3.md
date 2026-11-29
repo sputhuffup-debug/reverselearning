@@ -1,0 +1,240 @@
+# Chapter 9: Capstone: solve and patch ex3
+
+In `ex3.exe`, searching for strings won't turn up the key, and the program refuses to run under a debugger. You will use Ghidra to understand it, x64dbg to get past its defenses, and then save a patched copy that accepts any key. A checkpoint program then tests everything from Chapters 7 to 9 without help.
+
+Real protections follow the same pattern on a larger scale: hide the data, detect the analyst, and decide with one branch. You beat each layer with a technique you practiced in Chapters 7 and 8.
+
+**Time:** about 2 hours 20 minutes (15 minutes reading, 2 hours 5 minutes hands-on, including the 45-minute checkpoint). **Before this chapter:** [Chapter 7](07-first-steps-in-ghidra.md) and [Chapter 8](08-first-steps-in-x64dbg.md). **Programs:** `lab/ch09`, built with `make ch09`.
+
+## Build ex3 and the checkpoint
+
+[**ex3\_crackme.c**](../../lab/ch09/ex3_crackme.c): a key that is only decoded at runtime, plus a debugger check. Don't read it before the answer key.
+
+From the Devkit shell, in the repo's `lab` folder:
+
+```bash
+make ch09     # builds bin/ch09/ex3.exe and checkpoint.exe
+```
+
+`checkpoint.exe` is for the [Checkpoint](#checkpoint) at the end of the chapter. Its source is in `lab/solutions`, so don't open it.
+
+Run `ex3` once with a wrong key so you know what failure looks like. Start a fresh copy of the [notes template](../templates/analysis-notes.md) for it.
+
+**What you should see.** `make ch09` prints a `gcc` command line for each program. `ex3` asks for a license key and prints "Bad license key." for a wrong one.
+
+## Exercise 9.1: Static analysis in Ghidra (25 min)
+
+1. Import and analyze `ex3.exe`. In the Symbol Tree, open Imports and note anything unusual. Which API suggests anti-debugging?
+2. Search Defined Strings for the key. You won't find it. Find `main` from "Bad license key." instead.
+3. In `main`, find the debugger check and the branch that leads to "Debugger detected. Bye."
+4. Find the function called just before `strcmp` and rename it `decode`. Work out what it does to each byte and where it reads the bytes from.
+5. Double-click the source array to see its bytes, then decode them by hand or with a few lines of Python. That gives you the key with static analysis alone.
+
+**Why it matters.** Hidden strings are the most common anti-analysis trick. Read the decoder once and you can decode everything it protects, without running the program.
+
+**What you should see.**
+
+- In the Listing, the debugger check is a `CALL RAX` after a `MOV` from the IAT. The decompiler shows a plain call to `IsDebuggerPresent`.
+- `decode` takes a pointer to a buffer in `main`'s frame and a number. Its loop reads a byte from a global array, changes it, and writes it to the buffer.
+- The source array is in `.rdata`, labeled `DAT_` plus its address, shown as bytes rather than text.
+
+**Background:** [XOR](03-numbers-bytes-and-text.md#xor) covers the operation and how to undo it. [Imports and the IAT](06-a-program-in-memory.md#imports-and-the-iat) explains the `CALL RAX`. [Worked example: ex3's main](10-the-stack-and-calling-convention.md#worked-example-ex3s-main) in Chapter 10 reads this `main` line by line; save it for after this chapter, because it gives the answers away.
+
+**If it doesn't match.**
+
+- The byte count is not stored with the array; it is the loop's bound. Find where the bound is set, often an argument passed in EDX.
+- If your decoded key ends in odd characters, you decoded too many bytes. Stop at the loop's bound.
+
+### Another example: an in-place XOR decoder that stops at zero
+
+This decoder is shaped differently from `ex3`'s. It changes the buffer in place, walks it with a pointer, and stops at the first zero byte instead of after a count.
+
+```c
+static unsigned char msg[] = { 0x12, 0x3F, 0x36, 0x36, 0x35, 0x7B, 0x00 };
+
+static void unhide(unsigned char *p) {
+    while (*p) {
+        *p ^= 0x5A;
+        p++;
+    }
+}
+```
+
+The loop body at `-O0` (offsets vary):
+
+```
+mov   rax, qword ptr [rbp+0x10]      ; p
+movzx eax, byte ptr [rax]            ; load *p
+xor   eax, 0x5a                      ; the key
+mov   edx, eax
+mov   rax, qword ptr [rbp+0x10]
+mov   byte ptr [rax], dl             ; store it back in place
+add   qword ptr [rbp+0x10], 0x1      ; p++
+```
+
+The reverser's notes and decode:
+
+```
+unhide(p): each byte until 0 ^= 0x5A, in place; msg is in .data (writable)
+```
+
+```python
+data = bytes([0x12, 0x3F, 0x36, 0x36, 0x35, 0x7B])
+print(bytes(b ^ 0x5A for b in data))   # b'Hello!'
+```
+
+The array is in `.data`, not `.rdata`, because the program writes to it. For any XOR decoder you need the same three facts: where the bytes are, the key, and how many bytes.
+
+**Background:** [Where each kind of variable lives](06-a-program-in-memory.md#where-each-kind-of-variable-lives) explains `.data` versus `.rdata`.
+
+## Exercise 9.2: Dynamic analysis in x64dbg (25 min)
+
+1. Open `ex3.exe` in x64dbg and press F9 until it exits. Confirm that it prints "Debugger detected."
+2. Restart it (Ctrl+F2). Find the call to `IsDebuggerPresent` in `main` (line up the addresses as in [Exercise 8.3](08-first-steps-in-x64dbg.md#exercise-83-line-up-the-addresses-in-both-tools-20-min), or search for the "Debugger detected" string). Break on the instruction just after the call and set RAX to `0`.
+3. Set a breakpoint on the `strcmp` call, run it, and enter any key.
+4. When it stops, follow RCX and RDX in the dump. The decoded key is sitting in memory. Check that it matches what you got in Exercise 9.1.
+
+x64dbg can also hide itself from this check: Debug → Advanced → Hide debugger (PEB). Try it after you have done the bypass by hand.
+
+**Why it matters.** An anti-debugging check is just code with an answer in a register; find it and you control the answer.
+
+**What you should see.** RAX is 1 just after the `IsDebuggerPresent` call. After you set it to 0, the `test` sets ZF and the jump skips the exit. At step 4 the key is in a stack buffer, not `.rdata`, because it only exists after `decode` runs.
+
+**Background:** [cmp, test and conditional jumps](04-registers-flags-and-jumps.md#cmp-test-and-conditional-jumps) shows how a return value becomes a branch. [Flipping ZF to take the other branch](04-registers-flags-and-jumps.md#flipping-zf-to-take-the-other-branch) ends with this exact RAX trick.
+
+**If it doesn't match.** If you set RAX before the call runs, the call overwrites it. Set it while paused on the instruction after the call.
+
+## Exercise 9.3: Patch the program (30 min)
+
+1. Find the conditional jump after the `IsDebuggerPresent` call and work out where it goes. Then apply the rule below: select it, press Space and rewrite it so the program never reaches "Debugger detected", whether or not a debugger is attached.
+2. Do the same for the jump after `strcmp`, so the program always reaches "License OK. Welcome!" Check where that jump goes too; the two jumps don't need the same fix.
+3. Save it with File → Patch file (Ctrl+P) → Patch File, as `ex3_patched.exe`. Never overwrite the original.
+4. Close x64dbg, run `ex3_patched.exe` normally and enter any key. It should accept it.
+
+**Deliverable:** a half-page write-up covering the key, how the key is hidden, how the debugger check works, the two addresses you patched (as offsets from the image base), and what each patch changed.
+
+**Why it matters.** A flag flip lasts one run; a patch lasts. Patching also tests a theory: if one changed jump changes the behavior, you found the decision.
+
+**Choosing NOP or jmp.** First ask where you want execution to go. If the path you want is the fall-through, NOP the jump. If the path you want is the jump's target, make it an unconditional `jmp`.
+
+**What you should see.** Before saving, the Patch dialog lists every changed byte with its old and new value. The saved copy runs without x64dbg and accepts any key.
+
+**Background:** [cmp, test and conditional jumps](04-registers-flags-and-jumps.md#cmp-test-and-conditional-jumps) defines falling through. Question 8 in [Chapter 5's Check yourself](05-reading-assembly.md#check-yourself) patches a jump the same way.
+
+### Another example: patching the door-code checker
+
+The first jump in [Chapter 7's door-code checker](07-first-steps-in-ghidra.md#another-example-a-length-check-then-memcmp), with its bytes (offsets from the function start):
+
+```
+18:  48 83 f8 09     cmp  rax, 0x9
+1c:  74 07           je   0x25          ; length ok: go to the compare
+1e:  b8 00 00 00 00  mov  eax, 0x0      ; length wrong: return 0
+23:  eb 29           jmp  <end>
+```
+
+The path you want is the target, `0x25`. NOPing `74 07` would always fall into `return 0`. Changing `74` (`je`) to `EB` (`jmp`) keeps the size and always skips the failure; the `memcmp` check needs the same fix.
+
+Short jumps are 2 bytes: `74` is `je`, `75` is `jne` and `EB` is `jmp`; `90` is `nop`. Longer jumps start with `0F 84`, `0F 85` or `E9`.
+
+**If it doesn't match.**
+
+- If the patched copy always prints "Debugger detected", that patch sent execution the wrong way. Check where the original jump went, then apply the rule above.
+- For the write-up, subtract the base from each x64dbg address. The offsets then match Ghidra's addresses minus `0x140000000`.
+
+## Checkpoint
+
+Allow about 45 minutes. Solve `bin/ch09/checkpoint.exe` on your own, without opening its source or the solutions folder. Everything it needs was covered in Chapters 7 to 9.
+
+Work the way [Chapter 2](02-approaching-an-unknown-program.md) describes, and fill in a fresh copy of the [notes template](../templates/analysis-notes.md) as you go. Use both tools: Ghidra to read and rename, x64dbg to confirm.
+
+**Hand in:**
+
+- the code that makes it print its success message, and a run that shows it
+- your filled-in notes: each check the program makes, the functions you renamed, and how you found each one
+- one runtime bypass in x64dbg: which flag or register you changed, and where
+- a patched copy that accepts any input, with the offset and the old and new bytes of each patched instruction
+
+Afterwards, allow 10 minutes to check your work against [lab/solutions/ch09/checkpoint.md](../../lab/solutions/ch09/checkpoint.md), which contains spoilers. It has the answer, a model write-up and the common mistakes.
+
+## Check yourself
+
+1. Why doesn't Defined Strings show `ex3`'s key?
+2. What three facts do you need to undo any XOR decoder?
+3. You set RAX to 0 while paused on the `call` to `IsDebuggerPresent`, then press F9. The program still says "Debugger detected.". Why?
+4. A conditional jump leads to the code you want to reach. Do you NOP it or turn it into a `jmp`?
+5. A short `jne` has the bytes `75 0C`. Which bytes make it always jump, and which make it never jump?
+6. Why is a flag flip in x64dbg not enough for the Exercise 9.3 deliverable?
+7. In the `unhide` example, why is `msg` in `.data` rather than `.rdata`?
+8. Your decoded key ends in a few odd characters. What went wrong?
+
+<details><summary>Answers</summary>
+
+1. It is stored XOR-encoded in `.rdata`. The readable key only exists in a stack buffer after `decode` runs.
+2. Where the bytes are, the key, and how many bytes (or what stops the loop).
+3. The call runs after your change and writes its own result to RAX. Set RAX on the instruction after the call.
+4. Turn it into a `jmp`. NOP a jump only when the path you want is the fall-through.
+5. `EB 0C` always jumps. `90 90` never jumps, so execution falls through.
+6. A flip lasts one run in the debugger. A patch saved to a file lasts and runs without x64dbg.
+7. The program writes the decoded bytes back into the array, so it must be writable.
+8. You decoded more bytes than the loop does. Stop at the loop's bound.
+
+</details>
+
+## Beyond this chapter
+
+These optional challenges go past the chapter's exercises and get harder in turn. They are outside the chapter's time estimate. Hints and expected results are in [lab/solutions/ch09/extra-credit.md](../../lab/solutions/ch09/extra-credit.md), which contains spoilers.
+
+Never edit the files in `lab/ch09`. Save each patched program under a new name, and for your own crackme, build it in a scratch folder as [Chapter 7](07-first-steps-in-ghidra.md#beyond-this-chapter) shows.
+
+### 1. Catch the key as it is written (★★)
+
+**Goal:** get `ex3`'s key in x64dbg without a breakpoint on `strcmp`. Stop on the call to `decode`, note where its output buffer is, step over the call, and read the buffer in the dump.
+
+**Hand in:** the buffer's offset from RBP, taken from the instruction that loads it, and the buffer's dump line before and after `decode` runs.
+
+### 2. Make ex3 tell you its key (★★★)
+
+**Goal:** patch a copy of `ex3.exe` so that a wrong key prints the real key instead of "Bad license key.". Change only the instruction that loads the message for `puts`.
+
+**Hand in:** the patched file, the instruction's original and new text and bytes, and a run of the patched copy outside the debugger.
+
+### 3. Write a crackme for a partner (★★★)
+
+**Goal:** write a small C program that checks a password with two ideas from Chapters 7 to 9, such as a length check and an XOR-hidden secret. Build it with `gcc -O0 -s` and swap `.exe` files with a partner. Keep it benign: no file, network or registry access.
+
+**Hand in:** your partner's secret, a half-page write-up of how you found it, and the offsets of anything you patched.
+
+For more practice, solve beginner crackmes from [crackmes.one](https://crackmes.one) in your VM.
+
+## Answer key
+
+Try each exercise for at least 15 minutes before you look here. Addresses depend on your compiler, so they're left out.
+
+| Exercise | Hint | Answer |
+| --- | --- | --- |
+| 9.1 | Look for `^ 0x42` in the decode loop | Each of the 14 bytes is XORed with `0x42`; the key is `R3v3rs1ng_D4y1` |
+| 9.2 | `IsDebuggerPresent` returns 1 in RAX when a debugger is attached | Setting RAX to 0 after the call skips the exit; the decoded key is in the second `strcmp` argument (RDX) |
+| 9.3 | Patch the jumps, not the calls. Ask where each jump goes | The jump after `IsDebuggerPresent` (`je`/`jz`) skips the "Debugger detected" exit, so its target is the path you want: change it to an unconditional `jmp`. NOPing it, or reversing it, sends every run into the exit. The jump after `strcmp` (`jne`/`jnz`) leads to "Bad license key", so NOP it. Saving with Patch File keeps the original intact |
+
+## Cheat sheet
+
+The keys and menus from Chapters 7 to 9 in one table. These are the defaults for both tools; you can change any of them in each tool's key bindings settings. The [Ghidra reference](../ghidra-reference.md) and [x64dbg reference](../x64dbg-reference.md) list every feature the course teaches.
+
+| Task | Ghidra | x64dbg |
+| --- | --- | --- |
+| Go to an address | `G` | Ctrl+G |
+| Go back | Alt+← | `-` (minus) |
+| Rename | `L` | `:` (label) |
+| Comment | `;` | `;` |
+| References to the selection | Ctrl+Shift+F | `X` |
+| Find strings | Window → Defined Strings | Right-click → Search for → Current Module → String references |
+| Change a type | Ctrl+L | n/a |
+| Breakpoint | n/a | F2 |
+| Run / step over / step into | n/a | F9 / F8 / F7 |
+| Run until the function returns | n/a | Ctrl+F9 |
+| Edit an instruction | Ctrl+Shift+G (Patch Instruction) | Space |
+| Save patches | File → Export Program (Original File) | Ctrl+P → Patch File |
+
+**Coming up:** [Chapter 10](10-the-stack-and-calling-convention.md) explains the stack and the calling convention behind every `call` you stepped over. [Chapter 11](11-optimized-code.md) compiles these same programs with `-O2` and shows how much harder the code is to read. [Chapter 23](23-ghidra-scripting.md) writes Ghidra scripts that decode hidden data like `ex3`'s key automatically.
+
+Next: [Chapter 10: The stack and the calling convention](10-the-stack-and-calling-convention.md)

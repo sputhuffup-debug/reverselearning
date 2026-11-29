@@ -1,0 +1,302 @@
+# Chapter 7: First steps in Ghidra
+
+Ghidra reads a program without running it (static analysis). It turns machine code into readable assembly and C-like pseudocode, and lets you rename things as you work out what they do. In this chapter you load a program, let Ghidra analyze it, and find the code that matters using strings and cross-references.
+
+You then read decompiled code and rename and retype it until it reads like source. These are the first moves on any real target, from a crackme to a malware sample. Chapters 8 and 9 add the debugger and then put both tools together on a harder program.
+
+**Time:** about 2 hours 10 minutes (25 minutes reading, 1 hour 45 minutes hands-on). **Before this chapter:** [Chapter 2](02-approaching-an-unknown-program.md) for the method and the notes template, and Chapters [3](03-numbers-bytes-and-text.md) to [6](06-a-program-in-memory.md) for numbers, registers, assembly and memory. **Programs:** `lab/ch07`, built with `make ch07`.
+
+## What you need
+
+- The portable kit from [Chapter 1](01-setting-up-the-lab.md): Ghidra, its JDK, x64dbg, and the w64devkit GCC toolchain with `make`.
+- A copy of the course repo. Its `lab/ch07` folder holds this chapter's two practice programs.
+- Basic C. Chapters 3 to 6 taught the assembly you need; **Background** lines below point to the section behind a step. Open one when a step doesn't make sense.
+
+Work in your Windows VM, with a snapshot taken before you start, and roll back if anything gets messy. Only analyze the practice programs in this course; real malware comes much later, on an isolated network. Keep notes as you go: every address you find, what it does, and how you found it.
+
+Start a copy of the [notes template](../templates/analysis-notes.md) from Chapter 2 for each program. The checkpoint at the end of [Chapter 9](09-capstone-solve-and-patch-ex3.md) uses it too.
+
+Around each set of numbered steps you will find why it matters, what you should see, and common mistakes. **Another example** sections apply the same technique to a different small program, so they give nothing away.
+
+## Build the practice programs (15 min)
+
+Chapters 7 to 9 use three programs that get harder in turn. The first has a hardcoded password, the second works out a serial number from a name, and the third hides its key behind an anti-debugging check. This chapter uses the first two; the third waits for Chapter 9.
+
+Don't reread a source once it's compiled; the aim is to recover it with the tools.
+
+[**ex1\_password.c**](../../lab/ch07/ex1_password.c): a password stored as plain text
+
+[**ex2\_serial.c**](../../lab/ch07/ex2_serial.c): the serial is calculated from the name
+
+**Compile** with `make`. Open `RE-Portable\Devkit.cmd`; its shell starts in the repo's `lab` folder. Then run:
+
+```bash
+make ch07     # builds bin/ch07/ex1.exe and ex2.exe
+make clean    # deletes them
+```
+
+The `.c` files stay where they are; only the executables go into `bin/ch07`. Plain `make` builds every chapter's programs at once. The Makefile compiles with `-O0`, which keeps the code close to the source. It also passes `-s`, which strips the function names so you have to recover them yourself.
+
+After you change a source, run `make` again; it rebuilds only what changed.
+
+Run `ex1` and `ex2` once each with a wrong answer so you know what failure looks like. Then close the `.c` files and leave them closed until the answer key.
+
+**Why it matters.** The `-s` flag gives you what a real stripped program gives you: no function names, only imports and strings.
+
+**What you should see.** `make ch07` prints a `gcc` command line for each program and returns to the prompt without errors. Each program asks for input and prints one failure line for a wrong answer.
+
+**If it doesn't match.**
+
+- "make: command not found" means you are in an ordinary Command Prompt. Open `Devkit.cmd` instead.
+- "No rule to make target" means the shell is not in the repo's `lab` folder. `Devkit.cmd` prints the folder it used.
+- Write down each failure message exactly; you will search for these strings next.
+
+**Background:** [Patterns you'll see a lot](05-reading-assembly.md#patterns-youll-see-a-lot) describes what `-O0` code looks like, including the `__main` call at the top of `main`.
+
+## A tour of Ghidra (50 min)
+
+1. **Create a project.** Start `Ghidra.cmd`, then File → New Project → Non-Shared, and put it in the kit's `projects` folder. A project holds any number of programs plus your notes and renames.
+2. **Import.** Drag `ex1.exe` into the project window and accept the detected format (Portable Executable, x86:LE:64).
+3. **Analyze.** Double-click the program to open the CodeBrowser and click Yes to analyze with the defaults. Wait for the progress bar at the bottom right to finish.
+4. **Learn the four main windows:**
+   - **Listing** (center): the disassembly, one instruction per line with its address.
+   - **Decompiler** (right): C-like pseudocode for the function the cursor is in. Clicking in one window highlights the matching line in the other.
+   - **Symbol Tree** (left): functions, imports and exports. Imports tell you a lot; `strcmp`, `IsDebuggerPresent` or `CreateFileW` hint at what the program does.
+   - **Defined Strings** (Window → Defined Strings): every text string Ghidra found. This is usually the fastest way into a program.
+5. **Move around.** Double-click a name to follow it, press Alt+← to go back, and press `G` to jump to an address.
+6. **Find who uses something.** Right-click a string or function → References → Show References to (Ctrl+Shift+F). The code that prints "Access denied" is usually right next to the check you want.
+7. **Annotate as you go.** Press `L` to rename, Ctrl+L to change a type, and `;` to add a comment. Renaming is how pseudocode turns into something you can read, so do it all the time.
+
+The programs are stripped, so `main` shows up with a name like `FUN_140001450`. MinGW's startup code runs first and calls `main` later. Don't trace the startup code; find `main` from its strings.
+
+**Why it matters.** A real program has thousands of functions, mostly compiler runtime. Strings and imports are the cheapest ways to find the few that matter.
+
+**What you should see.**
+
+- After step 3, the Listing's addresses all start with `14000`: the default image base `0x140000000` plus an offset.
+- The Symbol Tree's Functions folder holds many `FUN_` entries. Most belong to MinGW's runtime, not to your code.
+- Under Imports, names such as `puts` and `strcmp` survive stripping, because Windows needs them to load the program.
+
+**Reading the Listing.** Ghidra writes the destination first: `MOV RCX,RAX` copies RAX into RCX. A string is loaded with a `LEA`, shown with a label such as `s_Access_denied._1400...`.
+
+**Background:** [The image and its base](06-a-program-in-memory.md#the-image-and-its-base), [Sections](06-a-program-in-memory.md#sections), [Imports and the IAT](06-a-program-in-memory.md#imports-and-the-iat). For the Listing: [Intel syntax](05-reading-assembly.md#intel-syntax), [Memory operands](05-reading-assembly.md#memory-operands), [RIP-relative addressing](05-reading-assembly.md#rip-relative-addressing).
+
+**If it doesn't match.**
+
+- If you clicked No to analysis, run Analysis → Auto Analyze now. Without it there are no functions and few strings.
+- If the Decompiler window is empty, the cursor is not inside a function. Click an instruction in the Listing first.
+
+## Exercise 7.1: Find the password in ex1 (25 min)
+
+1. Open Defined Strings and filter for `Access`.
+2. Double-click "Access granted!", then follow its reference to the function that uses it.
+3. Rename that function to `main`. In the decompiler, find the `strcmp` call and the string it compares your input with.
+4. Run `ex1.exe` with that password to confirm.
+
+**Write down:** the address of `main`, the password, and the address of the conditional jump that picks granted or denied.
+
+**Why it matters.** "Find the message, then walk back to the decision" is the most common first move in reverse engineering. The decision is nearly always a compare or a call, then a conditional jump.
+
+**What you should see.**
+
+- Step 2 lands on the string in `.rdata`. To its right is an XREF entry; double-click it to reach the code that uses the string.
+- The decompiled `main` fills a local buffer (named something like `local_48`) with `fgets`, then passes it to `strcmp` with a quoted string.
+- `main` starts with a call to an unnamed `FUN_`: MinGW's `__main`. `printf` may also be a `FUN_`, because MinGW links its own copy into the program.
+
+To find the jump, click the `if` line in the decompiler. The Listing highlights `CALL strcmp`, `TEST EAX,EAX`, then a `JNZ` or `JZ`.
+
+**Background:** [cmp, test and conditional jumps](04-registers-flags-and-jumps.md#cmp-test-and-conditional-jumps) explains the `TEST` and the jump. [Worked example: a string check at -O0](05-reading-assembly.md#worked-example-a-string-check-at--o0) reads the same shape line by line.
+
+**If it doesn't match.** The jump usually tests the opposite of the `if`. The source grants on "equal"; the jump goes to "denied" on "not equal". `strcmp` returns 0 for a match, so the granted branch is the `== 0` one.
+
+### Another example: a length check, then memcmp
+
+Not every password check is one `strcmp`. This door-code checker tests the length first, then compares a fixed number of bytes:
+
+```c
+int check_pin(const char *s) {
+    if (strlen(s) != 9)
+        return 0;
+    if (memcmp(s, "swordfish", 9) != 0)
+        return 0;
+    return 1;
+}
+```
+
+Built with MinGW GCC at `-O0`, Ghidra's decompiler shows something like this (names and layout vary):
+
+```c
+undefined8 FUN_140001450(char *param_1)
+{
+  size_t sVar1;
+  int iVar2;
+
+  sVar1 = strlen(param_1);
+  if (sVar1 == 9) {
+    iVar2 = memcmp(param_1,"swordfish",9);
+    if (iVar2 == 0) {
+      return 1;
+    }
+  }
+  return 0;
+}
+```
+
+The reverser's notes:
+
+```
+check_pin(s):                        ; renamed from FUN_140001450
+  len(s) != 9            -> return 0
+  memcmp(s, secret, 9) != 0 -> return 0  ; count in R8
+  otherwise              -> return 1; caller tests EAX
+```
+
+Two things differ from `strcmp`. The count travels in R8 as a third argument, so the secret need not end in a zero byte. And there are two failure paths, so one patched jump is not enough.
+
+Chapter 8 pauses this checker on its `memcmp` call, and Chapter 9 patches it.
+
+**Background:** on 64-bit Windows the first four arguments go in RCX, RDX, R8 and R9, which is why the count goes in R8D. [The Windows x64 calling convention](10-the-stack-and-calling-convention.md#the-windows-x64-calling-convention) in Chapter 10 covers the full rules.
+
+## Exercise 7.2: Recover the serial algorithm in ex2 (40 min)
+
+1. Import and analyze `ex2.exe`, then find `main` from the "Invalid serial" string.
+2. Find the function whose return value is compared with the number you typed. Rename it `make_serial`.
+3. Clean it up until it reads like source: set its parameter's type to `char *` and call it `name`, rename the loop counter to `i` and the running value to `h`.
+4. Note each constant. Right-click a number to show it in hex or decimal; some constants are easier to recognize in one or the other.
+5. Write a small keygen (Python is fine) that prints the right serial for a given name. Test it on three names.
+
+**Stretch goal:** Open the Function Graph (Window → Function Graph) for `make_serial` and point out the loop as boxes and arrows.
+
+**Why it matters.** Many checks compute the answer instead of storing it, so you read the recipe instead. A keygen proves you understood every step.
+
+**What you should see.**
+
+- In `main`, `scanf` reads your number into a local. The function you want takes the name buffer and its result is compared with that local.
+- Before cleanup, `make_serial` looks something like `uint FUN_14000xxxx(longlong param_1)`, with locals such as `local_c` and `local_18`.
+- After Ctrl+L to `char *`, `*(byte *)(param_1 + local_18)` becomes `name[i]`. One retype often makes a function readable.
+
+**Background:** [Bits, bytes and the C types behind them](03-numbers-bytes-and-text.md#bits-bytes-and-the-c-types-behind-them) covers `undefined4`. Names like `local_c` come from the variable's offset in the stack frame; [Locals and how Ghidra names them](10-the-stack-and-calling-convention.md#locals-and-how-ghidra-names-them) in Chapter 10 explains them in full. For step 4, see [Why reverse engineering uses hex](03-numbers-bytes-and-text.md#why-reverse-engineering-uses-hex). For the stretch goal, [Loops: for and while](15-branches-loops-and-switches.md#loops-for-and-while) in Chapter 15 shows how loops look as boxes and arrows.
+
+**If it doesn't match.**
+
+- A multiplication by a small constant may compile to shifts and an add or subtract. The decompiler usually shows a single `*` again.
+- If your keygen fails only on longer names, mask to 32 bits with `& 0xFFFFFFFF` after each step.
+- The program reads the serial in hex, so print your keygen's result in hex, without `0x`.
+
+### Another example: a shift-and-XOR checksum
+
+This checksum is not `ex2`'s algorithm, but it has the same parts: a start value, a loop over the name, and a final step.
+
+```c
+unsigned int checksum(const char *s) {
+    unsigned int h = 0;
+    for (int i = 0; s[i]; i++)
+        h = (h << 3) ^ (s[i] * (i + 1));
+    return h + 0xBEEF;
+}
+```
+
+The loop body at `-O0`, with `h` at `[rbp-0x4]` and `i` at `[rbp-0x8]` (offsets vary):
+
+```
+lea   ecx, [rax*8]                   ; h << 3, done with LEA
+...                                  ; load s[i] (movzx, then movsx eax, al)
+imul  eax, edx                       ; s[i] * (i + 1)
+xor   eax, ecx                       ; ^ (h << 3)
+mov   dword ptr [rbp-0x4], eax       ; store h
+add   dword ptr [rbp-0x8], 0x1       ; i++
+```
+
+After retyping and renaming, the decompiler shows something close to:
+
+```c
+uint checksum(char *name)
+{
+  uint h;
+  int i;
+
+  h = 0;
+  for (i = 0; name[i] != '\0'; i = i + 1) {
+    h = (int)name[i] * (i + 1) ^ h * 8;
+  }
+  return h + 0xbeef;
+}
+```
+
+`h * 8` is the source's `h << 3`; Ghidra picks one form. In C, `*` binds tighter than `^`, so read it as `(name[i] * (i + 1)) ^ (h * 8)`. The reverser's notes become a keygen almost line for line:
+
+```python
+def checksum(name: str) -> int:
+    h = 0                                         # start value
+    for i, c in enumerate(name.encode()):         # i from 0
+        h = ((h << 3) ^ (c * (i + 1))) & 0xFFFFFFFF
+    return (h + 0xBEEF) & 0xFFFFFFFF              # final step
+```
+
+**Background:** [Sub-registers](04-registers-flags-and-jumps.md#sub-registers) covers EAX, AL and the `movsx` family. [The core instructions](05-reading-assembly.md#the-core-instructions) shows `lea` doing arithmetic.
+
+## Check yourself
+
+1. The programs are stripped, yet `puts` and `strcmp` still show by name. Why?
+2. Ghidra names `main` something like `FUN_140001450`. What is the fastest way to find it, and what should you not do?
+3. The source says `if (strcmp(input, pw) == 0) granted(); else denied();`. Why does the jump in the Listing usually go to the "denied" code?
+4. The decompiler shows `*(byte *)(param_1 + local_18)`. What single change usually makes it readable, and what does it become?
+5. Your keygen matches the program for "bob1" but not for "a much longer name". What is the likely bug?
+6. In the door-code example, why is one patched jump not enough to accept any input?
+7. Every address in the Listing starts with `14000`. Where does that come from?
+
+<details><summary>Answers</summary>
+
+1. They are imports. Windows needs their names to load the program, so stripping can't remove them.
+2. Find a string it prints, such as "Access granted!", in Defined Strings and follow its reference. Don't trace MinGW's startup code to get there.
+3. Compilers jump past the "then" block when the condition is false. `strcmp` returns nonzero for different strings, so `test eax, eax` clears ZF and `jne` jumps to "denied".
+4. Retype `param_1` to `char *` with Ctrl+L (and rename it and the counter). The expression becomes `name[i]`.
+5. A missing 32-bit mask. The real `h` wraps around at 32 bits; add `& 0xFFFFFFFF` after each step.
+6. There are two failure paths, one for the length and one for `memcmp`. Each has its own jump.
+7. The default image base for a 64-bit program, `0x140000000`. Each address is that base plus an offset.
+
+</details>
+
+## Beyond this chapter
+
+This optional challenge goes past the chapter's exercises and is outside its time estimate. Hints and expected results are in [lab/solutions/ch07/extra-credit.md](../../lab/solutions/ch07/extra-credit.md), which contains spoilers. Chapters [8](08-first-steps-in-x64dbg.md#beyond-this-chapter) and [9](09-capstone-solve-and-patch-ex3.md#beyond-this-chapter) have more.
+
+Never edit the files in `lab/ch07`. For challenges that change a program, copy the source to a scratch folder and build the copy from the Devkit shell:
+
+```bash
+mkdir -p ~/scratch && cp ch07/ex2_serial.c ~/scratch/
+cd ~/scratch
+gcc -O0 -s ex2_serial.c -o ex2_mine.exe
+```
+
+### 1. Swap serial algorithms (★★)
+
+**Goal:** copy `ex2_serial.c` to your scratch folder and change the start value, the multiplier and the final XOR to values of your choice. Build it as `ex2_mine.exe` and give only the `.exe` to a partner.
+
+**Hand in:** a keygen for your partner's program, written from Ghidra alone, that works on three names they pick. Your partner checks it against their source.
+
+## Answer key
+
+Try each exercise for at least 15 minutes before you look here. Addresses depend on your compiler, so they're left out.
+
+| Exercise | Hint | Answer |
+| --- | --- | --- |
+| 7.1 | The password is one of the arguments to `strcmp` | `hunter2-ghidra` |
+| 7.2 | `0x1f` is 31; the result is XORed with `0xC0FFEE`; `h` starts at `0x1337` | `h = 0x1337`, then `h = h*31 + c` for each character, and the result is `h ^ 0xC0FFEE` (32-bit) |
+| 7.2 check | Test your keygen with these names | alice → `cfb71247`, student → `97734cca`, ghidra → `294a7d0c` |
+
+A keygen for Exercise 7.2 (also in [lab/solutions/ch07/keygen_ex2.py](../../lab/solutions/ch07/keygen_ex2.py)):
+
+```python
+import sys
+
+def serial(name: str) -> int:
+    h = 0x1337
+    for c in name.encode():
+        h = (h * 31 + c) & 0xFFFFFFFF
+    return h ^ 0xC0FFEE
+
+print(format(serial(sys.argv[1]), "x"))
+```
+
+Next: [Chapter 8: First steps in x64dbg](08-first-steps-in-x64dbg.md)
