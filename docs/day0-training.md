@@ -197,6 +197,8 @@ HAS_RELOC, EXEC_P, D_PAGED
 start address 0x0000000140001410
 ```
 
+The start address, and later the section sizes and addresses, depend on the compiler build; yours may differ from the ones shown here.
+
 `pei-x86-64` means PE32+, so it goes in x64dbg, not x32dbg. The start address is the entry point, MinGW's startup code, and it is inside `.text` (next step). It is a console program: it ran in the shell and printed text.
 
 **Background:** [Triage: what kind of file it is](primers/00-approach.md#triage-what-kind-of-file-it-is).
@@ -207,23 +209,35 @@ start address 0x0000000140001410
 objdump -h bin/day0/sample.exe
 ```
 
+This is the output from the kit's own compiler (w64devkit, GCC 16.2):
+
 ```
 Idx Name          Size      VMA               LMA               File off  Algn
-  0 .text         00006c88  0000000140001000  0000000140001000  00000400  2**4
-                  CONTENTS, ALLOC, LOAD, READONLY, CODE, DATA
-  1 .data         000000c0  0000000140008000  0000000140008000  00007200  2**4
+  0 .text         00007c70  0000000140001000  0000000140001000  00000400  2**4
+                  CONTENTS, ALLOC, LOAD, READONLY, CODE
+  1 .data         00000120  0000000140009000  0000000140009000  00008200  2**4
                   CONTENTS, ALLOC, LOAD, DATA
-  2 .rdata        00000e20  0000000140009000  0000000140009000  00007400  2**4
+  2 .rdata        00000fc8  000000014000a000  000000014000a000  00008400  2**4
                   CONTENTS, ALLOC, LOAD, READONLY, DATA
-  ...
-  5 .bss          00000b80  000000014000c000  000000014000c000  00000000  2**4
+  3 .pdata        00000474  000000014000b000  000000014000b000  00009400  2**2
+                  CONTENTS, ALLOC, LOAD, READONLY, DATA
+  4 .xdata        000003e8  000000014000c000  000000014000c000  00009a00  2**2
+                  CONTENTS, ALLOC, LOAD, READONLY, DATA
+  5 .bss          00000b90  000000014000d000  000000014000d000  00000000  2**4
                   ALLOC
-  ...
+  6 .idata        000007a8  000000014000e000  000000014000e000  00009e00  2**2
+                  CONTENTS, ALLOC, LOAD, READONLY, DATA
+  7 .tls          00000010  000000014000f000  000000014000f000  0000a600  2**2
+                  CONTENTS, ALLOC, LOAD, DATA
+  8 .reloc        00000078  0000000140010000  0000000140010000  0000a800  2**2
+                  CONTENTS, LOAD, READONLY, DATA
 ```
 
-All ten names are the usual MinGW sections. Only `.bss` has no `CONTENTS`, so it takes no bytes in the file, which is normal. `CODE` appears only on `.text`, and `.text` and `.rdata` are `READONLY`.
+All nine are the usual MinGW sections. Some MinGW builds add a tenth, `.CRT`, a small table of startup routines; whether it appears depends on the compiler version, and both are normal. Sizes and addresses also vary between compiler builds.
 
-The entry point `0x140001410` is inside `.text`, which runs from `0x140001000` to `0x140007c88`.
+Only `.bss` has no `CONTENTS`, so it takes no bytes in the file, which is normal. `CODE` appears only on `.text`, and `.text`, `.rdata`, `.pdata`, `.xdata`, `.idata` and `.reloc` are `READONLY`. The only writable sections are `.data`, `.bss` and `.tls`, and none of them is code.
+
+The entry point (Step 2's start address) is inside `.text`, which runs from `0x140001000` to `0x140001000` plus its size: `0x140008c70` in this build.
 
 In Ghidra, the same list is in Window → Memory Map, after the import in Step 7. Check its flags there: `.text` is R X, and no section is both W and X.
 
@@ -247,13 +261,13 @@ Some names, such as `strlen` and `memset`, could belong to the program or to the
 mkdir -p ~/scratch
 printf '#include <stdio.h>\nint main(void) { printf("hi"); return 0; }\n' > ~/scratch/base.c
 gcc -O0 -s ~/scratch/base.c -o ~/scratch/base.exe
-imports() { objdump -p "$1" | sed -n '/Import Tables/,/Function Table/p' | awk '$1 ~ /^[0-9a-f]+$/ && NF == 3 { print $3 }' | sort; }
+imports() { objdump -p "$1" | sed -n '/Import Tables/,/Function Table/p' | awk '/DLL Name:/ { on = 1; next } on && $1 ~ /^[0-9a-f]+$/ && $NF !~ /^[0-9a-f]+$/ { print $NF }' | sort; }
 imports ~/scratch/base.exe > ~/scratch/base.txt
 imports bin/day0/sample.exe > ~/scratch/sample.txt
 comm -13 ~/scratch/base.txt ~/scratch/sample.txt
 ```
 
-The `imports` function prints one function name per line, and `comm -13` keeps the lines found only in the second file. The baseline calls `printf` because MinGW's own `printf` brings imports of its own.
+The `imports` function prints one function name per line, and `comm -13` keeps the lines found only in the second file. It takes the last word of each import line rather than a fixed column, because different `objdump` versions print a different number of columns before the name. If it prints nothing, run `objdump -p bin/day0/sample.exe | sed -n '/DLL Name: msvcrt/,+5p'` and look at what the import lines contain. The baseline calls `printf` because MinGW's own `printf` brings imports of its own.
 
 In the second pass, the five names left say what the program does:
 
