@@ -1,4 +1,4 @@
-"""Access code for ex4_chain (Day 2, Exercise 2.3). SPOILER: solution file.
+"""Access code for ex4_chain (Chapter 10, Exercise 10.2). SPOILER: solution file.
 
 check_zone calls zone_key(7, 4, 12, 5, 0xC0DE, 0x2026); the last two arguments
 are passed on the stack. check_door compares the code you typed with the result.

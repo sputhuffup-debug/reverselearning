@@ -1,4 +1,4 @@
-"""PIN for a locker in the Day 2 checkpoint program. SPOILER: solution file.
+"""PIN for a locker in the Chapter 14 checkpoint program. SPOILER: solution file.
 
 Usage: python checkpoint_pin.py <locker number 1-99>
 

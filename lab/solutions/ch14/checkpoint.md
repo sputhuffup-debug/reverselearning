@@ -1,6 +1,6 @@
-# Day 2 checkpoint: answer and model write-up
+# Chapter 14 checkpoint: answer and model write-up
 
-SPOILERS for the "Checkpoint" section of [docs/day2-training.md](../../../docs/day2-training.md). Solve `checkpoint.exe` first, without reading [checkpoint.c](checkpoint.c).
+SPOILERS for the "Checkpoint" section of [Chapter 14: Capstone: the boarding pass](../../../docs/chapters/14-capstone-the-boarding-pass.md). Solve `checkpoint.exe` first, without reading [checkpoint.c](checkpoint.c).
 
 The instruction details below come from a MinGW-w64 GCC 13 build at `-O2`. The kit's GCC may pick other registers or order, so compare the shapes, not the exact lines.
 

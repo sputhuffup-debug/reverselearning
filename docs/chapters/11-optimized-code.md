@@ -1,0 +1,689 @@
+# Chapter 11: Optimized code
+
+Until now every program was built with `-O0`, so the code followed the source line by line. Real programs are built with optimization.
+
+In this chapter you read programs you already solved, rebuilt with `-O2`. You learn what the optimizer does to them: inlined functions, values kept in registers, rewritten arithmetic, reshaped loops and tail calls.
+
+Almost every program you will meet outside this course is a release build. Installers, games, drivers and Windows itself are compiled with optimization, so `-O0` code is the exception. If you can only read `-O0` code, you can only read code built for debugging.
+
+You also learn to match functions between an `-O0` and an `-O2` build with Ghidra's Version Tracking. And you see when a tail call hides a step from x64dbg's call stack.
+
+**Time:** about 2 hours 15 minutes (1 hour reading, 1 hour 15 minutes hands-on). **Before this chapter:** [Chapter 10](10-the-stack-and-calling-convention.md). **Programs:** `lab/ch11`, built with `make ch11`.
+
+## The programs
+
+The `lab/ch11` folder holds no sources of its own. Its Makefile builds programs from earlier chapters again, with `-O2`:
+
+| Program | Source | Built with | What it is |
+| --- | --- | --- | --- |
+| `ex1o2.exe` | [ex1\_password.c](../../lab/ch07/ex1_password.c) | `-O2` | Chapter 7's password check |
+| `ex2o2.exe` | [ex2\_serial.c](../../lab/ch07/ex2_serial.c) | `-O2` | Chapter 7's serial from a name |
+| `ex3o2.exe` | [ex3\_crackme.c](../../lab/ch09/ex3_crackme.c) | `-O2` | Chapter 9's hidden key and debugger check |
+| `ex4o2.exe` | [ex4\_chain.c](../../lab/ch10/ex4_chain.c) | `-O2` | Chapter 10's access code, checked through a chain of calls |
+
+You know what each of them does, so every difference from the earlier builds comes from the optimizer. The exercises use `ex2o2` and `ex4o2`; `ex1o2` and `ex3o2` are for the extra credit.
+
+**Compile** with `make`. Open `RE-Portable\Devkit.cmd`; its shell starts in the repo's `lab` folder. Then run:
+
+```bash
+make ch07 ch10   # rebuilds bin/ch07/ and bin/ch10/ if you cleaned them
+make ch11        # builds bin/ch11/ex1o2.exe ... ex4o2.exe
+```
+
+Every program gets the usual `-O0 -s -Wall`. For these four, the Chapter 11 Makefile adds `-O2` after it, and the last `-O` option wins. `make` prints each `gcc` command it runs, so you can check that the programs got `-O2`.
+
+Import `ex2o2` and `ex4o2` into your Ghidra project and analyze them with the default options. Keep `ex2.exe` from Chapter 7 and `ex4.exe` from Chapter 10 in the same project, analyzed and renamed.
+
+**Common mistake.** Importing `bin/ch07/ex2.exe` again instead of `bin/ch11/ex2o2.exe` gives you two identical programs. Check the file name in the project window before you analyze.
+
+## What -O2 changes
+
+The optimizer keeps what the program does and changes how it does it. These are the changes you will meet in this chapter:
+
+- **Inlining.** A small function's body is copied into its caller, and the call disappears. A function you renamed in Chapter 7 may not exist at all in the `-O2` build.
+- **Registers instead of the stack.** At `-O0` every variable lives in memory, such as `[rbp-0x4]`, and is loaded and stored on each use. At `-O2` values stay in registers, so there are far fewer memory accesses.
+- **No frame pointer.** At `-O0` each function starts with `push rbp` and `mov rbp, rsp`. At `-O2` RBP is often a normal register, and locals are addressed from RSP.
+- **Cheaper arithmetic.** `h * 31` can become a shift and a subtract: `(h << 5) - h`. Division by a constant becomes a multiply by a large "magic" number and a shift. GCC does the division trick even at `-O0`.
+- **Reshaped loops.** The loop test often moves to the bottom, with one extra check before the loop. Counters can turn into pointers that walk the data.
+- **Reordering.** Instructions from different source lines are mixed together, and branches can be flipped. The order in the Listing no longer follows the source.
+- **Tail calls.** `return g(x);` can become `jmp g` instead of `call` and `ret`. [Inlining and tail calls](#inlining-and-tail-calls) covers them.
+
+This table gives a one-line example of each change that affects control flow:
+
+| Change | What you see | Example at `-O2` |
+| --- | --- | --- |
+| Values kept in registers | No `[rbp-n]` loads and stores; often no `push rbp` at all | A loop counter lives in ECX the whole time |
+| Inlining | A small function's body is copied into its caller; the `call` disappears | `sq(x) + 3` becomes `imul ecx, ecx` and `lea eax, [rcx+3]` |
+| Tail calls | `return g(x);` becomes `jmp g` instead of `call` and `ret` | `add ecx, 1` then `jmp check` |
+| Reshaped loops | One test before the loop, one at the bottom; counters become pointers | `add rcx, 4`, `cmp rcx, rdx`, `jne` |
+| Recursion removed | A simple recursive function can become a loop | `fact` turns into a loop with `imul`, and no `call` |
+| Fewer jumps | Short if-else turns into `cmov` or `setcc`, which choose a value without jumping | `cmovg eax, edx` |
+
+The decompiler hides some of this, because it rebuilds C from the instructions either way. The Listing shows all of it. In this chapter you read both.
+
+For the `-O0` frame that `-O2` removes, see [Stack frames](10-the-stack-and-calling-convention.md#stack-frames) in Chapter 10. For `lea` used as arithmetic and for the shift instructions, see the core instructions in [Chapter 5](05-reading-assembly.md).
+
+### How to read optimized code
+
+Start from what you can anchor: string references, calls to known library functions and distinctive constants. Then work outward one register at a time, asking where each value came from.
+
+**Register sizes matter more at `-O2`.** At `-O0`, a variable's size shows in its memory operand, such as `dword ptr`. At `-O2` there is no memory operand, so the register name is your only clue. ECX means a 32-bit value such as an `int`; RCX means a 64-bit value such as a pointer.
+
+[Chapter 4](04-registers-flags-and-jumps.md) covers sub-registers, and what happens to the rest of a register when you write a piece of it.
+
+The worked examples below are not exercise programs; Chapter 10 explains [how to read them](10-the-stack-and-calling-convention.md#how-to-read-the-worked-examples). They show MinGW GCC 13 output at `-O0` and `-O2`, so learn the shapes, not the exact lines.
+
+## Worked example: a value kept in a register
+
+This function keeps two values alive across a call.
+
+```c
+int print_len(const char *s) {
+    size_t n = strlen(s);
+    puts(s);
+    return (int)n * 2;
+}
+```
+
+A reverser reading either build would write:
+
+```
+n = strlen(s)
+puts(s)
+return n * 2
+```
+
+At `-O0`, both `s` and `n` live in the frame. Every use is a load or a store:
+
+```
+push rbp
+mov  rbp, rsp
+sub  rsp, 0x30
+mov  qword ptr [rbp+0x10], rcx     ; s saved in its home slot (shadow space)
+mov  rax, qword ptr [rbp+0x10]
+mov  rcx, rax
+call strlen
+mov  qword ptr [rbp-0x8], rax      ; n = strlen(s), stored in the frame
+mov  rax, qword ptr [rbp+0x10]     ; s loaded again
+mov  rcx, rax
+call puts
+mov  rax, qword ptr [rbp-0x8]      ; n loaded back after the call
+add  eax, eax                      ; n * 2
+leave
+ret
+```
+
+At `-O2`, both values stay in registers. `puts` may destroy RCX and RAX, so GCC moves them into RSI and RBX first:
+
+```
+push rsi                           ; RSI and RBX are non-volatile:
+mov  rsi, rcx                      ;   save them, then keep s in RSI
+push rbx
+sub  rsp, 0x28                     ; shadow space for the calls, plus alignment
+call strlen                        ; RCX still holds s
+mov  rcx, rsi                      ; s again, from RSI
+mov  rbx, rax                      ; n kept in RBX across the next call
+call puts
+add  rsp, 0x28
+lea  eax, [rbx+rbx]                ; n * 2, without touching memory
+pop  rbx
+pop  rsi
+ret
+```
+
+There is no `push rbp`, so RSP alone addresses the frame. The `push rbx` and `push rsi` at the start name the non-volatile registers the function uses. A value copied into one of them just before a `call` is one the function still needs afterwards.
+
+See [Volatile and non-volatile registers](10-the-stack-and-calling-convention.md#volatile-and-non-volatile-registers) in Chapter 10.
+
+## Worked example: an inlined helper
+
+```c
+static int clamp(int v, int lo, int hi) {
+    if (v < lo) return lo;
+    if (v > hi) return hi;
+    return v;
+}
+
+int volume_step(int vol, int delta) {
+    return clamp(vol + delta, 0, 100);
+}
+```
+
+Reverser's pseudo-code for the `-O2` build:
+
+```
+v = vol + delta
+if (v > 100) v = 100
+if (v < 0)   v = 0
+return v
+```
+
+At `-O0`, `volume_step` sets up three arguments and calls `clamp`, which is a separate function with two compares and jumps:
+
+```
+volume_step:
+push rbp
+mov  rbp, rsp
+sub  rsp, 0x20
+mov  dword ptr [rbp+0x10], ecx     ; vol
+mov  dword ptr [rbp+0x18], edx     ; delta
+mov  edx, dword ptr [rbp+0x10]
+mov  eax, dword ptr [rbp+0x18]
+add  eax, edx                      ; vol + delta
+mov  r8d, 0x64                     ; hi = 100
+mov  edx, 0x0                      ; lo = 0
+mov  ecx, eax                      ; v
+call clamp
+leave
+ret
+```
+
+At `-O2`, `clamp` is gone. Its body is copied into `volume_step` with the constants filled in, and the jumps became conditional moves:
+
+```
+volume_step:
+lea   eax, [rcx+rdx]               ; v = vol + delta
+mov   edx, 0x64
+cmp   eax, edx
+cmovg eax, edx                     ; if (v > 100) v = 100
+xor   edx, edx
+test  eax, eax
+cmovs eax, edx                     ; if (v < 0) v = 0
+ret
+```
+
+The two checks now run in the opposite order to the source, with the same result. This is the reordering from the list above.
+
+Inlining also removes a name. The `-O2` build has no `clamp` to rename, and Version Tracking has nothing to pair with the `-O0` one. When a helper you expect is missing, look for its constants or its shape inside the callers.
+
+[Chapter 15](15-branches-loops-and-switches.md) shows how calls and return values look at `-O0`.
+
+## Worked example: multiply and divide by a constant
+
+```c
+int      times9(int x)            { return x * 9; }
+unsigned minutes(unsigned secs)   { return secs / 60; }
+unsigned seconds_left(unsigned s) { return s % 60; }
+int      div10(int x)             { return x / 10; }
+```
+
+Reverser's pseudo-code, once the tricks below are undone:
+
+```
+times9:       return x * 9
+minutes:      return secs / 60
+seconds_left: return s - (s / 60) * 60      // that is, s % 60
+div10:        return x / 10                 // signed: rounds toward zero
+```
+
+**A multiply.** At `-O0`, GCC already uses a shift and an add. At `-O2` one `lea` does it:
+
+```
+-O0                                   -O2
+mov  edx, dword ptr [rbp+0x10]        lea  eax, [rcx+rcx*8]
+mov  eax, edx
+shl  eax, 0x3
+add  eax, edx
+```
+
+The `-O0` build computes x × 8 with `shl`, then adds x. The `-O2` build computes x + x × 8 in one `lea`.
+
+`lea` with a scale of 2, 4 or 8 can multiply by 3, 5 or 9 in one step. Larger constants become a short chain of `lea`, `shl`, `add` and `sub`, or an `imul`.
+
+**An unsigned division.** Both builds multiply by a magic number:
+
+```
+-O0                                   -O2
+mov  eax, dword ptr [rbp+0x10]        mov  eax, ecx
+mov  edx, eax                         mov  edx, 0x88888889
+mov  eax, 0x88888889                  imul rax, rdx
+imul rax, rdx                         shr  rax, 0x25
+shr  rax, 0x20
+shr  eax, 0x5
+```
+
+`imul rax, rdx` gives a 64-bit product. The `-O0` build keeps its high 32 bits with `shr rax, 0x20`, then shifts 5 more. The `-O2` build does both in one shift of `0x25`, which is 37.
+
+To recover the divisor, add up the shifts and divide: 2^37 / `0x88888889` is 60.0000…, so the divisor is 60. In Python, `round(2**37 / 0x88888889)` prints 60. Always check the result: a wrong guess gives a number that is not close to a whole number.
+
+**A remainder.** `seconds_left` is the same divide, followed by a multiply back and a subtract:
+
+```
+mov  eax, ecx
+mov  edx, 0x88888889
+imul rax, rdx
+shr  rax, 0x25                     ; q = s / 60
+imul edx, eax, 0x3c                ; q * 60
+mov  eax, ecx
+sub  eax, edx                      ; s - q*60 = s % 60
+```
+
+So a magic multiply followed by `imul` with a round number and a `sub` is a `%`. The `imul` constant is the divisor, which confirms your calculation.
+
+**A signed division.** Signed division needs one more step, because C rounds toward zero and a shift rounds down:
+
+```
+; -O2
+movsx rax, ecx                     ; widen x to 64 bits, keeping its sign
+sar   ecx, 0x1f                    ; ECX = -1 if x < 0, else 0
+imul  rax, rax, 0x66666667         ; magic for 10
+sar   rax, 0x22                    ; 34 = 32 + 2
+sub   eax, ecx                     ; adds 1 when x < 0: rounds toward zero
+```
+
+The `sar ..., 0x1f` and `sub` pair is the sign fix. `sar` instead of `shr`, and `movsx` instead of `mov`, tell you the value is signed. Here 2^34 / `0x66666667` is 9.99999…, so the divisor is 10.
+
+[Chapter 3](03-numbers-bytes-and-text.md) explains signed and unsigned numbers.
+
+## Worked example: a loop rotated, then unrolled
+
+```c
+int count_char(const char *s, char c) {
+    int n = 0;
+    for (int i = 0; s[i]; i++)
+        if (s[i] == c) n++;
+    return n;
+}
+```
+
+Reverser's pseudo-code for the `-O2` build:
+
+```
+n = 0
+p = s
+if (*p != 0) {
+    do {
+        n += (*p == c)
+        p++
+    } while (*p != 0)
+}
+return n
+```
+
+At `-O0` this is the standard shape: jump to the test at the bottom, with `i` and `n` in the frame. [Chapter 15](15-branches-loops-and-switches.md) covers `for` and `while` loops at `-O0`.
+
+```
+mov   eax, edx
+mov   byte ptr [rbp+0x18], al      ; c, saved in its home slot
+mov   dword ptr [rbp-0x4], 0x0     ; n = 0
+mov   dword ptr [rbp-0x8], 0x0     ; i = 0
+jmp   .Lcond
+.Lbody:
+mov   eax, dword ptr [rbp-0x8]
+movsx rdx, eax
+mov   rax, qword ptr [rbp+0x10]
+add   rax, rdx
+movzx eax, byte ptr [rax]          ; s[i]
+cmp   byte ptr [rbp+0x18], al      ; == c ?
+jne   .Lnext
+add   dword ptr [rbp-0x4], 0x1     ; n++
+.Lnext:
+add   dword ptr [rbp-0x8], 0x1     ; i++
+.Lcond:
+mov   eax, dword ptr [rbp-0x8]
+movsx rdx, eax
+mov   rax, qword ptr [rbp+0x10]
+add   rax, rdx
+movzx eax, byte ptr [rax]          ; s[i]
+test  al, al                       ; end of the string?
+jne   .Lbody
+mov   eax, dword ptr [rbp-0x4]     ; return n
+```
+
+At `-O2` the loop is **rotated**: one test before the loop decides whether to enter it, and the test at the bottom loops back. This is a `do`-`while` inside an `if`. The counter `i` became a pointer in RCX, and the `if` inside the loop became `sete` with no jump:
+
+```
+movzx eax, byte ptr [rcx]          ; s[0]
+test  al, al
+je    .Lempty                      ; the extra test before the loop
+add   rcx, 0x1                     ; p = s + 1: the counter is now a pointer
+xor   r8d, r8d                     ; n = 0, kept in R8D
+.Lloop:
+cmp   dl, al                       ; character == c ?
+sete  al                           ; AL = 1 if equal, else 0
+add   rcx, 0x1
+movzx eax, al
+add   r8d, eax                     ; n += (character == c)
+movzx eax, byte ptr [rcx-0x1]      ; next character
+test  al, al
+jne   .Lloop                       ; the test is at the bottom
+mov   eax, r8d
+ret
+.Lempty:
+xor   r8d, r8d
+mov   eax, r8d
+ret
+```
+
+Note that `c` arrived in EDX, and the loop compares DL, its low byte. Chapter 15 covers `do`-`while` loops, and [Chapter 4](04-registers-flags-and-jumps.md) covers `cmp`, `test` and the conditional jumps.
+
+**Unrolling.** A loop with a small, fixed count can disappear altogether. This one runs exactly four times:
+
+```c
+unsigned hash4(const unsigned char *p) {
+    unsigned h = 5381;
+    for (int i = 0; i < 4; i++)
+        h = h * 33 + p[i];
+    return h;
+}
+```
+
+At `-O0` the test is `cmp dword ptr [rbp-0x8], 0x3` and `jle`, the usual `i <= 3` form. At `-O2`, GCC 13 keeps a loop but walks a pointer up to an end address:
+
+```
+lea   r8, [rcx+0x4]                ; end = p + 4
+mov   eax, 0x1505                  ; h = 5381
+.Lloop:
+mov   edx, eax
+add   rcx, 0x1
+shl   edx, 0x5                     ; h << 5
+add   eax, edx                     ; h + (h << 5) = h * 33
+movzx edx, byte ptr [rcx-0x1]      ; p[i]
+add   eax, edx
+cmp   rcx, r8                      ; stop when the pointer reaches the end
+jne   .Lloop
+ret
+```
+
+At `-O3` the loop is **unrolled**: the body is repeated four times and the backward jump is gone. GCC even works out the first step at compile time, since 5381 × 33 is 177573 (`0x2b5a5`):
+
+```
+movzx eax, byte ptr [rcx]
+add   eax, 0x2b5a5                 ; 5381*33 + p[0]
+mov   edx, eax
+shl   edx, 0x5
+add   edx, eax                     ; h * 33
+movzx eax, byte ptr [rcx+0x1]
+add   eax, edx                     ; + p[1]
+...                                ; the same three lines for p[2] and p[3]
+```
+
+A run of near-identical blocks with offsets `+0x1`, `+0x2`, `+0x3` is an unrolled loop. An unfamiliar start value may be a known constant already put through the first step.
+
+## Exercise 11.1: Where did make\_serial go? (25 min)
+
+1. Open `ex2o2.exe` in the CodeBrowser and find `main` from "Invalid serial."
+2. Open `ex2.exe` from Chapter 7 in the same CodeBrowser with File → Open. Each program gets its own tab above the Listing. In Chapter 7, `main` called `make_serial`. Look for that call in `ex2o2` now. Is there one?
+3. Find the loop inside `main` that walks the name. Open the Function Graph and point out the loop.
+4. Find the three constants you know from Chapter 7: `0x1337`, 31 and `0xC0FFEE`. One of them may not appear as a number. Work out how the multiply by 31 is done instead.
+5. Run your Chapter 7 keygen for a new name and check the serial against `ex2o2.exe`. The code changed; the algorithm did not.
+
+**Write down:** what replaced the call to `make_serial`, and the instructions that do `h * 31`.
+
+**Why this step matters.** Small helpers get inlined, so real algorithms hide inside large functions. Recognizing one by its constants and its loop is how you find hashes, checksums and decoders.
+
+**What to look at.** In the Function Graph, a loop is a block with an arrow back to itself or to a block above it. The constants that survive are your anchors; the arithmetic between them is the loop body. The [multiply and divide worked example](#worked-example-multiply-and-divide-by-a-constant) shows how a multiply by a small constant can turn into shifts and adds.
+
+**Common mistakes.** A search for `0x1f` that finds nothing doesn't mean the multiply is gone. It means it is no longer a multiply instruction. If the keygen disagrees with `ex2o2.exe`, check that you typed the serial in hex, as in Chapter 7.
+
+The decompiler follows the tab you clicked last, so check the tab name above the Listing before you compare.
+
+## Version Tracking
+
+Version Tracking compares two programs and pairs up functions and data that correspond. It carries your renames and comments from one build to another, such as from an old version of a program to a new one.
+
+It pairs things with **correlators**, each of which looks for one kind of evidence. Exact Function Bytes Match pairs functions whose bytes are identical. Exact Data Match pairs identical data, and Data Reference Match pairs functions that use data you have already matched.
+
+### Exercise 11.2: Match ex2 and ex2o2 with Version Tracking (20 min)
+
+1. In the Ghidra project window, open the Version Tracking tool with Tools → Run Tool → Version Tracking.
+2. Start a session with File → New Session. Choose `ex2.exe` (Chapter 7) as the source and `ex2o2.exe` as the destination.
+3. Add correlators to the session and run **Exact Function Bytes Match** first. Count the matches. Most are MinGW runtime functions, which are the same in both builds because they come precompiled.
+4. Look for `main` in the matches. It isn't there, because its bytes changed.
+5. Run **Exact Data Match**. It pairs identical data, such as the "Invalid serial." strings. Select those matches and accept them.
+6. Run **Data Reference Match**. It pairs functions that use the same accepted data. `main` should now be matched.
+7. Open the `main` match and look at its markup items. Apply the function name, so the name you gave `main` in `ex2.exe` appears in `ex2o2.exe`.
+8. Look for a match for `make_serial`. There is none. Explain why in your notes.
+
+**Write down:** how many exact byte matches you got, which correlator matched `main`, and why `make_serial` has no partner.
+
+**Why this step matters.** You will often get version 2 of a program you already reversed. Version Tracking moves your work across, so you only study what changed.
+
+**How the correlators build on each other.** Exact byte matches are certain but rare once code is optimized. Data matches are safe because strings don't change with `-O2`. Reference matches then use the accepted data to pair the code around it, so the order of steps 3, 5 and 6 matters.
+
+**Common mistakes.** If you swap source and destination, names flow the wrong way, from the build you haven't renamed. Start a new session with the right order. If Data Reference Match finds nothing, go back to step 5 and check that the data matches were accepted, not just selected.
+
+[Chapter 12](12-library-code-and-stripped-builds.md) has a stretch goal that uses Version Tracking to name the runtime functions in `ex2o2`.
+
+## Inlining and tail calls
+
+**Inlining**, again: a small function's body is copied into the caller. When the helper is short enough, it can shrink to a single instruction. The [inlined helper worked example](#worked-example-an-inlined-helper) showed a helper with two checks turning into two conditional moves inside its caller.
+
+**A tail call** is a call that is the last thing a function does, as in `return other(x);`. At `-O2` the compiler replaces `call other` followed by `ret` with `jmp other`. The current function's frame is gone before the jump, so `other` returns straight to the original caller.
+
+This saves stack space and time, but the middle function leaves no return address behind. A debugger's call stack skips it. [Call and ret](10-the-stack-and-calling-convention.md#call-and-ret) in Chapter 10 explains why: only `call` pushes a return address.
+
+A call can only become a tail call when nothing is left to do after it. For example, the callee must not use the caller's local variables, because that frame no longer exists.
+
+**Why this matters in real RE.** Wrappers that only forward to another function are everywhere, and at `-O2` most of them end in `jmp`. Trust the call stack blindly and you will miss steps in the chain.
+
+**Telling a tail call from an ordinary jump.** Every function has jumps inside it, for `if` and loops. A tail call is a `jmp` to the start of another function, usually as the last instruction of a block. In Ghidra its target is a function name, not a `LAB_` label, and the decompiler shows it as a call whose result is returned.
+
+### Worked example: a tail call
+
+```c
+int validate(int v);           /* a separate function */
+
+int check_input(int v) {
+    if (v < 0) return 0;
+    return validate(v * 2);
+}
+```
+
+Reverser's pseudo-code, the same for both builds:
+
+```
+if (v < 0) return 0
+return validate(v * 2)
+```
+
+At `-O0`, `check_input` calls `validate` and then returns through its own epilogue:
+
+```
+check_input:
+push rbp
+mov  rbp, rsp
+sub  rsp, 0x20                     ; shadow space for the call
+mov  dword ptr [rbp+0x10], ecx     ; v
+cmp  dword ptr [rbp+0x10], 0x0
+jns  .Lcall                        ; v >= 0: go and call validate
+mov  eax, 0x0                      ; return 0
+jmp  .Lend
+.Lcall:
+mov  eax, dword ptr [rbp+0x10]
+add  eax, eax                      ; v * 2
+mov  ecx, eax
+call validate                      ; pushes a return address into check_input
+.Lend:
+leave
+ret
+```
+
+At `-O2`, there is no frame to undo, so the call and the return become one `jmp`:
+
+```
+check_input:
+test ecx, ecx
+js   .Lneg                         ; v < 0
+add  ecx, ecx                      ; v * 2, built in the argument register
+jmp  validate                      ; tail call: no return address pushed
+.Lneg:
+xor  eax, eax                      ; return 0
+ret
+```
+
+When `validate` runs its `ret`, it pops the return address that `check_input`'s caller pushed. So it returns straight to that caller, with its result already in EAX. In x64dbg's Call Stack tab, `check_input` never appears while `validate` runs.
+
+Two details are worth noting. The `-O0` test `jns` and the `-O2` test `js` jump in opposite directions, because the blocks were swapped. And at `-O2` the argument is computed directly in ECX, since `validate` takes it from there.
+
+**Stepping through a tail call in x64dbg.** F7 and F8 both follow a `jmp`; F8 only differs on a `call`. Ctrl+F9 in the callee runs to its `ret`, and the next step lands in the caller of the function that jumped. That skip is expected, not a mistake.
+
+## Exercise 11.3: ex4 at -O2 in Ghidra (20 min)
+
+1. Open `ex4o2.exe` and find `main` from "Door open." Follow the calls down, as in Exercise 10.1, and give the functions the same names.
+2. Which of the five functions still exist? Find the `rol` instruction in `zone_key` and explain where `rotl` went.
+3. Find the last instruction of `check_access` and of `check_zone`. What replaced `call` and `ret`?
+4. In `zone_key`, find where arguments 5 and 6 are read now that there is no `push rbp`. Check the offsets against [Chapter 10](10-the-stack-and-calling-convention.md#the-windows-x64-calling-convention).
+5. Find the multiply by `0x55e63b89` and the shift after it. Which part of the source line does it implement? Check whether `ex4.exe` has the same trick.
+
+**Write down:** which functions were inlined, which calls became `jmp`, and the offsets of arguments 5 and 6 in each build.
+
+**Why this step matters.** Spotting known jobs in a reshaped build is the core skill of this chapter. With real software, you won't have the `-O0` build to help.
+
+**What to look at.** For step 2, a rotate by a variable amount takes its count in CL, the low byte of RCX. For step 5, use the method from the [multiply and divide worked example](#worked-example-multiply-and-divide-by-a-constant) to recover the divisor, then see what the code does with the quotient.
+
+**Common mistakes.** The functions may sit in a different order than in the `-O0` build, so match them by what they do, not by address. If a `jmp` target shows as a `LAB_` label instead of a function, Ghidra did not create a function there. Check whether the target is the start of a function you already know.
+
+## Quick reference
+
+Add this row to your cheat sheet.
+
+| Task | Ghidra | x64dbg |
+| --- | --- | --- |
+| Compare two builds | Tools → Run Tool → Version Tracking | n/a |
+
+**Remember for `-O2`:** `lea` and shifts are often multiplies; a large constant then a shift is a division; a `push` of RBX or RSI means a value outlives a call; a missing function was probably inlined; a `jmp` at the end of a function is often a tail call.
+
+## Check yourself
+
+1. What does `lea eax, [rcx+rcx*4]` compute?
+2. You see `mov edx, 0xAAAAAAAB`, `imul rax, rdx` and `shr rax, 0x21` on an unsigned value. What is the divisor?
+3. Which instructions tell you that a division by a constant is signed?
+4. An `-O2` function starts with `push rbx`, and copies RCX into RBX just before a `call`. What does that tell you?
+5. A helper you renamed in the `-O0` build has no match in the `-O2` build. Where do you look for it?
+6. A loop has one test before it and another at its bottom that jumps back. What C shape does that make?
+7. A function ends with `jmp` to another function instead of `call` and `ret`. What is that called, and what does it mean for the call stack in x64dbg?
+8. Why can `return f(x) + 1;` never become a tail call?
+9. In Version Tracking, why do you accept the data matches before you run Data Reference Match?
+
+<details><summary>Answers</summary>
+
+1. `rcx + rcx*4`, which is ECX × 5, in 32 bits. No memory is read.
+2. The total shift is 32 + 1 = 33, from the `0x21`. 2^33 / `0xAAAAAAAB` is 2.99999…, so the divisor is 3.
+3. `movsx` to widen the value, `sar` instead of `shr`, and a `sar ..., 0x1f` with a `sub` that rounds toward zero.
+4. RBX is non-volatile, so the value survives the call. The function still needs its first argument after the call.
+5. Inside its callers. Look for its constants or its shape there, because it was probably inlined.
+6. A `do`-`while` inside an `if`: the loop was rotated. The source may well have been a `for` or `while` loop.
+7. A tail call. The middle function leaves no return address behind, so it is missing from the call stack.
+8. The add happens after `f` returns, so the function still has work to do. A `jmp` would return straight to the caller and skip it.
+9. Reference correlators only use matches you have accepted. Without accepted data, Data Reference Match has nothing to build on.
+
+</details>
+
+## Beyond this chapter
+
+These challenges are extra credit. They use this chapter's programs, or your own copies of their sources built with different options. Hints and expected results are in [lab/solutions/ch11/extra-credit.md](../../lab/solutions/ch11/extra-credit.md); it contains spoilers, so try each one first.
+
+**Building your own copies.** Work in the Devkit shell, which starts in the `lab` folder. Build a copy with a different optimization level like this:
+
+```bash
+gcc -s -Wall -O1 ch10/ex4_chain.c -o bin/ch11/ex4o1.exe
+```
+
+To change a source, copy it into a folder of your own first, such as `lab/mine`, and never edit the course sources. To see GCC's own assembly without Ghidra, add `-S -masm=intel` and name the output `.s` instead of `.exe`.
+
+| # | Challenge | Difficulty |
+| --- | --- | --- |
+| 1 | The optimization ladder for `ex2` | ★ |
+| 2 | Which functions survive in `ex4`? | ★★ |
+| 3 | Recover a division from its magic number | ★★ |
+| 4 | Break the tail call | ★★★ |
+| 5 | `ex4`'s code from the `-O2` Listing alone | ★★★ |
+| 6 | `ex1` at `-O2`, side by side | ★ |
+| 7 | `ex3` at `-O2` | ★ |
+| 8 | The shorter call stack | ★★ |
+
+### 1. The optimization ladder for ex2 (★)
+
+**Goal:** see how each optimization level changes the same function. Build `ch07/ex2_serial.c` at `-O1`, `-O3` and `-Os` as `ex2o1.exe`, `ex2o3.exe` and `ex2os.exe`.
+
+**What to check:** for each build, whether `make_serial` exists as its own function, and which instructions do `h * 31`. Count the instructions in `main` and compare the four builds, including `ex2o2.exe`. Confirm that your Chapter 7 keygen still works for every build.
+
+### 2. Which functions survive in ex4? (★★)
+
+**Goal:** learn which optimizations each level turns on. Build `ch10/ex4_chain.c` at `-O1`, `-O3` and `-Os`, and find the five functions from Exercise 10.1 in each.
+
+**What to check:** make a table with one row per build, from `-O0` to `-O3` and `-Os`. Record which functions exist, which ones end in `jmp`, and how the final remainder is computed. Find the level that keeps every call as `call` and `ret`, and the one that uses no magic number; explain the second choice.
+
+### 3. Recover a division from its magic number (★★)
+
+**Goal:** recover a divisor from the Listing alone, then prove it. Ask a classmate to write a small function that divides by a secret constant, and to build it at `-O2`. Or write three yourself, put them aside for a day, and work from the `.exe`.
+
+**What to check:** for each function, write down the magic number, the total shift and the divisor you calculate. Say whether the division is signed or unsigned, and which instructions told you. Check your answer by running the program on a few inputs, including a negative one for signed code.
+
+### 4. Break the tail call (★★★)
+
+**Goal:** find out exactly what stops GCC from making a tail call. Copy `ex4_chain.c` and make one change at a time to `check_access`, rebuilding at `-O2` after each:
+
+- return `check_zone(code, 7) + 1` instead of `check_zone(code, 7)`;
+- return the result of `check_zone` negated with `!`;
+- pass the address of a local variable to a new helper and return its result;
+- call `zone_key` directly, with all six arguments, and return its result;
+- change `check_access` to return `long long` while `check_zone` still returns `int`.
+
+**What to check:** before each build, predict whether the last instruction will be `jmp` or `ret`, and write down why. Then check the Listing. For each case that stays a `call`, explain what prevents the `jmp`.
+
+### 5. ex4's code from the -O2 Listing alone (★★★)
+
+**Goal:** reverse a function from optimized assembly without the decompiler or the `-O0` build. Close the Decompiler window and open only `ex4o2.exe`.
+
+**What to check:** write `zone_key` as pseudo-code from the Listing alone, turning every multiply and shift back into C operators. Turn it into a Python function and check that it prints the code `ex4o2.exe` accepts. Compare it with your Exercise 10.2 notes only at the end.
+
+### 6. ex1 at -O2, side by side (★)
+
+**Goal:** compare the `-O0` and `-O2` builds of the smallest program from Chapter 7.
+
+1. Open `ex1o2.exe` in the CodeBrowser. Open `ex1.exe` from Chapter 7 in the same CodeBrowser with File → Open. Each program gets its own tab above the Listing.
+2. Find `main` in `ex1o2` from the "Access granted!" string, as in Chapter 7, and rename it.
+3. Compare the two `main` functions in the Listing. How does the `-O2` one set up its frame: does it start with `push rbp`, and does it realign the stack with `and rsp, -16`? Is `strcmp` still called? At `-O2`, GCC may replace it with its own compares against large constants loaded with `movabs`. If you see those, read the constants as text: they are little-endian ([Chapter 3](03-numbers-bytes-and-text.md)).
+4. Compare the decompiler output. If `strcmp` is still called, it looks almost the same even though the instructions differ. If GCC inlined the compare, the decompiler shows the comparison as numbers instead of a string; note which you got.
+
+**Write down:** the number of instructions in each `main`, and one difference you can see in the Listing but not in the decompiler.
+
+**What to look at.** Read the first five or six instructions of each `main`. At `-O0`, the arguments for each call are built in RAX and copied, as in Chapter 10's [worked example of ex3's main](10-the-stack-and-calling-convention.md#worked-example-ex3s-main). At `-O2`, look for addresses that are loaded straight into RCX or RDX, or kept in a non-volatile register.
+
+**Common mistakes.** The decompiler follows the tab you clicked last, so you may be reading the wrong program's `main`. Check the tab name above the Listing before you compare. To count instructions, count the instruction lines in the Listing from the first one to the last `ret`.
+
+### 7. ex3 at -O2 (★)
+
+**Goal:** find an inlined decoder. [Chapter 13](13-floating-point.md) introduces the XMM registers that step 4 mentions.
+
+1. Open `ex3o2.exe` and find `main` from "Bad license key."
+2. Find the `IsDebuggerPresent` call and the branch to "Debugger detected. Bye."
+3. Find the XOR with `0x42`. In Chapter 9 it was in its own `decode` function. Where is it now?
+4. If the loop uses XMM registers and `pxor`, the compiler is working on 16 bytes at a time. Find where it handles the bytes that are left over.
+
+**Write down:** whether `decode` still exists, and where the decoded key is written.
+
+**Why this step matters.** Decoders for hidden strings are small, so the optimizer often inlines them. Finding the decode loop and the buffer it writes is the skill you need for string obfuscation in a later chapter.
+
+**What to look at.** The `IsDebuggerPresent` call is still made through the IAT, as in Chapter 9, because a DLL function can't be inlined. [Chapter 6](06-a-program-in-memory.md) explains imports and the IAT. For the XOR, look for `0x42` in `main`'s Listing and read the instructions around it.
+
+**Common mistakes.** A loop that handles 16 bytes at a time is usually followed by a plain loop or a few single-byte steps for the rest. Both parts are the same source loop; don't treat them as two algorithms. If you see no XMM registers at all, your compiler chose a plain loop, and step 4 doesn't apply.
+
+### 8. The shorter call stack (★★)
+
+**Goal:** see in x64dbg which callers a tail call removes. Do Exercise 11.3 first.
+
+1. Open `ex4o2.exe` in x64dbg, line up the addresses, and break on the first instruction of `check_door`.
+2. Run it and type any number. Open the Call Stack tab. Compare it with Exercise 10.3. Which callers are missing?
+3. Restart it (Ctrl+F2). Break on the call to `check_access` in `main`, and step with F7 until you reach `check_door`. Watch RSP at each `jmp`.
+4. Read EDX at `check_door`. It should be the same code as in `ex4.exe`.
+
+**Stretch goal:** run Version Tracking with `ex4.exe` as the source and `ex4o2.exe` as the destination. Which correlators match the functions that survived?
+
+**What to look at.** Write down RSP at each `call` and each `jmp` as you step, in a small table. Compare it with RSP at the same point in `ex4.exe`. The difference is the frames the `-O2` build never built.
+
+**Common mistakes.** Stepping with F8 at the `call` to `check_access` runs the whole chain at once and you miss it. Use F7 there. If you overshoot, restart with Ctrl+F2 and run to your breakpoint again.
+
+## Answer key
+
+Try each exercise for at least 15 minutes before you look here. Addresses and exact instructions depend on your compiler version, so they're left out.
+
+| Exercise | Hint | Answer |
+| --- | --- | --- |
+| 11.1 | Search `main` for `shl` and `sub`, or `imul` | `make_serial` was inlined into `main`; `h * 31` is done as `(h << 5) - h` or with `imul`; the keygen still works |
+| 11.2 | Reference correlators only use matches you have accepted | Exact bytes match the runtime functions; Data Reference Match pairs `main` through its strings; `make_serial` has no partner because it no longer exists in `ex2o2` |
+| 11.3 | Look at the last instruction of each small function | `rotl` was inlined as `rol`; `check_access` and `check_zone` end in `jmp`; arguments 5 and 6 are at `[rbp+0x30]` and `[rbp+0x38]` in `ex4`, and `[rsp+0x28]` and `[rsp+0x30]` in `ex4o2`; the multiply implements `% 100000000` in both builds |
+
+Next: [Chapter 12: Library code and stripped builds](12-library-code-and-stripped-builds.md)
