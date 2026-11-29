@@ -3,7 +3,7 @@
 // function as the last call before main uses that string, finds the station table as the lowest
 // .data address the check function refers to, then decodes every live station and sorts them.
 // Headless-safe: it asks nothing, so analyzeHeadless can run it.
-//@category Course.Day5
+//@category Course.Ch23
 
 import ghidra.app.script.GhidraScript;
 import ghidra.program.model.address.Address;
@@ -13,7 +13,7 @@ import ghidra.program.model.listing.InstructionIterator;
 import ghidra.program.model.mem.MemoryBlock;
 import ghidra.program.model.symbol.Reference;
 
-public class Day5Checkpoint extends GhidraScript {
+public class Ch23Checkpoint extends GhidraScript {
 
     // TODO 1: the record layout worked out by hand.
     private static final int RECORD_SIZE = 4;      // the index is multiplied by 4 (LEA RDX,[RAX*4])
@@ -29,7 +29,7 @@ public class Day5Checkpoint extends GhidraScript {
         // TODO 2: find the "Relay open." string and follow a reference to main.
         Address text = findBytes(currentProgram.getMinAddress(), "Relay open.");
         if (text == null) {
-            println("String not found. Is this Day 5's checkpoint?");
+            println("String not found. Is this Chapter 23's checkpoint?");
             return;
         }
         Function main = null;

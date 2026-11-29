@@ -8,7 +8,7 @@
 //   3. Fill one TODO at a time.
 //   4. Run the script after each TODO and compare what it prints with your notes.
 //   5. Comment every line you wrote, saying what it does and why.
-//@category Course.Day5
+//@category Course.Ch23
 
 import ghidra.app.script.GhidraScript;
 import ghidra.program.model.address.Address;
@@ -18,7 +18,7 @@ import ghidra.program.model.listing.InstructionIterator;
 import ghidra.program.model.mem.MemoryBlock;
 import ghidra.program.model.symbol.Reference;
 
-public class Day5Checkpoint extends GhidraScript {
+public class Ch23Checkpoint extends GhidraScript {
 
     // TODO 1: Replace the zeros with what you worked out by hand: the size of one record, the number
     //         of records, and the offset of each field the check reads. Add a constant for anything

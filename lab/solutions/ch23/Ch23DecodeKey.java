@@ -2,7 +2,7 @@
 // Decodes Chapter 9's ex3 license key from the program's bytes: finds main from the
 // "Bad license key." string, finds decode as the call just before strcmp, reads the
 // array, the XOR key and the length from the code, and prints the decoded key.
-//@category Course.Day5
+//@category Course.Ch23
 
 import ghidra.app.script.GhidraScript;
 import ghidra.program.model.address.Address;
@@ -12,14 +12,14 @@ import ghidra.program.model.listing.InstructionIterator;
 import ghidra.program.model.scalar.Scalar;
 import ghidra.program.model.symbol.Reference;
 
-public class Day5DecodeKey extends GhidraScript {
+public class Ch23DecodeKey extends GhidraScript {
 
     @Override
     protected void run() throws Exception {
         // TODO 1: find the "Bad license key" string in memory.
         Address text = findBytes(currentProgram.getMinAddress(), "Bad license key");
         if (text == null) {
-            println("String not found. Is this Day 1's ex3?");
+            println("String not found. Is this Chapter 9's ex3?");
             return;
         }
         println("String at " + text);

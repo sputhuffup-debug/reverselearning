@@ -10,6 +10,6 @@
         @{ Name = 'ex3 wrong level';              Program = 'ex3'; Input = @('18');                         Exit = 1; Expect = 'Not this level.' }
         @{ Name = 'ex3 out of range';             Program = 'ex3'; Input = @('31');                         Exit = 1; Expect = 'Level out of range.' }
         @{ Name = 'ex3 solver level';             Program = 'ex3'; Input = @('{keygen}');                   Exit = 0; Expect = 'You reached the top of the tower.'
-           Keygen = '..\ch15\solve_day3.py'; KeygenArgs = @('ex3') }
+           Keygen = '..\ch15\solve.py'; KeygenArgs = @('ex3') }
     )
 }

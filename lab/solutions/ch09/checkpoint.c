@@ -1,4 +1,4 @@
-/* SPOILER: Day 1 checkpoint. Solve bin/day1/checkpoint.exe before you read this.
+/* SPOILER: Chapter 9 checkpoint. Solve bin/ch09/checkpoint.exe before you read this.
  * Two checks: the code must be 10 characters, then each character plus its index
  * must match a stored table. The answer is in checkpoint.md. */
 #include <stdio.h>

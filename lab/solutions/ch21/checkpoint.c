@@ -1,4 +1,4 @@
-/* SPOILERS: the Day 4 checkpoint. Solve checkpoint.exe without reading this file.
+/* SPOILERS: the Chapter 21 checkpoint. Solve checkpoint.exe without reading this file.
  * The answer and the recovered layout are in checkpoint.md. */
 #include <stdio.h>
 

@@ -1,4 +1,4 @@
-/* SPOILER: Day 5 checkpoint program. Built as bin/day5/checkpoint.exe; students see only the binary.
+/* SPOILER: Chapter 23 checkpoint program. Built as bin/ch23/checkpoint.exe; students see only the binary.
  *
  * A relay of 40 signal stations. Each live station holds one character of the passphrase, encoded
  * with its own key; decoy stations hold characters too, and the check skips them. The table is in

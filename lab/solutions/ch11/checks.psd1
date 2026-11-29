@@ -3,8 +3,8 @@
 # Each check runs <Program>.exe from the chapter's build folder with Input on stdin, and passes when the
 # exit code is Exit and the output contains Expect. "{keygen}" in Input is replaced by the output of
 # the Keygen script (in this folder) run with KeygenArgs; the check is skipped if Python is missing.
-# ex1o2, ex2o2 and ex3o2 are the Day 1 programs at -O2, and ex2sym is Day 1's ex2 with its symbols,
-# so they take the Day 1 answers. The checkpoint's answer and write-up are in checkpoint.md.
+# ex1o2 to ex4o2 are the ex1, ex2, ex3 and ex4 sources of Chapters 7, 9 and 10 built at -O2, so they
+# take the same answers.
 @{
     Checks = @(
         @{ Name = 'ex1o2 right password'; Program = 'ex1o2'; Input = @('hunter2-ghidra');    Exit = 0; Expect = 'Access granted!' }

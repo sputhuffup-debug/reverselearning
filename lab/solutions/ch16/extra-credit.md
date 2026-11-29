@@ -24,7 +24,7 @@ gcc -O0 -s -Wall ex3_loop.c -o ex3_loop.exe
 
 ## 2. Recursion versus a loop (★★)
 
-**Hint.** Keep the two previous values in two variables and move them along on each step. The Python in [solve\_day3.py](../ch15/solve_day3.py) does exactly this.
+**Hint.** Keep the two previous values in two variables and move them along on each step. The Python in [solve\_day3.py](../ch15/solve.py) does exactly this.
 
 **Expected result.** One way to write it:
 

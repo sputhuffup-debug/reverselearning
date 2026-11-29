@@ -1,4 +1,4 @@
-/* SPOILER: Day 3 checkpoint. Solve checkpoint.exe without reading this file; the answer is in checkpoint.md. */
+/* SPOILER: Chapter 18 checkpoint. Solve checkpoint.exe without reading this file; the answer is in checkpoint.md. */
 #include <stdio.h>
 #include <string.h>
 #include <wchar.h>

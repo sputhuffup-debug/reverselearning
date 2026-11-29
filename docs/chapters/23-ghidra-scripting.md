@@ -92,9 +92,9 @@ Allow about 45 minutes.
 2. **Run a bundled script.** Type `HelloWorld` in the filter at the bottom. Select `HelloWorldScript.java` and click the Run Script button (the green arrow) in the Script Manager's toolbar.
 3. **Find the console.** The script's output appears in the Console window at the bottom of the CodeBrowser. If it is hidden, use Window → Console. Each line starts with the script's name, like `HelloWorldScript.java> Hello World`.
 4. **Add the course's script folder.** Click the Script Directories button in the Script Manager's toolbar; it opens the Bundle Manager. Click the green plus, pick the repo's `lab/ch23/scripts` folder, and close the window. Never add `lab/solutions/ch23` at the same time: its scripts have the same class names, and Ghidra can only load one of each.
-5. **Find the skeletons.** Each skeleton starts with a comment line `//@category Course.Day5`. That line puts it under Course → Day5 in the category tree. The names keep the `Day5` of an earlier version of the course; they are this chapter's scripts. Select that category; you should see five scripts: `Day5ListFunctions.java`, `Day5FindCalls.java`, `Day5DecodeKey.java` and `Day5DecodeMessages.java` for the exercises, and `Day5Checkpoint.java` for the checkpoint.
-6. **Open the editor.** Select `Day5ListFunctions.java` and click the Edit Script button. Ghidra opens it in its own simple editor. Save with the editor's Save button, then run from the Script Manager.
-7. **Run the empty skeleton.** Run `Day5ListFunctions.java` before you change anything. The console shows that it ran and finished, and nothing else. Every skeleton compiles and runs as it is, so any error you see later is in code you wrote.
+5. **Find the skeletons.** Each skeleton starts with a comment line `//@category Course.Ch23`. That line puts it under Course → Ch23 in the category tree. Select that category; you should see five scripts: `Ch23ListFunctions.java`, `Ch23FindCalls.java`, `Ch23DecodeKey.java` and `Ch23DecodeMessages.java` for the exercises, and `Ch23Checkpoint.java` for the checkpoint.
+6. **Open the editor.** Select `Ch23ListFunctions.java` and click the Edit Script button. Ghidra opens it in its own simple editor. Save with the editor's Save button, then run from the Script Manager.
+7. **Run the empty skeleton.** Run `Ch23ListFunctions.java` before you change anything. The console shows that it ran and finished, and nothing else. Every skeleton compiles and runs as it is, so any error you see later is in code you wrote.
 8. **Make a mistake on purpose.** Type `x` on an empty line inside `run()`, save and run. The console shows a compile error with a line number. Delete the `x`, save, and run again.
 9. **Find the API documentation.** Click the Help button in the Script Manager's toolbar to open the API documentation for scripts. Or use the online copy of [GhidraScript](https://ghidra.re/ghidra_docs/api/ghidra/app/script/GhidraScript.html) and [FlatProgramAPI](https://ghidra.re/ghidra_docs/api/ghidra/program/flatapi/FlatProgramAPI.html). Most calls you need in this chapter are in FlatProgramAPI, which every script can use directly.
 
@@ -108,7 +108,7 @@ A note on step 6: any text editor works too. The skeletons are ordinary `.java` 
 
 - **The header comment.** The first lines describe the script; the Script Manager shows them as the description. `//@category` sets where it appears.
 - **The imports.** Each `import` line names a Ghidra class the script uses, such as `Function`. The skeletons already import everything their solution needs.
-- **The class.** `public class Day5ListFunctions extends GhidraScript` makes it a Ghidra script. The class name must match the file name exactly.
+- **The class.** `public class Ch23ListFunctions extends GhidraScript` makes it a Ghidra script. The class name must match the file name exactly.
 - **The `run()` method.** Ghidra calls `run()` when you click Run Script. Your code goes inside it, below each `TODO`.
 
 Background: [A script is a class with a run() method](22-just-enough-java.md#a-script-is-a-class-with-a-run-method) explains `extends`, `@Override` and `throws Exception` line by line.
@@ -129,11 +129,11 @@ Printing that name at the top of each script is a cheap guard against running it
 
 Read this once now, and come back to it whenever a run surprises you. Almost every problem in this chapter is one of these five.
 
-**1. A compile error.** The console shows lines like `Day5ListFunctions.java:24: error: ';' expected`, and nothing from your script runs. Fix the first error first; later ones are often side effects. The usual causes are a missing `;` or `)`, a misspelled name, or `=` where you meant `==`.
+**1. A compile error.** The console shows lines like `Ch23ListFunctions.java:24: error: ';' expected`, and nothing from your script runs. Fix the first error first; later ones are often side effects. The usual causes are a missing `;` or `)`, a misspelled name, or `=` where you meant `==`.
 
 Background: [Reading a compiler error](22-just-enough-java.md#reading-a-compiler-error) lists the three messages you will see most.
 
-**2. An exception while running.** The script compiles, prints a few lines, then stops with a name like `NullPointerException` and a stack trace. The first trace line that names your file, such as `Day5DecodeKey.java:31`, points at the line that failed. A `NullPointerException` means a lookup returned `null` and the next line called a method on it.
+**2. An exception while running.** The script compiles, prints a few lines, then stops with a name like `NullPointerException` and a stack trace. The first trace line that names your file, such as `Ch23DecodeKey.java:31`, points at the line that failed. A `NullPointerException` means a lookup returned `null` and the next line called a method on it.
 
 The fix is not to hide the error but to ask why the lookup found nothing. Check for `null` right after the call, print what you were looking for, and `return` with a clear message. Background: [Objects, methods and null](22-just-enough-java.md#objects-methods-and-null) and [Exceptions](22-just-enough-java.md#exceptions).
 
@@ -149,7 +149,7 @@ To narrow it down, print more. Print every function name, every mnemonic or ever
 
 **4. The opposite: the same line printed twice.** The same string can turn up twice when you walk back from a call. The `LEA` that loads it carries a DATA reference, and the next `MOV` can carry a PARAM reference to the same address. Remember the addresses you have printed and skip repeats.
 
-**5. Your edits seem to have no effect, or the wrong script runs.** First, make sure you saved. Then check Script Directories: with `lab/solutions/ch23` next to `lab/ch23/scripts`, both folders hold a class named, say, `Day5FindCalls`. Ghidra loads only one, and it may run the solution instead of your file.
+**5. Your edits seem to have no effect, or the wrong script runs.** First, make sure you saved. Then check Script Directories: with `lab/solutions/ch23` next to `lab/ch23/scripts`, both folders hold a class named, say, `Ch23FindCalls`. Ghidra loads only one, and it may run the solution instead of your file.
 
 The sign is a script that prints complete output before you have written anything. Remove the solutions folder from the Bundle Manager, close it, and run again. To compare with a solution, open its `.java` file in a text editor instead of adding the folder.
 
@@ -170,7 +170,7 @@ Background: a thunk is the "small stub" in [Imports and the IAT](06-a-program-in
 
 **Write down:** `main`'s address and size, `strcmp`'s address and size, and three other thunk names.
 
-**Step 2, plan in words.** Write the steps before you open the skeleton. For example: start at the first function; print its name, address and size; move to the next; stop after the last one; print the totals. Compare your plan with the four `TODO` comments in `Day5ListFunctions.java`.
+**Step 2, plan in words.** Write the steps before you open the skeleton. For example: start at the first function; print its name, address and size; move to the next; stop after the last one; print the totals. Compare your plan with the four `TODO` comments in `Ch23ListFunctions.java`.
 
 Your plan may be in a different order from the skeleton's, and that is fine. What matters is that each skeleton `TODO` matches one or two lines of your plan. If a `TODO` has no partner in your plan, find out what you missed.
 
@@ -183,7 +183,7 @@ Your plan may be in a different order from the skeleton's, and that is fine. Wha
 - **TODO 2: name and address.** A [`Function`](https://ghidra.re/ghidra_docs/api/ghidra/program/model/listing/Function.html) knows its name with `f.getName()` and its first address with `f.getEntryPoint()`. Print both on one line with `println`.
   *Check:* one line per function. Names are `FUN_` plus the address for stripped functions, and import names like `strcmp` for thunks. Find `main` by the address you wrote down.
 
-  The console should fill with lines that start with `Day5ListFunctions.java>`, then your text. `+` joins a name and an address into one string. Background: [Strings](22-just-enough-java.md#strings).
+  The console should fill with lines that start with `Ch23ListFunctions.java>`, then your text. `+` joins a name and an address into one string. Background: [Strings](22-just-enough-java.md#strings).
 - **TODO 3: size and thunks.** `f.getBody()` is the set of addresses the function covers. Its `getNumAddresses()` is the size in bytes. `f.isThunk()` is true for an import stub.
   *Check:* `main`'s size matches your notes, and `strcmp` shows 6 bytes and your thunk mark.
 
@@ -195,7 +195,7 @@ Your plan may be in a different order from the skeleton's, and that is fine. Wha
 
 If the lines are hard to read, line them up in columns with `String.format`. Background: [Hex formatting](22-just-enough-java.md#hex-formatting) shows widths such as `%-28s`.
 
-**Step 5, explain it.** Add a comment to every line you wrote. Then compare with [Day5ListFunctions.java](../../lab/solutions/ch23/Day5ListFunctions.java) in the solutions.
+**Step 5, explain it.** Add a comment to every line you wrote. Then compare with [Ch23ListFunctions.java](../../lab/solutions/ch23/Ch23ListFunctions.java) in the solutions.
 
 A useful comment says why, not just what. "Get the next function" repeats the code. "Next function by address, or null after the last one, which ends the loop" explains it.
 
@@ -289,7 +289,7 @@ Background: arguments 1 and 2 go in RCX and RDX, set just before the call. See [
 
 Notice the stopping rules your plan needs: how far back to look, and what to do when an earlier call is in the way. The skeleton's answer is up to 6 instructions, stopping at an earlier call, because that call's arguments are not this one's.
 
-**Steps 3 and 4, fill and check one TODO at a time.** The skeleton is `Day5FindCalls.java`.
+**Steps 3 and 4, fill and check one TODO at a time.** The skeleton is `Ch23FindCalls.java`.
 
 - **TODO 1: the name to look for.** Start with `String target = "strcmp";`. [`getScriptArgs()`](https://ghidra.re/ghidra_docs/api/ghidra/app/script/GhidraScript.html) returns the arguments given to a headless run, and an empty array in the Script Manager. If it has any, use the first one instead.
   *Check:* nothing printed yet; the script runs and finishes.
@@ -325,7 +325,7 @@ You should see three calls to `puts`. Two things can go wrong here, and both com
 
 If you read bytes yourself, decide when they are a string. A sensible rule: every byte is printable, between `0x20` and `0x7e`, and a zero comes before too long. Background: [Text in a dump](03-numbers-bytes-and-text.md#text-in-a-dump).
 
-**Step 5, explain it.** Comment every line, then compare with [Day5FindCalls.java](../../lab/solutions/ch23/Day5FindCalls.java).
+**Step 5, explain it.** Comment every line, then compare with [Ch23FindCalls.java](../../lab/solutions/ch23/Ch23FindCalls.java).
 
 **Same idea, different program: list every reference into `.rdata`.** Defined Strings shows the strings Ghidra found, but not who uses them. A script can list each piece of read-only data that code points at, with the function that points at it. It also catches strings Ghidra never defined.
 
@@ -366,7 +366,7 @@ Background: [Worked example: ex3's main](10-the-stack-and-calling-convention.md#
 
 Each sentence of that plan is a search with a stopping point. "Walk `main` to the call before `strcmp`" means: go through the instructions in order, remember the last call, and stop at `strcmp`. Write your plan at that level of detail before you open the skeleton.
 
-**Steps 3 and 4, fill and check one TODO at a time.** The skeleton is `Day5DecodeKey.java`.
+**Steps 3 and 4, fill and check one TODO at a time.** The skeleton is `Ch23DecodeKey.java`.
 
 - **TODO 1: find the string.** [`findBytes(start, "Bad license key")`](https://ghidra.re/ghidra_docs/api/ghidra/program/flatapi/FlatProgramAPI.html) searches memory from `start` and returns the first match, or `null`. Start at `currentProgram.getMinAddress()`.
   *Check:* it prints the string's address from your notes.
@@ -393,7 +393,7 @@ Each sentence of that plan is a search with a stopping point. "Walk `main` to th
 
 If the key comes out as nonsense, check three things against your notes, in order: the array address, the key, and the length.
 
-**Step 5, explain it.** Comment every line, then compare with [Day5DecodeKey.java](../../lab/solutions/ch23/Day5DecodeKey.java). Note which of your Chapter 9 steps each `TODO` replaces.
+**Step 5, explain it.** Comment every line, then compare with [Ch23DecodeKey.java](../../lab/solutions/ch23/Ch23DecodeKey.java). Note which of your Chapter 9 steps each `TODO` replaces.
 
 **Same idea, different program: list every XOR with a constant.** Simple encodings like `ex3`'s use `XOR` with a fixed number. Listing every such `XOR` in a program is a quick way to spot one, and a classic first script on a new target.
 
@@ -438,7 +438,7 @@ Background: [Arrays of structs](19-structs-arrays-and-pointers.md#arrays-of-stru
 
 #### Part B: The script
 
-**Plan in words** first, then fill `Day5DecodeMessages.java` one `TODO` at a time.
+**Plan in words** first, then fill `Ch23DecodeMessages.java` one `TODO` at a time.
 
 Your Part A notes are most of the plan already. Each fact you wrote down becomes either a constant (the layout) or a search (finding `main` and the table). Only the loop is new.
 
@@ -469,7 +469,7 @@ Your Part A notes are most of the plan already. Each fact you wrote down becomes
 
 1. Read the sealed messages carefully. One of them gives the unlock word; another one is out of date.
 2. Run `ex1.exe` and enter the unlock word. It should print "Archive unlocked."
-3. Comment every line of your script, then compare with [Day5DecodeMessages.java](../../lab/solutions/ch23/Day5DecodeMessages.java).
+3. Comment every line of your script, then compare with [Ch23DecodeMessages.java](../../lab/solutions/ch23/Ch23DecodeMessages.java).
 
 **Deliverable:** your four scripts with a comment on every line, and a half-page write-up. Include the record layout, how your script finds the table without a hardcoded address, the unlock word, and which sealed message is a trap.
 
@@ -507,7 +507,7 @@ The questions from Exercise 23.4, Part A still apply. Where does an index become
 
 **Write down:** where the check is, the table's address and block, the record size and count, each field's offset and use, and your decoded records.
 
-**Step 2, plan in words (5 min).** Write one line per step, as in [A good plan in words](#how-each-exercise-works). Then open `Day5Checkpoint.java` in `lab/ch23/scripts` and compare your plan with its six `TODO` comments. Each `TODO` names the API calls to look up.
+**Step 2, plan in words (5 min).** Write one line per step, as in [A good plan in words](#how-each-exercise-works). Then open `Ch23Checkpoint.java` in `lab/ch23/scripts` and compare your plan with its six `TODO` comments. Each `TODO` names the API calls to look up.
 
 **Steps 3 and 4, fill and check one TODO at a time (15 min).** Run the script after each `TODO` and compare its output with your notes:
 
@@ -521,7 +521,7 @@ If a step goes wrong, [When a script goes wrong](#when-a-script-goes-wrong) cove
 
 **Step 5, explain it (5 min).** Comment every line you wrote. Then write a half-page in your notes: the question, where the check is, the layout, the encoding and how you undo it, your plan, and the answer.
 
-**Done when** the program accepts your passphrase, and your notes would let someone else repeat the work. Then compare with [checkpoint.md](../../lab/solutions/ch23/checkpoint.md) and [Day5Checkpoint.java](../../lab/solutions/ch23/Day5Checkpoint.java) in the solutions.
+**Done when** the program accepts your passphrase, and your notes would let someone else repeat the work. Then compare with [checkpoint.md](../../lab/solutions/ch23/checkpoint.md) and [Ch23Checkpoint.java](../../lab/solutions/ch23/Ch23Checkpoint.java) in the solutions.
 
 ## Check yourself
 
@@ -609,13 +609,13 @@ Try each exercise for at least 15 minutes before you look here. Addresses and fu
 | Exercise | Hint | Answer |
 | --- | --- | --- |
 | Tour | The class name and the file name must match exactly | The skeleton prints nothing but compiles and finishes; the deliberate `x` gives a compile error with its line number |
-| 23.1 | `getNumAddresses()` returns a `long` | One line per function, and around a hundred functions in all, most of them MinGW startup code. The thunks (`strcmp`, `puts`, `fgets`, `strcspn` and others) are 6 bytes each and come last. Compare with `lab/solutions/ch23/Day5ListFunctions.java` |
-| 23.2 ex1 | The string's `LEA` is two or three instructions before the call | One call to `strcmp`, in `main`; string argument `hunter2-ghidra`. Compare with `lab/solutions/ch23/Day5FindCalls.java` |
+| 23.1 | `getNumAddresses()` returns a `long` | One line per function, and around a hundred functions in all, most of them MinGW startup code. The thunks (`strcmp`, `puts`, `fgets`, `strcspn` and others) are 6 bytes each and come last. Compare with `lab/solutions/ch23/Ch23ListFunctions.java` |
+| 23.2 ex1 | The string's `LEA` is two or three instructions before the call | One call to `strcmp`, in `main`; string argument `hunter2-ghidra`. Compare with `lab/solutions/ch23/Ch23FindCalls.java` |
 | 23.2 ex3 | Both arguments are addresses of local buffers (`LEA` from `RBP`) | One call to `strcmp`, in `main`, with no string argument. With `puts`: three calls, with "Debugger detected. Bye.", "License OK. Welcome!" and "Bad license key." |
-| 23.3 | `decode` is the last call before `strcmp`; the length is the `MOV EDX` just before `decode` | Length 14 (`0xe`), key `0x42`, key `R3v3rs1ng_D4y1`. Compare with `lab/solutions/ch23/Day5DecodeKey.java` |
+| 23.3 | `decode` is the last call before `strcmp`; the length is the `MOV EDX` just before `decode` | Length 14 (`0xe`), key `0x42`, key `R3v3rs1ng_D4y1`. Compare with `lab/solutions/ch23/Ch23DecodeKey.java` |
 | 23.4 Part A layout | The index is `n - 1`, times 3, shifted left by 4 | Record size `0x30` (48), 20 records. `key` at 0x00, `len` at 0x01, `sealed` at 0x02, `text` at 0x03 (45 bytes). The table is in `.data` |
 | 23.4 Part A check | Each record has its own key; message 1's is the first byte of the table | Message 1 is "Keeper's log, week one. Lamp lit at dusk." |
-| 23.4 Part B | Only one `LEA` in `main` points into `.data`; a `MOV` from `.data` loads an import pointer | Messages 5, 9, 12, 15 and 18 are sealed. Compare with `lab/solutions/ch23/Day5DecodeMessages.java` |
+| 23.4 Part B | Only one `LEA` in `main` points into `.data`; a `MOV` from `.data` loads an import pointer | Messages 5, 9, 12, 15 and 18 are sealed. Compare with `lab/solutions/ch23/Ch23DecodeMessages.java` |
 | 23.4 Part C | Message 5 names the old word; message 18 says the word ends in a number | Message 15: the unlock word is `brass-lantern-7`. Message 5's `tin-beacon-3` is retired and gives "Wrong unlock word." |
 | Checkpoint | Decode by hand until you can say which records the check skips, and in what order it uses the rest | The passphrase, a model write-up and the common mistakes are in `lab/solutions/ch23/checkpoint.md` |
 

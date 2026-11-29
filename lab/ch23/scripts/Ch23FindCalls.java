@@ -1,7 +1,7 @@
 // Chapter 23, Exercise 23.2: find every call to strcmp (or to the function named in the first
 // script argument), and print the calling function and any string passed as a direct reference.
 // Skeleton: it compiles and runs as it is, and prints nothing until you fill in the TODOs.
-//@category Course.Day5
+//@category Course.Ch23
 
 import java.util.ArrayList;
 import java.util.List;
@@ -13,7 +13,7 @@ import ghidra.program.model.listing.Function;
 import ghidra.program.model.listing.Instruction;
 import ghidra.program.model.symbol.Reference;
 
-public class Day5FindCalls extends GhidraScript {
+public class Ch23FindCalls extends GhidraScript {
 
     @Override
     protected void run() throws Exception {

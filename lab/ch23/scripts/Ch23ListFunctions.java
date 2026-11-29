@@ -1,12 +1,12 @@
 // Chapter 23, Exercise 23.1: list every function with its entry address and size in bytes,
 // then print how many functions and thunks the program has.
 // Skeleton: it compiles and runs as it is, and prints nothing until you fill in the TODOs.
-//@category Course.Day5
+//@category Course.Ch23
 
 import ghidra.app.script.GhidraScript;
 import ghidra.program.model.listing.Function;
 
-public class Day5ListFunctions extends GhidraScript {
+public class Ch23ListFunctions extends GhidraScript {
 
     @Override
     protected void run() throws Exception {

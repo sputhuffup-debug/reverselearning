@@ -1,7 +1,7 @@
 // Chapter 23, Exercise 23.4: decode every message in bin/ch23/ex1.exe, sealed ones included.
 // Find the message table from the code that uses it, then XOR each record's text with its own key.
 // Skeleton: it compiles and runs as it is, and prints nothing until you fill in the TODOs.
-//@category Course.Day5
+//@category Course.Ch23
 
 import ghidra.app.script.GhidraScript;
 import ghidra.program.model.address.Address;
@@ -11,7 +11,7 @@ import ghidra.program.model.listing.InstructionIterator;
 import ghidra.program.model.mem.MemoryBlock;
 import ghidra.program.model.symbol.Reference;
 
-public class Day5DecodeMessages extends GhidraScript {
+public class Ch23DecodeMessages extends GhidraScript {
 
     // TODO 1: Replace the zeros with the record layout you worked out by hand:
     //         the size of one record, the number of records, and the offset of each field.

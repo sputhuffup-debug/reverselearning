@@ -240,7 +240,7 @@ Build `ex3_tower.c` at `-O2` into your own folder. Find `weave` again and count 
 
 ## Answer key
 
-Try the exercise for at least 15 minutes before you look here. Addresses depend on your compiler, so they're left out. The checks CI runs are in [lab/solutions/ch16/checks.psd1](../../lab/solutions/ch16/checks.psd1), and [lab/solutions/ch15/solve\_day3.py](../../lab/solutions/ch15/solve_day3.py) computes the level (`python solve_day3.py ex3`).
+Try the exercise for at least 15 minutes before you look here. Addresses depend on your compiler, so they're left out. The checks CI runs are in [lab/solutions/ch16/checks.psd1](../../lab/solutions/ch16/checks.psd1), and [lab/solutions/ch15/solve\_day3.py](../../lab/solutions/ch15/solve.py) computes the level (`python solve.py ex3`).
 
 Hints and answers for the challenges in [Beyond this chapter](#beyond-this-chapter) are in [lab/solutions/ch16/extra-credit.md](../../lab/solutions/ch16/extra-credit.md).
 

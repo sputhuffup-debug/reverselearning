@@ -2,7 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* SPOILER: Day 0 checkpoint. Students triage the built .exe without this source. */
+/* SPOILER: Chapter 2 checkpoint. Students triage the built .exe without this source. */
 int main(void) {
     char line[64];
     char *end;

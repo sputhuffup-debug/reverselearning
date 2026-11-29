@@ -341,7 +341,7 @@ Predict each value on paper first. Then put the lines in a `main` method and pri
 
 ## Check yourself
 
-1. What must the class name of `Day5ListFunctions.java` be?
+1. What must the class name of `Ch23ListFunctions.java` be?
 2. What does `@Override` protect you from?
 3. A `byte` holds `0xF0`. What does `System.out.println(b)` print, and how do you get 240?
 4. What are `17 / 5` and `17 % 5` in Java?
@@ -352,7 +352,7 @@ Predict each value on paper first. Then put the lines in a `main` method and pri
 
 <details><summary>Answers</summary>
 
-1. `Day5ListFunctions`, exactly, including the capitals.
+1. `Ch23ListFunctions`, exactly, including the capitals.
 2. From misspelling or mis-declaring the method you mean to replace. The compiler reports an error instead of ignoring it.
 3. It prints `-16`, because Java bytes are signed. `b & 0xff` gives 240.
 4. `3` and `2`. Integer division drops the fraction.

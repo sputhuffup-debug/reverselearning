@@ -13,6 +13,6 @@
         @{ Name = 'ex2 code not reversed';        Program = 'ex2'; Input = @('03798311');                   Exit = 1; Expect = 'Wrong code.' }
         @{ Name = 'ex2 short code';               Program = 'ex2'; Input = @('1138');                       Exit = 1; Expect = 'The code has 8 digits.' }
         @{ Name = 'ex2 solver code';              Program = 'ex2'; Input = @('{keygen}');                   Exit = 0; Expect = 'Door unlocked.'
-           Keygen = 'solve_day3.py'; KeygenArgs = @('ex2') }
+           Keygen = 'solve.py'; KeygenArgs = @('ex2') }
     )
 }

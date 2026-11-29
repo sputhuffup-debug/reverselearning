@@ -1,7 +1,7 @@
 // SPOILER: complete solution for Chapter 23, Exercise 23.2.
 // Finds every call to strcmp (or to the function named in the first script argument) and prints
 // the calling function and any string the call is given as a direct reference.
-//@category Course.Day5
+//@category Course.Ch23
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -15,7 +15,7 @@ import ghidra.program.model.listing.Function;
 import ghidra.program.model.listing.Instruction;
 import ghidra.program.model.symbol.Reference;
 
-public class Day5FindCalls extends GhidraScript {
+public class Ch23FindCalls extends GhidraScript {
 
     // How far back from a call to look for the instructions that set up its arguments.
     private static final int LOOK_BACK = 6;
@@ -26,7 +26,7 @@ public class Day5FindCalls extends GhidraScript {
         String target = "strcmp";                      // the default
         String[] args = getScriptArgs();               // empty when run from the Script Manager
         if (args.length > 0) {
-            target = args[0];                          // headless: -postScript Day5FindCalls.java puts
+            target = args[0];                          // headless: -postScript Ch23FindCalls.java puts
         }
 
         // TODO 2: walk the functions and keep the ones with that name.

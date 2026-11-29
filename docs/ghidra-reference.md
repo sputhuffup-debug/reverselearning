@@ -133,8 +133,8 @@ Scripts are Java classes that extend `GhidraScript`. Most calls below come from 
 | Task | How | Shortcut | Chapter |
 | --- | --- | --- | --- |
 | Open the Script Manager | Window → Script Manager in the CodeBrowser. Categories are on the left, scripts on the right. | | [Chapter 23](chapters/23-ghidra-scripting.md) |
-| Find a script | Type in the filter at the bottom of the Script Manager, or pick a category. `//@category Course.Day5` in a script's header puts it under Course → Day5. | | [Chapter 23](chapters/23-ghidra-scripting.md) |
-| Add a folder of scripts | Script Manager toolbar → Script Directories (the Bundle Manager), then the green plus. Pick the folder, such as `lab/day5/scripts`. Don't add two folders with scripts of the same name. | | [Chapter 23](chapters/23-ghidra-scripting.md) |
+| Find a script | Type in the filter at the bottom of the Script Manager, or pick a category. `//@category Course.Ch23` in a script's header puts it under Course → Ch23. | | [Chapter 23](chapters/23-ghidra-scripting.md) |
+| Add a folder of scripts | Script Manager toolbar → Script Directories (the Bundle Manager), then the green plus. Pick the folder, such as `lab/ch23/scripts`. Don't add two folders with scripts of the same name. | | [Chapter 23](chapters/23-ghidra-scripting.md) |
 | Run a script | Select it and click Run Script (the green arrow) in the Script Manager's toolbar. | | [Chapter 23](chapters/23-ghidra-scripting.md) |
 | Edit a script | Select it and click Edit Script. Save in the editor, then run it again; Ghidra compiles it on every run. | | [Chapter 23](chapters/23-ghidra-scripting.md) |
 | Read a script's output | Window → Console. Each line starts with the script's name. Compile errors and exceptions appear here too. | | [Chapter 23](chapters/23-ghidra-scripting.md) |

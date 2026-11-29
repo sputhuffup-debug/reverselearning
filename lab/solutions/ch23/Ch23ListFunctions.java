@@ -1,12 +1,12 @@
 // SPOILER: complete solution for Chapter 23, Exercise 23.1.
 // Lists every function in the program with its entry address and its size in bytes,
 // then the number of functions and how many of them are thunks (import stubs).
-//@category Course.Day5
+//@category Course.Ch23
 
 import ghidra.app.script.GhidraScript;
 import ghidra.program.model.listing.Function;
 
-public class Day5ListFunctions extends GhidraScript {
+public class Ch23ListFunctions extends GhidraScript {
 
     @Override
     protected void run() throws Exception {

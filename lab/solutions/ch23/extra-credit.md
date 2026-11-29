@@ -116,12 +116,12 @@ Your script should also print the record size (0x30) and the count (20) it read,
 The command has this shape (one line in `cmd.exe`; put your own paths in):
 
 ```text
-<kit>\ghidra\support\analyzeHeadless.bat <empty folder> ch23test -import <repo>\lab\bin\ch09\ex3.exe -scriptPath <repo>\lab\ch23\scripts -postScript Day5FindCalls.java puts -deleteProject > headless.txt
+<kit>\ghidra\support\analyzeHeadless.bat <empty folder> ch23test -import <repo>\lab\bin\ch09\ex3.exe -scriptPath <repo>\lab\ch23\scripts -postScript Ch23FindCalls.java puts -deleteProject > headless.txt
 ```
 
 Then `findstr ".java>" headless.txt` shows only the script's lines.
 
-**Expected output.** The same lines the Script Manager printed, with Ghidra's log prefix in front. For `Day5FindCalls.java` with `puts` on `ex3`, the three calls, the strings "Debugger detected. Bye.", "License OK. Welcome!" and "Bad license key.", and your total of 3. For the capstone script on `bin\ch23\ex1.exe`, the 20 messages.
+**Expected output.** The same lines the Script Manager printed, with Ghidra's log prefix in front. For `Ch23FindCalls.java` with `puts` on `ex3`, the three calls, the strings "Debugger detected. Bye.", "License OK. Welcome!" and "Bad license key.", and your total of 3. For the capstone script on `bin\ch23\ex1.exe`, the 20 messages.
 
 If nothing from your script appears, search the file for `ERROR` and `Exception`. A compile error looks just like the one in the console. "Script not found" means `-scriptPath` or the script's name is wrong.
 

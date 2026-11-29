@@ -1,7 +1,7 @@
 // SPOILER: complete solution for Chapter 23, Exercise 23.4.
 // Decodes every message in bin/ch23/ex1.exe: finds main from the "Message %d is sealed." string, finds the
 // message table as the address main takes in .data with LEA, then XORs each record's text with its own key.
-//@category Course.Day5
+//@category Course.Ch23
 
 import ghidra.app.script.GhidraScript;
 import ghidra.program.model.address.Address;
@@ -11,7 +11,7 @@ import ghidra.program.model.listing.InstructionIterator;
 import ghidra.program.model.mem.MemoryBlock;
 import ghidra.program.model.symbol.Reference;
 
-public class Day5DecodeMessages extends GhidraScript {
+public class Ch23DecodeMessages extends GhidraScript {
 
     // TODO 1: the record layout you worked out by hand.
     private static final int RECORD_SIZE = 0x30;   // 48 bytes per message
@@ -26,7 +26,7 @@ public class Day5DecodeMessages extends GhidraScript {
         // TODO 2: find the "Message %d is sealed." string and follow its reference to main.
         Address text = findBytes(currentProgram.getMinAddress(), "Message %d is sealed");
         if (text == null) {
-            println("String not found. Is this Day 5's ex1?");
+            println("String not found. Is this Chapter 23's ex1?");
             return;
         }
         Reference[] refs = getReferencesTo(text);

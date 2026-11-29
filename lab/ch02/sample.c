@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
-/* Day 0 worked example: reads one "key=value" line and checks it.
+/* Chapter 2 worked example: reads one "key=value" line and checks it.
    The source is visible on purpose; the guide triages the built .exe step by step. */
 int main(void) {
     char line[64];

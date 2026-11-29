@@ -763,7 +763,7 @@ Find `check` from string references and map its loops in graph view. Get the doo
 
 ## Answer key
 
-Try each exercise for at least 15 minutes before you look here. Addresses depend on your compiler, so they're left out. The checks CI runs are in [lab/solutions/ch15/checks.psd1](../../lab/solutions/ch15/checks.psd1), and [lab/solutions/ch15/solve\_day3.py](../../lab/solutions/ch15/solve_day3.py) computes the answer for `ex2` (and for Chapter 16's `ex3`).
+Try each exercise for at least 15 minutes before you look here. Addresses depend on your compiler, so they're left out. The checks CI runs are in [lab/solutions/ch15/checks.psd1](../../lab/solutions/ch15/checks.psd1), and [lab/solutions/ch15/solve\_day3.py](../../lab/solutions/ch15/solve.py) computes the answer for `ex2` (and for Chapter 16's `ex3`).
 
 Hints and answers for the challenges in [Beyond this chapter](#beyond-this-chapter) are in [lab/solutions/ch15/extra-credit.md](../../lab/solutions/ch15/extra-credit.md).
 

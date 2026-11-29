@@ -1,7 +1,7 @@
-"""Solvers for Day 3's ex2 (door code) and ex3 (tower level). SPOILER: solution file.
+"""Solvers for Chapter 15's ex2 (door code) and Chapter 16's ex3 (tower level). SPOILER: solution file.
 
-    python solve_day3.py ex2    prints the 8-digit door code
-    python solve_day3.py ex3    prints the tower level whose weave() value is 0xA4B5
+    python solve.py ex2    prints the 8-digit door code
+    python solve.py ex3    prints the tower level whose weave() value is 0xA4B5
 """
 import sys
 
@@ -34,5 +34,5 @@ def tower_level() -> int:
 
 if __name__ == "__main__":
     if len(sys.argv) != 2 or sys.argv[1] not in ("ex2", "ex3"):
-        sys.exit("usage: solve_day3.py ex2|ex3")
+        sys.exit("usage: solve.py ex2|ex3")
     print(door_code() if sys.argv[1] == "ex2" else tower_level())
