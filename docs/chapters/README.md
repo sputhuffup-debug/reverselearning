@@ -1,0 +1,67 @@
+# Chapters
+
+The course in order. Each chapter teaches one topic end to end: the background it needs, then hands-on exercises on practice programs in `lab/`. Each one states how long it takes, ends with questions to check yourself and extra credit, and builds on the chapters before it. The last chapter of each group ends with a blind **checkpoint**: a program you solve without its source.
+
+Start with [Chapter 1](01-setting-up-the-lab.md). The programs for a chapter are in `lab/chNN/`; build them with `make chNN` from `Devkit.cmd` (or `make` for all of them). Spoilers, answer checks and extra-credit hints are in `lab/solutions/chNN/`.
+
+## Part 1: Getting started
+
+| Chapter | What you learn |
+| --- | --- |
+| [1. Setting up the lab](01-setting-up-the-lab.md) | The VM, the portable kit and its launchers, building the practice programs |
+| [2. How to approach an unknown program](02-approaching-an-unknown-program.md) | Triage, hypotheses, naming and notes; a worked triage and the first checkpoint |
+
+## Part 2: Foundations
+
+| Chapter | What you learn |
+| --- | --- |
+| [3. Numbers, bytes and text](03-numbers-bytes-and-text.md) | Hex and binary, sizes, little-endian, signed values, text in a dump, XOR |
+| [4. Registers, flags and jumps](04-registers-flags-and-jumps.md) | The x86-64 registers, RIP, RSP and RBP, RFLAGS and conditional jumps |
+| [5. Reading assembly](05-reading-assembly.md) | Intel syntax, memory operands, the core instructions, common patterns |
+| [6. A program in memory](06-a-program-in-memory.md) | Sections, imports, heap, stack, DLLs, ASLR, where each variable lives |
+| [7. First steps in Ghidra](07-first-steps-in-ghidra.md) | Projects, analysis, strings and references, the decompiler; ex1 and ex2 |
+| [8. First steps in x64dbg](08-first-steps-in-x64dbg.md) | Breakpoints, stepping, registers and memory; matching addresses with Ghidra |
+| [9. Capstone: solve and patch ex3](09-capstone-solve-and-patch-ex3.md) | Static and dynamic analysis together, defeating a debugger check, patching; checkpoint |
+
+## Part 3: Compiled code
+
+| Chapter | What you learn |
+| --- | --- |
+| [10. The stack and the calling convention](10-the-stack-and-calling-convention.md) | Frames, the Windows x64 calling convention, stack arguments, the call stack |
+| [11. Optimized code](11-optimized-code.md) | What `-O2` does, inlining, tail calls, Version Tracking |
+| [12. Library code and stripped builds](12-library-code-and-stripped-builds.md) | What stripping removes, MinGW's startup and runtime code, Function ID |
+| [13. Floating point](13-floating-point.md) | XMM registers, floating-point instructions and arguments |
+| [14. Capstone: the boarding pass](14-capstone-the-boarding-pass.md) | Optimized code end to end; checkpoint |
+
+## Part 4: Control flow and data
+
+| Chapter | What you learn |
+| --- | --- |
+| [15. Branches, loops and switches](15-branches-loops-and-switches.md) | If-else, the three loop shapes, switches and jump tables |
+| [16. Recursion](16-recursion.md) | Functions that call themselves, reading code from the Listing alone |
+| [17. Global data and strings](17-global-data-and-strings.md) | Globals, tables of strings, `.data`, `.rdata` and `.bss` |
+| [18. Wide strings and command-line arguments](18-wide-strings-and-command-line-arguments.md) | UTF-16, the A and W APIs, `argv` and `wmain`; checkpoint |
+
+## Part 5: Data structures
+
+| Chapter | What you learn |
+| --- | --- |
+| [19. Structs, arrays and pointers](19-structs-arrays-and-pointers.md) | Arrays, pointers, structs and padding, linked lists, recovering types in Ghidra |
+| [20. Structs in x64dbg and type archives](20-structs-in-x64dbg-and-type-archives.md) | Watching fields and walking lists at runtime, sharing types with `.gdt` archives |
+| [21. Bit flags, enums and equates](21-bit-flags-enums-and-equates.md) | Masks and bit tests, enums, Ghidra's enums and equates; checkpoint |
+
+## Part 6: Scripting
+
+| Chapter | What you learn |
+| --- | --- |
+| [22. Just enough Java](22-just-enough-java.md) | The Java that Ghidra scripts need |
+| [23. Ghidra scripting](23-ghidra-scripting.md) | The Script Manager and the API, guided scripts from skeletons; checkpoint |
+
+## Coming next
+
+Parts 7 (Programs and Windows: C++, the PE format, DLLs, 32-bit code, the debugger in depth, scripting II) and 8 (Real-world skills: crypto, file formats, anti-debugging, obfuscation, packing, a final capstone) are planned. See the [roadmap](../roadmap.md).
+
+## Also useful
+
+- [Ghidra reference](../ghidra-reference.md) and [x64dbg reference](../x64dbg-reference.md): every tool feature the course teaches, with the chapter that covers it.
+- [Analysis notes template](../templates/analysis-notes.md): copy it for each program you analyze.

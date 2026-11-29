@@ -1,0 +1,181 @@
+# Chapter 8: First steps in x64dbg
+
+x64dbg runs the program and lets you pause it at any instruction (dynamic analysis). Ghidra tells you what the code could do; x64dbg shows what it actually does with real values. In this chapter you set breakpoints, step through code, and read registers, the stack and memory.
+
+You also change a program's behavior while it runs, and match the same address in both tools so you can switch between them. Real analysis moves back and forth like this all the time: Ghidra to read and name, the debugger to test a theory.
+
+**Time:** about 1 hour 50 minutes (20 minutes reading, 1 hour 30 minutes hands-on). **Before this chapter:** [Chapter 7](07-first-steps-in-ghidra.md). **Programs:** `lab/ch07` (`ex1` and `ex2` again), built with `make ch07`.
+
+You need the Ghidra project from Chapter 7, with `main` and `make_serial` renamed. Keep your notes from Chapter 7 open; this chapter adds runtime values to them.
+
+## A tour of x64dbg (50 min)
+
+1. **Open a program.** Start `x64dbg.cmd` and use File → Open on `ex1.exe`. It pauses first at a system breakpoint inside Windows. Press F9 once to reach the program's own entry point.
+2. **Learn the CPU tab:**
+   - **Disassembly** (top left): the current instruction is highlighted and RIP points at it.
+   - **Registers** (top right): RAX, RCX, RDX and the rest, plus flags like ZF. Values that just changed turn red.
+   - **Dump** (bottom left): raw memory. Right-click a register → Follow in Dump to see what it points at.
+   - **Stack** (bottom right): local variables and return addresses.
+3. **Control execution:**
+   - F9 runs until the next breakpoint.
+   - F8 steps over one instruction and doesn't follow calls inside it.
+   - F7 steps into calls.
+   - Ctrl+F9 runs until the current function returns.
+   - F2 sets or clears a breakpoint.
+   - Ctrl+F2 restarts the program.
+4. **Find code by its strings.** Right-click in the disassembly → Search for → Current Module → String references. Double-click a result to jump to the code that uses it.
+5. **Know the calling convention.** On 64-bit Windows, a function receives its first four arguments in **RCX, RDX, R8 and R9**, and returns its result in **RAX**. When you pause on a `call`, those registers tell you what is being passed.
+6. **Change things while it runs.** Double-click a register to edit it, or double-click a flag like ZF to flip it. Press Space on an instruction to rewrite it.
+
+Windows loads the program at a random address each run (ASLR), so x64dbg's addresses won't match Ghidra's `0x140000000` base. Exercise 8.3 fixes that.
+
+**Why it matters.** Most debugging is this loop: find code, set a breakpoint, run, read the state, step. The argument registers at a `call` often explain a function faster than its code.
+
+**What you should see.**
+
+- Addresses are long, such as `00007FF6A1B21500`. The low digits match Ghidra's offsets; the high digits are the random base.
+- x64dbg writes hex without `0x`, in lower case, and says `je`/`jne` where Ghidra says `JZ`/`JNZ`. They are the same instructions.
+- The Registers pane shows full 64-bit registers. For an `int`, read only the low 8 hex digits.
+
+**Reading the dump.** Each line shows an address, 16 bytes in hex, and the same bytes as text on the right. Text is easy to spot on the right; numbers are stored little-endian, so reverse a value's bytes to read it.
+
+**Registers a call may change.** RAX, RCX, RDX and R8 to R11 are volatile: any call may overwrite them. So an argument is only in RCX while you are paused on the `call` itself. Chapter 10 covers which registers survive a call and why.
+
+**Background:**
+
+- Registers pane: [The 16 general-purpose registers](04-registers-flags-and-jumps.md#the-16-general-purpose-registers), [RIP, the instruction pointer](04-registers-flags-and-jumps.md#rip-the-instruction-pointer), [RFLAGS](04-registers-flags-and-jumps.md#rflags).
+- Step 5: [The Windows x64 calling convention](10-the-stack-and-calling-convention.md#the-windows-x64-calling-convention) and [Volatile and non-volatile registers](10-the-stack-and-calling-convention.md#volatile-and-non-volatile-registers), in Chapter 10.
+- Stack pane: [Call and ret](10-the-stack-and-calling-convention.md#call-and-ret), also in Chapter 10. For now, know that each `call` pushes the address to return to.
+- Dump: [Little-endian byte order](03-numbers-bytes-and-text.md#little-endian-byte-order), [Text in a dump](03-numbers-bytes-and-text.md#text-in-a-dump).
+
+**If it doesn't match.**
+
+- If F7 takes you into a DLL such as `ntdll.dll`, press Ctrl+F9 to run to its end, then F8 to return. Use F8 on calls you don't need to see inside.
+- If the program seems frozen, it is probably waiting for input in its own console window, which may be behind x64dbg.
+
+## Exercise 8.1: Watch the password check in ex1 (20 min)
+
+1. Use String references to find "Access denied." and jump to it.
+2. Scroll up to the `call` to `strcmp` and press F2 on it.
+3. Press F9, then type a wrong password in the program's console window.
+4. When it pauses, follow RCX and RDX in the dump. One is your input; the other is the real password.
+5. Press F8 to step over the call and read the result in RAX. Step to the conditional jump just after it, flip ZF, and press F9. Check that you see "Access granted!" with the wrong password.
+
+**Why it matters.** Data a program hides on disk must sit in memory, readable, when it is used. The debugger shows it to you.
+
+**What you should see.**
+
+- The two pointers look different. Your input is on the stack, at a low address such as `000000xxxxxxxxxx`. The password is in `.rdata`, near the module's base.
+- In the dump, both are readable text in the right-hand column, each ending with a `00` byte.
+- After F8, EAX is nonzero for a wrong password, often 1 or `FFFFFFFF` (-1). Only zero means equal.
+
+**Background:** [Flipping ZF to take the other branch](04-registers-flags-and-jumps.md#flipping-zf-to-take-the-other-branch) walks through step 5. [Signed and unsigned numbers](03-numbers-bytes-and-text.md#signed-and-unsigned-numbers) explains why -1 shows as `FFFFFFFF`.
+
+**If it doesn't match.**
+
+- Flip ZF while paused on the jump itself. If you flip it on the `test`, running the `test` resets it.
+- If RCX doesn't point at text, you are past the `call`. RCX and RDX are volatile, so restart and stop exactly on the `call`.
+
+### Another example: three arguments at a call
+
+Pause the door-code checker from [Chapter 7's extra example](07-first-steps-in-ghidra.md#another-example-a-length-check-then-memcmp) on its `call memcmp`, with the input "swordfiss". You would see something like:
+
+```
+RCX = 000000000061FDF0   dump: 73 77 6F 72 64 66 69 73 73 00   swordfiss.
+RDX = 00007FF7E5C1A000   dump: 73 77 6F 72 64 66 69 73 68 00   swordfish.
+R8  = 0000000000000009   a count, not a pointer
+```
+
+Your note: "arg1 = my input (stack), arg2 = secret (`.rdata`), arg3 = 9 = length". Following R8 in the dump would show nothing useful. Small values like this are usually counts or sizes.
+
+## Exercise 8.2: Fish a valid serial from ex2 (20 min)
+
+1. Find the call to `make_serial`, the function you renamed in Exercise 7.2, by searching for its strings.
+2. Set a breakpoint on the instruction right after that call.
+3. Run it, enter your name and any serial.
+4. Read RAX when it stops. That is the correct serial for your name, in hex. Run the program again without the debugger and check it, then compare it with what your keygen prints.
+
+**Why it matters.** Sometimes you only need an algorithm's output, not its details. Letting the program compute the answer is called serial fishing, and it is a quick way to test a keygen.
+
+**What you should see.** The breakpoint stops on the instruction that uses the result, usually a `mov` from EAX. RAX's top 8 hex digits are zero, because the function returns a 32-bit value and writing EAX clears the top half.
+
+**Background:** [Writing a piece: what happens to the rest](04-registers-flags-and-jumps.md#writing-a-piece-what-happens-to-the-rest) explains the zeroed top half.
+
+**If it doesn't match.**
+
+- With the breakpoint on the `call` itself, RAX holds an old value. Press F8 once.
+- If your keygen and RAX disagree, trust RAX. Look for a missing mask, a wrong start value, or a constant read in decimal instead of hex.
+
+## Exercise 8.3: Line up the addresses in both tools (20 min)
+
+1. In x64dbg, open the Symbols tab and note the base address of `ex2.exe`.
+2. In Ghidra, open Window → Memory Map, click the house icon (Set Image Base), and enter that base.
+3. Pick an instruction in `make_serial` in Ghidra, press Ctrl+G in x64dbg, and go to the same address. Check that it's the same instruction.
+4. Without changing the base: offset = Ghidra address − `0x140000000`, and the x64dbg address = base + offset. Work out one address this way and check it.
+
+Restart the program and the base changes. Redo step 2 or use the offset method.
+
+**Why it matters.** You will switch tools all the time: Ghidra to read and name, x64dbg to test. Address mapping saves searching for strings at every switch.
+
+**What you should see.** After step 2, every Ghidra address changes to match x64dbg, and your renames and comments stay on the right instructions.
+
+**Another conversion.** Ghidra shows `0x140001A7C`, and the base is `00007FF7E5C10000`. The offset is `0x1A7C`, so x64dbg shows `00007FF7E5C11A7C`. In reverse, x64dbg's `00007FF7E5C1162B` is offset `0x162B`, which is `0x14000162B` in Ghidra.
+
+**Background:** [ASLR: why x64dbg's addresses differ](06-a-program-in-memory.md#aslr-why-x64dbgs-addresses-differ) works through the sum. [In x64dbg](06-a-program-in-memory.md#in-x64dbg) describes the Memory Map and Symbols tabs.
+
+**If it doesn't match.**
+
+- Use the base of `ex2.exe`, not of `ntdll.dll` or `kernel32.dll`. A base always ends in `0000`; one ending in `1000` is the start of `.text`.
+- If the instructions differ, check that both tools have the same `.exe`. A rebuild with `make` makes a new file.
+
+## Check yourself
+
+1. You flip ZF while paused on `test eax, eax`, press F9, and still see "Access denied.". Why?
+2. You stop on the instruction after `call strcmp` and RCX no longer points at your input. Why not?
+3. After `strcmp` returns, EAX is `FFFFFFFF`. What value is that, and what does it tell you?
+4. At a `call`, R8 is `0000000000000009`. Is it worth following in the dump?
+5. RAX is `00000000CFB71247` after `make_serial` returns. Why are the top 8 hex digits zero?
+6. x64dbg's Symbols tab gives `ex2.exe` a base of `00007FF6A1B20000`. Which Ghidra address (default base) matches x64dbg's `00007FF6A1B21500`?
+7. You find a "base" ending in `1000`. What have you found instead?
+
+<details><summary>Answers</summary>
+
+1. Running the `test` recomputes ZF and undoes your flip. Flip it while paused on the jump itself.
+2. RCX is volatile: `strcmp` was free to overwrite it. Arguments are only reliable while paused on the `call`.
+3. -1, read as a signed `int`. Any nonzero result means the strings differ.
+4. No. A small value like 9 is a count or size, not a pointer; here it is the number of bytes to compare.
+5. The function returns a 32-bit value in EAX, and writing EAX clears the top half of RAX.
+6. The offset is `0x1500`, so `0x140001500`.
+7. The start of `.text`, one page above the real base. A base always ends in `0000`.
+
+</details>
+
+## Beyond this chapter
+
+These optional challenges go past the chapter's exercises and are outside its time estimate. Hints and expected results are in [lab/solutions/ch08/extra-credit.md](../../lab/solutions/ch08/extra-credit.md), which contains spoilers.
+
+Never edit the files in `lab/ch07` or `bin/ch07`; save each patched program under a new name. To save a patch, use File → Patch file (Ctrl+P) → Patch File. [Exercise 9.3](09-capstone-solve-and-patch-ex3.md#exercise-93-patch-the-program-30-min) covers patching in full, including when to NOP a jump and when to make it a `jmp`.
+
+### 1. Two ways to break ex1 (★)
+
+**Goal:** make two patched copies of `ex1.exe`. In one, NOP the jump after `strcmp`; in the other, reverse it (`jne` to `je`, or the other way round).
+
+**Hand in:** both files, and a table of what each prints for the right password and two wrong ones. Explain the difference in one sentence.
+
+### 2. Let short names into ex2 (★)
+
+**Goal:** `ex2.exe` refuses names shorter than 4 characters. Find that check in Ghidra, patch it in x64dbg so a 2-character name passes, and save the copy.
+
+**Hand in:** the offset of the check and the instruction before and after your patch. Add a serial for the name `ab` from your keygen, accepted by your patched copy.
+
+## Answer key
+
+Try each exercise for at least 15 minutes before you look here. Addresses depend on your compiler, so they're left out.
+
+| Exercise | Hint | Answer |
+| --- | --- | --- |
+| 8.1 | At -O0, the result goes into EAX and is followed by `test eax, eax` and `jne`/`jnz` | RCX holds your input and RDX the password; flipping ZF takes the granted branch |
+| 8.2 | Break on the instruction straight after the `call` | RAX holds the serial; for "alice" it's `0xCFB71247` |
+| 8.3 | Use the base of `ex2.exe` from the Symbols tab | The instruction at base + offset in x64dbg is the one at `0x140000000` + offset in Ghidra |
+
+Next: [Chapter 9: Capstone: solve and patch ex3](09-capstone-solve-and-patch-ex3.md)

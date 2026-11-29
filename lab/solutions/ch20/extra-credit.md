@@ -1,0 +1,137 @@
+# Chapter 20 extra credit: hints and expected results
+
+SPOILERS for the challenges in [Beyond this chapter](../../../docs/chapters/20-structs-in-x64dbg-and-type-archives.md#beyond-this-chapter). This file also repeats the answers to Chapters 19 and 20, so finish them first.
+
+Offsets are for Windows x64 with MinGW-w64 GCC. Instruction choices and registers can differ with your GCC version; offsets and sizes don't. The full layouts are in [structs.h](../ch19/structs.h).
+
+Build every modified copy outside the repo, as the chapter says.
+
+## Challenge 1: Watch ex1's fields (★)
+
+**Hints**
+
+- The call to `find_item` is the one whose arguments are a `.data` address, the constant 8 and your part number.
+- At `-O0`, `main` stores RAX in a local right after the call. That store's `[rbp-...]` is the slot the watches read through.
+- `stock` is 2 bytes and `flags` is 1, so use `word:` and `byte:`. A plain `[...]` reads 8 bytes and mixes in the next fields.
+
+**Expected results**
+
+Part `1001` has stock 40 and flags 0x01. Its `alt` field points at the next record in the catalog, part `1002`. The program prints "Only 40 in stock; try part 1002."
+
+## Challenge 2: Check ex3 in x64dbg (★★)
+
+**Hints**
+
+- `worst_shortfall` saves its three arguments in its home slots: `[rbp+0x10]`, `[rbp+0x18]` and `[rbp+0x20]`. The out parameter is the third.
+- The best gap is a local `int` that starts at 0. The `id` watch is `dword:[[[rbp+0x20]]]`: the slot, the pointer it holds, then the field at offset 0. Check the slot against your own Listing.
+- Put the breakpoint on the flag test (`and eax, 1`), so it stops once per shelf entry. The compare with the best gap only runs for tracked parts.
+
+**Expected results**
+
+The best gap goes 0, 6, 9, 13 as the loop finds bigger gaps. The out parameter ends pointing at `7002`'s record ("valve"): stock 2, reorder 15. The program accepts part `7002` and quantity `13`.
+
+## Challenge 3: Walk the list from the command line (★★)
+
+**Hints**
+
+- Don't change RCX to move along the list. The program is paused on the call to `matches`, and RCX is the argument it is about to pass.
+- Keep the current node in a variable of your own instead. x64dbg's `var` command creates one, and `mov` sets it, for example `var node` then `mov $node, rcx`.
+- The `log` command writes formatted text to the Log tab. `{x:expr}` prints an expression in hex and `{d:expr}` in decimal.
+- Mask a narrow field out of an 8-byte read: `[$node]&FFFF` is the key, `[$node+2]&FF` the letter. Numbers in x64dbg commands are hex by default.
+
+**A command sequence that works**
+
+Type these one at a time in the Command box. Repeat the last two until `$node` is 0.
+
+```text
+var node
+mov $node, rcx
+log "node {p:$node}  key {x:[$node]&FFFF}  letter {x:[$node+2]&FF}"
+mov $node, [$node+8]
+```
+
+The same lines work as an x64dbg script with a loop. A later chapter covers scripts properly; this is a preview:
+
+```text
+var node
+mov $node, rcx
+next_node:
+log "node {p:$node}  key {x:[$node]&FFFF}  letter {x:[$node+2]&FF}"
+mov $node, [$node+8]
+cmp $node, 0
+jne next_node
+ret
+```
+
+**Expected results**
+
+The Log tab shows 13 lines. Keys and letters, in list order:
+
+| Key (hex) | Key (decimal) | Letter (hex) | Letter |
+| --- | --- | --- | --- |
+| 0x78 | 120 | 0x57 | W |
+| 0xa8 | 168 | 0x34 | 4 |
+| 0xc0 | 192 | 0x4c | L |
+| 0xcd | 205 | 0x4b | K |
+| 0x102 | 258 | 0x2d | - |
+| 0x155 | 341 | 0x54 | T |
+| 0x18c | 396 | 0x48 | H |
+| 0x19a | 410 | 0x33 | 3 |
+| 0x1f9 | 505 | 0x2d | - |
+| 0x1ff | 511 | 0x4c | L |
+| 0x24e | 590 | 0x31 | 1 |
+| 0x296 | 662 | 0x53 | S |
+| 0x346 | 838 | 0x54 | T |
+
+The letters spell `W4LK-TH3-L1ST`, the pick code from the answer key. The node addresses are heap addresses and change on every run.
+
+## Challenge 4: Make the list doubly linked (★★★)
+
+**Hints**
+
+- Setting `prev` inside `insert` is awkward, because `insert` holds a `node **`, not the previous node. A second pass after the build loop is simpler:
+
+  ```c
+  struct node *prev = NULL;
+  for (struct node *n = head; n; n = n->next) { n->prev = prev; prev = n; }
+  ```
+
+- Recover the new layout the same way as Exercise 19.3: the `calloc` size first, then auto-create on `insert`'s parameter, then the fields `main` writes.
+- `prev` is easy to confuse with `next` in Ghidra. The field `insert` and `matches` follow is `next`; the field only your new loop writes is `prev`.
+
+**Expected results**
+
+| Field | Original offset | With `prev` |
+| --- | --- | --- |
+| `key` | 0x00 | 0x00 |
+| `letter` | 0x02 | 0x02 |
+| `weight` | 0x04 | 0x04 |
+| `next` | 0x08 | 0x08 |
+| `prev` | | 0x10 |
+| `tag` | 0x10 | 0x18 |
+| tail padding | 0x15–0x17 | 0x1d–0x1f |
+| size (`calloc`) | 0x18 | 0x20 |
+
+The `calloc` call now asks for 0x20 (32) bytes. In x64dbg, follow `[node+8]` from the head 12 times to reach the last node, whose `next` is 0. Then follow `[node+0x10]` back; the head's `prev` is 0.
+
+Read backwards, the letters are `TS1L-3HT-K4LW`. The program still accepts `W4LK-TH3-L1ST`, because `matches` only follows `next`.
+
+## Challenge 5: One archive for the whole block, applied to -O2 builds (★★★)
+
+**Hints**
+
+- Drag `node` and `arrival` from `ex2.exe` onto `warehouse`, as you did with `item`, then save the archive.
+- At `-O2`, GCC inlines small `static` functions that are called once. Expect `find_item`, `insert`, `matches` and `worst_shortfall` to be gone, with their loops inside `main`.
+- With no helper to retype, apply the types where the data is: `item` as an array on the catalog, `item *` as an array on the shelf, `arrival` as an array on the table. Then retype the variables in `main`'s decompiled code.
+- Optimized loops often walk a pointer instead of an index. The stride is then the constant added to the pointer each time round, and the loop ends at a fixed address after the array.
+
+**Expected results**
+
+These are from GCC 13-era MinGW-w64 at `-O2`. Your build may differ in detail.
+
+- `ex1_o2.exe`: `find_item` is inlined. `read_int` usually survives as its own function. The catalog loop adds 0x28 to a pointer and stops at the catalog's start plus 0x140 (8 × 0x28). `main` reads `word [reg+4]`, `byte [reg+0x10]`, `qword [reg+0x18]` and `word [reg+0x20]` straight from that pointer.
+- `ex2_o2.exe`: `insert` and `matches` are inlined into `main`, sometimes more than once. The `calloc` size is still 0x18 and `next` is still read at offset 8.
+- `ex3_o2.exe`: `worst_shortfall` is inlined and runs before the first prompt. The shelf loop adds 8 to a pointer and stops at the shelf's start plus 0x30 (6 × 8). Each element is loaded with a `qword` read and then used as a base for `word [reg+0x12]`, `word [reg+4]` and `byte [reg+0x10]`. GCC may use `cmov` instead of a branch to keep the best gap.
+- Each `-O2` build accepts the same answer as its `-O0` build: `4417` and `12`, `W4LK-TH3-L1ST`, and `7002` and `13`.
+
+**Checking the archive against structs.h.** File → Parse C Source can read `structs.h`, as its header comment says. Parse it into a new archive, not into `warehouse.gdt`, so you can compare the two side by side. Field names may differ; offsets, sizes and types should match. Your `node.tag` may be any size from 4 to 8 and still be right.

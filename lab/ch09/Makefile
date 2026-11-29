@@ -1,0 +1,4 @@
+# Chapter 9: Capstone: solve and patch ex3. Build all chapters from lab/ with "make", or just this one with "make ch09".
+CHAPTER = ch09
+PROGS = ex3:ex3_crackme.c checkpoint:../solutions/ch09/checkpoint.c
+include ../common.mk
