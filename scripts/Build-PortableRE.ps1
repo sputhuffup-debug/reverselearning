@@ -14,22 +14,38 @@
     Existing files are never overwritten unless you pass -Force, and nothing is ever deleted,
     so your x64dbg settings/plugins and Ghidra settings are kept.
 
+    Without -Destination the kit goes in RE-Portable\ at the repo root (next to scripts\ and lab\),
+    whatever folder you run the script from. Git ignores it.
+
 .EXAMPLE
-    powershell -ExecutionPolicy Bypass -File .\Build-PortableRE.ps1
-    powershell -ExecutionPolicy Bypass -File .\Build-PortableRE.ps1 -Destination D:\RE
-    powershell -ExecutionPolicy Bypass -File .\Build-PortableRE.ps1 -Force     # update: overwrite with latest versions
+    powershell -ExecutionPolicy Bypass -File .\scripts\Build-PortableRE.ps1                  # -> <repo>\RE-Portable
+    powershell -ExecutionPolicy Bypass -File .\scripts\Build-PortableRE.ps1 -Destination D:\RE
+    powershell -ExecutionPolicy Bypass -File .\scripts\Build-PortableRE.ps1 -Force           # update: overwrite with latest versions
 #>
 [CmdletBinding()]
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'Force',
     Justification = 'Used by the helper functions (Install-Component, Merge-Tree, Write-IfMissing) via script scope.')]
 param(
-    [string]$Destination = (Join-Path (Get-Location) 'RE-Portable'),
+    [string]$Destination = '',      # default: RE-Portable\ at the repo root
     [int]$JdkVersion = 0,           # 0 = use the minimum JDK version the installed Ghidra declares
     [switch]$Force                  # download everything again and overwrite existing files (never deletes)
 )
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference    = 'SilentlyContinue'   # makes Invoke-WebRequest much faster on PS 5.1
+
+# The default kit location is the repo root, not the current folder, so running the script from
+# inside scripts\ (or anywhere else) doesn't scatter kits around.
+$RepoRoot = Split-Path $PSScriptRoot -Parent
+if (-not $Destination) { $Destination = Join-Path $RepoRoot 'RE-Portable' }
+# Resolve against PowerShell's current location (not the process directory, which can differ).
+$destFull = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination).TrimEnd('\')
+foreach ($inside in 'scripts', 'lab', 'docs', 'tests') {
+    $folder = (Join-Path $RepoRoot $inside).TrimEnd('\')
+    if ($destFull.StartsWith($folder + '\', [StringComparison]::OrdinalIgnoreCase) -or $destFull -ieq $folder) {
+        Write-Warning "The kit is going inside the repo's $inside\ folder ($destFull). The usual place is $(Join-Path $RepoRoot 'RE-Portable'); the kit can be moved there at any time."
+    }
+}
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 $Headers = @{ 'User-Agent' = 'Build-PortableRE'; 'Accept' = 'application/vnd.github+json' }
