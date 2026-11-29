@@ -169,3 +169,4 @@ if ($script:Failures -gt 0) {
     exit 1
 }
 Write-Host "All checks passed." -ForegroundColor Green
+exit 0   # the runner would otherwise report the last native exit code (the busy-port check's 1)
