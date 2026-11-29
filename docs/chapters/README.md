@@ -64,4 +64,4 @@ Parts 7 (Programs and Windows: C++, the PE format, DLLs, 32-bit code, the debugg
 ## Also useful
 
 - [Ghidra reference](../ghidra-reference.md) and [x64dbg reference](../x64dbg-reference.md): every tool feature the course teaches, with the chapter that covers it.
-- [Analysis notes template](../templates/analysis-notes.md): copy it for each program you analyze.
+- [Analysis notes template](../templates/analysis-notes.md): copy it for each program you analyze, or keep the same notes in the kit's [Note Atlas](../../atlas/README.md) (`Atlas.cmd`), which also has the course's calculators.

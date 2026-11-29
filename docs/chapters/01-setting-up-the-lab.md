@@ -17,7 +17,7 @@ Real reverse engineering starts the same way. You need a disposable machine, too
 - Work in a Windows VM. Take a snapshot before you build the kit and another once it works, and roll back if anything gets messy.
 - Only analyze the practice programs in this course. They are small and benign, written so the answers are known.
 - Don't open a chapter's folder in `lab/solutions` until you have finished its exercises or checkpoint. It holds the spoilers.
-- Keep notes in the [analysis notes template](../templates/analysis-notes.md), one copy per program. [Chapter 2](02-approaching-an-unknown-program.md) shows how.
+- Keep notes for every program, in the kit's Note Atlas or in a copy of the [analysis notes template](../templates/analysis-notes.md). [Chapter 2](02-approaching-an-unknown-program.md) shows how.
 
 ## The kit
 
@@ -58,7 +58,7 @@ From the repo folder, run the build script with the command from the repo's READ
 powershell -ExecutionPolicy Bypass -File .\scripts\Build-PortableRE.ps1 -Destination .\RE-Portable
 ```
 
-It finds the latest release of each tool through the GitHub and Adoptium APIs, downloads it and checks its SHA-256 hash. It prints one line per step, from `[1/5] Ghidra` to `[5/5] w64devkit32`, and ends with "Done" and the list of launchers.
+It finds the latest release of each tool through the GitHub and Adoptium APIs, downloads it and checks its SHA-256 hash. It prints one line per step, from `[1/5] Ghidra` to `[5/5] w64devkit32`, and ends with "Done" and the list of launchers. Between the steps and the launchers it copies the Note Atlas, the course's note-keeping app, from the repo's `atlas` folder.
 
 The five steps are Ghidra, the Temurin JDK at the version Ghidra requires, x64dbg, and w64devkit in a 64-bit and a 32-bit build. The 32-bit compiler goes in its own folder, `w64devkit32`, so the two never mix.
 
@@ -72,7 +72,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\Build-PortableRE.ps1 -Destina
 
 A rerun also updates launchers from an older kit, and keeps the old copy as `<name>.bak-<date>`. To keep your own edits to a launcher, add the line `rem portable-re-lab: keep` to it.
 
-**What you should see.** A folder `RE-Portable` inside the repo, with `ghidra`, `jdk`, `x64dbg`, `w64devkit`, `w64devkit32`, `data`, `projects`, `lab` and `logs` folders, and five `.cmd` launchers. Git ignores the whole folder.
+**What you should see.** A folder `RE-Portable` inside the repo, with `ghidra`, `jdk`, `x64dbg`, `w64devkit`, `w64devkit32`, `atlas`, `notes`, `data`, `projects`, `lab` and `logs` folders, and six `.cmd` launchers. Git ignores the whole folder.
 
 **If it doesn't match.**
 
@@ -89,8 +89,9 @@ A rerun also updates launchers from an older kit, and keeps the old copy as `<na
 | `x32dbg.cmd` | x32dbg, the 32-bit debugger | Same layout and keys, for PE32 programs |
 | `Devkit.cmd` | A w64devkit shell with GCC, `make` and binutils on the PATH | Opens in the repo's `lab` folder, from `data\lab-path.txt`. Pass a folder to open somewhere else: `Devkit.cmd D:\path\to\lab` |
 | `Devkit32.cmd` | The same shell with the 32-bit GCC from `w64devkit32` | For building 32-bit programs in a later chapter. The build writes it only when the 32-bit compiler is installed. |
+| `Atlas.cmd` | The Note Atlas, your analysis notes in the browser at `http://localhost:8765/` | Runs a small server in its own window; close the window to stop it. Notes are saved as JSON in `notes\`. Pass a number to use another port: `Atlas.cmd 9000` |
 
-Start `Ghidra.cmd` once now and close it again; the first start takes longer.
+Start `Ghidra.cmd` once now and close it again; the first start takes longer. Then start `Atlas.cmd`: your browser opens the Note Atlas. Leave it running while you work; Chapter 2 shows how to use it.
 
 **Logs and `/check`.** Every launcher appends a timestamped block to its log in the kit's `logs` folder, such as `logs\Ghidra.log`. The block holds the kit path, what the launcher checked and what it started. A log moves to `.log.old` once it passes 1 MB.
 
@@ -106,6 +107,7 @@ type RE-Portable\logs\Ghidra.log
 | `Ghidra.cmd` | Updates Ghidra's paths and checks Java, but doesn't start Ghidra |
 | `x64dbg.cmd`, `x32dbg.cmd` | Checks that the debugger is there |
 | `Devkit.cmd`, `Devkit32.cmd` | Finds the lab folder and the compiler, but opens no shell |
+| `Atlas.cmd` | Checks the app, the notes folder and the port, but starts no server |
 
 If a launcher misbehaves, read its log first, or run it with `/check`. Then take a second **snapshot**, called "kit ready".
 
@@ -166,7 +168,7 @@ Every chapter has the same parts:
 
 Chapters 2, 9, 14, 18, 21 and 23 end with a **Checkpoint**: a program you solve alone, without its source. Its source, hints in order and a model write-up are in `lab/solutions/chNN`, which contains spoilers.
 
-Keep one copy of the [analysis notes template](../templates/analysis-notes.md) per program. Chapter 2 explains each part of it, and every checkpoint asks for one.
+Keep notes for every program, in the Note Atlas (`Atlas.cmd`) or in a copy of the [analysis notes template](../templates/analysis-notes.md). Chapter 2 explains each part, and every checkpoint asks for them. The Atlas grows with the course: later chapters add parts to the notes and calculators to its **Tools** page.
 
 ## Check yourself
 
@@ -177,6 +179,7 @@ Keep one copy of the [analysis notes template](../templates/analysis-notes.md) p
 5. Ghidra won't start. What are the two first things to try?
 6. Which command builds only Chapter 2's programs, and where do they end up?
 7. What do `-O0` and `-s` do to the practice programs?
+8. Where does the Note Atlas keep your notes, and what happens to them when you rebuild the kit?
 
 <details><summary>Answers</summary>
 
@@ -187,6 +190,7 @@ Keep one copy of the [analysis notes template](../templates/analysis-notes.md) p
 5. Read `logs\Ghidra.log`, and run `Ghidra.cmd /check`, which updates the paths and checks Java without starting Ghidra.
 6. `make ch02`, run in the Devkit shell in the repo's `lab` folder. The programs go in `lab/bin/ch02`.
 7. `-O0` turns off optimization, so the code stays close to the source. `-s` strips the function names, so you have to recover them yourself.
+8. In the kit's `notes` folder, one JSON file per program. A rebuild never touches `notes`; it only refreshes the app in `atlas`.
 
 </details>
 
@@ -224,8 +228,8 @@ Ghidra, x64dbg and x32dbg start without changes: the launchers fix their paths o
 | --- | --- |
 | Exercise 1.1 | A Windows 10 or 11 VM with a snapshot called "clean" |
 | Exercise 1.2 | The repo in `C:\RE\reverselearning`, a short path with no spaces |
-| Exercise 1.3 | `RE-Portable` with the tool folders and five `.cmd` launchers; the script ends with "Done" |
-| Exercise 1.4 | Ghidra starts once; `/check` and the `logs` folder explain any launcher problem; a snapshot called "kit ready" |
+| Exercise 1.3 | `RE-Portable` with the tool folders and six `.cmd` launchers; the script ends with "Done" |
+| Exercise 1.4 | Ghidra starts once; `Atlas.cmd` opens the Note Atlas in the browser; `/check` and the `logs` folder explain any launcher problem; a snapshot called "kit ready" |
 | Exercise 1.5 | `make ch02` builds `bin/ch02/sample.exe` and `bin/ch02/checkpoint.exe`; `sample.exe` prints `Config line: ` |
 
 Next: [Chapter 2: How to approach an unknown program](02-approaching-an-unknown-program.md)

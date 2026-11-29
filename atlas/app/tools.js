@@ -1,0 +1,248 @@
+// Note Atlas: calculators for the course. Each tool names the chapter that teaches it; the app shows
+// the tools of the chapters you have reached (Settings). Add new tools to Tools.list as chapters
+// arrive, with the chapter number that introduces them.
+'use strict';
+
+// The conditional jumps of Chapter 4 ("cmp, test and conditional jumps"), with their short opcodes.
+const JCC = [
+  { m: 'je', alt: 'jz', when: 'a == b (result zero)', flags: 'ZF = 1', kind: 'either', op: 0x74, inv: 'jne', test: f => f.ZF },
+  { m: 'jne', alt: 'jnz', when: 'a != b', flags: 'ZF = 0', kind: 'either', op: 0x75, inv: 'je', test: f => !f.ZF },
+  { m: 'jl', alt: 'jnge', when: 'a < b', flags: 'SF ≠ OF', kind: 'signed', op: 0x7c, inv: 'jge', test: f => f.SF !== f.OF },
+  { m: 'jle', alt: 'jng', when: 'a <= b', flags: 'ZF = 1 or SF ≠ OF', kind: 'signed', op: 0x7e, inv: 'jg', test: f => f.ZF || f.SF !== f.OF },
+  { m: 'jg', alt: 'jnle', when: 'a > b', flags: 'ZF = 0 and SF = OF', kind: 'signed', op: 0x7f, inv: 'jle', test: f => !f.ZF && f.SF === f.OF },
+  { m: 'jge', alt: 'jnl', when: 'a >= b', flags: 'SF = OF', kind: 'signed', op: 0x7d, inv: 'jl', test: f => f.SF === f.OF },
+  { m: 'jb', alt: 'jc, jnae', when: 'a < b', flags: 'CF = 1', kind: 'unsigned', op: 0x72, inv: 'jae', test: f => f.CF },
+  { m: 'jbe', alt: 'jna', when: 'a <= b', flags: 'CF = 1 or ZF = 1', kind: 'unsigned', op: 0x76, inv: 'ja', test: f => f.CF || f.ZF },
+  { m: 'ja', alt: 'jnbe', when: 'a > b', flags: 'CF = 0 and ZF = 0', kind: 'unsigned', op: 0x77, inv: 'jbe', test: f => !f.CF && !f.ZF },
+  { m: 'jae', alt: 'jnb, jnc', when: 'a >= b', flags: 'CF = 0', kind: 'unsigned', op: 0x73, inv: 'jb', test: f => !f.CF },
+  { m: 'js', alt: '', when: 'result negative', flags: 'SF = 1', kind: 'signed', op: 0x78, inv: 'jns', test: f => f.SF },
+  { m: 'jns', alt: '', when: 'result not negative', flags: 'SF = 0', kind: 'signed', op: 0x79, inv: 'js', test: f => !f.SF },
+];
+const JCC_ALIASES = { jz: 'je', jnz: 'jne', jnge: 'jl', jng: 'jle', jnle: 'jg', jnl: 'jge', jc: 'jb', jnae: 'jb', jna: 'jbe', jnbe: 'ja', jnb: 'jae', jnc: 'jae' };
+function findJcc(name) {
+  const n = String(name || '').trim().toLowerCase();
+  return JCC.find(j => j.m === (JCC_ALIASES[n] || n)) || null;
+}
+
+const Tools = (() => {
+  const field = (label, input, hint) => h('label', { class: 'field' }, h('span', { class: 'field-label' }, label), input, hint ? h('span', { class: 'hint' }, hint) : null);
+  const inp = (value, placeholder, cls) => h('input', { type: 'text', class: 'mono ' + (cls || ''), value: value || '', placeholder: placeholder || '', spellcheck: 'false' });
+  const sel = (options, value) => h('select', {}, options.map(o => h('option', { value: o[0], selected: String(o[0]) === String(value) }, o[1])));
+  const table = (head, rows) => h('table', {}, h('thead', {}, h('tr', {}, head.map(x => h('th', {}, x)))),
+    h('tbody', {}, rows.map(r => h('tr', {}, r.map((c, i) => h('td', {}, c instanceof Node ? c : i === 0 ? String(c) : h('code', {}, String(c))))))));
+  const out = () => h('div', { class: 'tool-out' });
+  const sizes = [[8, '8 bits (byte, char)'], [16, '16 bits (short)'], [32, '32 bits (int)'], [64, '64 bits (long long, pointer)']];
+  const live = (inputs, fn) => { inputs.forEach(i => i.addEventListener('input', fn)); fn(); };
+  const msg = (o, text) => { o.replaceChildren(h('p', { class: 'muted' }, text)); };
+
+  function numbers(box) {
+    const v = inp('0xFFFFFFFF', '0x1f, 31, 0b11111, -1'), size = sel(sizes, 32), o = out();
+    box.append(field('Number', v, 'Hex with 0x (or h at the end), binary with 0b, otherwise decimal.'), field('Size', size), o);
+    live([v, size], () => {
+      const n = Num.parse(v.value, false), bits = +size.value;
+      if (n == null) return msg(o, 'Not a number.');
+      const u = Num.toUnsigned(n, bits), s = Num.toSigned(n, bits);
+      const fits = n >= -(1n << BigInt(bits - 1)) && n <= Num.mask(bits);
+      o.replaceChildren(table(['As', 'Value'], [
+        ['Hex', Num.hex(u, bits / 4)], ['Unsigned decimal', u.toString()], ['Signed decimal (two\'s complement)', s.toString()],
+        ['Binary', Num.bin(u, bits)], ['Bytes in memory (little-endian)', Num.leBytes(u, bits / 8).join(' ')],
+      ]), fits ? null : h('p', { class: 'warn' }, 'This value doesn\'t fit in ' + bits + ' bits; the table shows the low ' + bits + ' bits.'));
+    });
+  }
+
+  function byteOrder(box) {
+    const v = inp('d4 14 00 00', 'bytes as they appear in a dump'), o = out();
+    box.append(field('Bytes', v, 'Up to 8 bytes, lowest address first, as hexdump or x64dbg shows them.'), o);
+    live([v], () => {
+      const b = Num.bytes(v.value);
+      if (!b || b.length > 8) return msg(o, 'Type 1 to 8 bytes in hex, such as "d4 14 00 00".');
+      let le = 0n, be = 0n;
+      b.forEach((x, i) => { le |= BigInt(x) << BigInt(8 * i); be = (be << 8n) | BigInt(x); });
+      const bits = b.length * 8;
+      o.replaceChildren(table(['Read as', 'Hex', 'Unsigned', 'Signed'], [
+        ['Little-endian (x86)', Num.hex(le, b.length * 2), le.toString(), Num.toSigned(le, bits).toString()],
+        ['Big-endian', Num.hex(be, b.length * 2), be.toString(), Num.toSigned(be, bits).toString()],
+      ]));
+    });
+  }
+
+  function textBytes(box) {
+    const t = h('textarea', { class: 'mono', rows: 2, spellcheck: 'false' }, 'Config line: ');
+    const b = inp('', 'or paste bytes here: 4f 00 4b 00'), o = out();
+    box.append(field('Text', t), field('Bytes', b, 'Fill one of the two.'), o);
+    const run = (from) => {
+      if (from === 'bytes' && b.value.trim()) {
+        const arr = Num.bytes(b.value);
+        if (!arr) return msg(o, 'Not hex bytes.');
+        const ascii = arr.map(x => x >= 0x20 && x < 0x7f ? String.fromCharCode(x) : '.').join('');
+        let wide = '';
+        for (let i = 0; i + 1 < arr.length; i += 2) { const c = arr[i] | (arr[i + 1] << 8); wide += c >= 0x20 && c < 0x7f ? String.fromCharCode(c) : '.'; }
+        o.replaceChildren(table(['Read as', 'Text'], [['ASCII (one byte a character)', ascii], ['UTF-16LE (two bytes a character)', wide]]));
+        return;
+      }
+      const s = t.value;
+      const ascii = Array.from(s, ch => ch.charCodeAt(0) & 0xff);
+      const wide = []; for (const ch of s) { const c = ch.charCodeAt(0); wide.push(c & 0xff, c >> 8); }
+      o.replaceChildren(table(['Encoding', 'Bytes', 'Length'], [
+        ['ASCII, with the 00 terminator', Num.bytesHex(ascii.concat([0])), (ascii.length + 1) + ' bytes'],
+        ['UTF-16LE (wide), with 00 00', Num.bytesHex(wide.concat([0, 0])), (wide.length + 2) + ' bytes'],
+      ]));
+    };
+    t.addEventListener('input', () => { b.value = ''; run('text'); });
+    b.addEventListener('input', () => run('bytes'));
+    run('text');
+  }
+
+  function xor(box) {
+    const d = h('textarea', { class: 'mono', rows: 2, spellcheck: 'false' }, '26 25 2c 2c 2f');
+    const dk = sel([['hex', 'hex bytes'], ['text', 'text']], 'hex');
+    const k = inp('42', 'key: hex bytes such as 42 or 13 37'), kk = sel([['hex', 'hex bytes'], ['text', 'text']], 'hex'), o = out();
+    box.append(field('Data', d), field('Data is', dk), field('Key', k, 'A key shorter than the data repeats.'), field('Key is', kk), o);
+    live([d, dk, k, kk], () => {
+      const data = dk.value === 'hex' ? Num.bytes(d.value) : Array.from(d.value, c => c.charCodeAt(0) & 0xff);
+      const key = kk.value === 'hex' ? Num.bytes(k.value) : Array.from(k.value, c => c.charCodeAt(0) & 0xff);
+      if (!data || !data.length) return msg(o, 'Enter the data.');
+      if (!key || !key.length) return msg(o, 'Enter a key.');
+      const r = data.map((x, i) => x ^ key[i % key.length]);
+      o.replaceChildren(table(['Result as', 'Value'], [['Hex', Num.bytesHex(r)], ['Text', r.map(x => x >= 0x20 && x < 0x7f ? String.fromCharCode(x) : '.').join('')]]),
+        h('p', { class: 'muted' }, 'XOR undoes itself: XOR the result with the same key to get the data back.'));
+    });
+  }
+
+  function flagsOf(op, a, b, bits) {
+    const m = Num.mask(bits), top = 1n << BigInt(bits - 1);
+    const ua = Num.toUnsigned(a, bits), ub = Num.toUnsigned(b, bits);
+    let r, CF = false, OF = false;
+    if (op === 'cmp' || op === 'sub') {
+      r = (ua - ub) & m; CF = ua < ub; OF = ((ua ^ ub) & (ua ^ r) & top) !== 0n;
+    } else if (op === 'add') {
+      const full = ua + ub; r = full & m; CF = full > m; OF = (~(ua ^ ub) & (ua ^ r) & top) !== 0n;
+    } else { r = ua & ub; }
+    return { r, ZF: r === 0n, SF: (r & top) !== 0n, CF, OF };
+  }
+
+  function compare(box) {
+    const op = sel([['cmp', 'cmp a, b'], ['test', 'test a, b'], ['sub', 'sub a, b'], ['add', 'add a, b']], 'cmp');
+    const a = inp('0xFFFFFFFF'), b = inp('1'), size = sel(sizes, 32), o = out();
+    box.append(field('Instruction', op), field('a', a), field('b', b), field('Size', size), o);
+    live([op, a, b, size], () => {
+      const x = Num.parse(a.value), y = Num.parse(b.value), bits = +size.value;
+      if (x == null || y == null) return msg(o, 'Enter two numbers.');
+      const f = flagsOf(op.value, x, y, bits);
+      const bit = v => h('code', { class: v ? 'on' : '' }, v ? '1' : '0');
+      o.replaceChildren(
+        table(['Result', 'ZF', 'SF', 'CF', 'OF'], [[Num.hex(f.r, bits / 4) + (op.value === 'cmp' || op.value === 'test' ? ' (thrown away)' : ''), bit(f.ZF), bit(f.SF), bit(f.CF), bit(f.OF)]]),
+        h('p', {}, 'a reads as ', h('code', {}, Num.toSigned(x, bits).toString()), ' signed and ', h('code', {}, Num.toUnsigned(x, bits).toString()), ' unsigned; b as ',
+          h('code', {}, Num.toSigned(y, bits).toString()), ' and ', h('code', {}, Num.toUnsigned(y, bits).toString()), '.'),
+        table(['Jump', 'Jumps if', 'Flags', 'Kind', 'Here'], JCC.map(j => [j.m + (j.alt ? ' (' + j.alt + ')' : ''), j.when, j.flags, j.kind,
+          h('strong', { class: j.test(f) ? 'yes' : 'no' }, j.test(f) ? 'jumps' : 'falls through')])));
+    });
+  }
+
+  function subRegisters(box) {
+    const before = inp('0x1122334455667788', 'RAX before'), w = sel([['rax', 'mov rax, value'], ['eax', 'mov eax, value'], ['ax', 'mov ax, value'], ['al', 'mov al, value'], ['ah', 'mov ah, value']], 'eax');
+    const v = inp('0xAABB'), o = out();
+    box.append(field('RAX before', before), field('Instruction', w), field('Value', v), o);
+    const pieces = r => [['RAX', Num.hex(r, 16)], ['EAX', Num.hex(r & 0xffffffffn, 8)], ['AX', Num.hex(r & 0xffffn, 4)], ['AH', Num.hex((r >> 8n) & 0xffn, 2)], ['AL', Num.hex(r & 0xffn, 2)]];
+    live([before, w, v], () => {
+      const r0 = Num.parse(before.value, true), x = Num.parse(v.value);
+      if (r0 == null || x == null) return msg(o, 'Enter RAX and a value.');
+      const r = Num.toUnsigned(r0, 64);
+      let r1;
+      switch (w.value) {
+        case 'rax': r1 = Num.toUnsigned(x, 64); break;
+        case 'eax': r1 = Num.toUnsigned(x, 32); break;                       // writing a 32-bit piece zeroes the top half
+        case 'ax': r1 = (r & ~0xffffn) | Num.toUnsigned(x, 16); break;
+        case 'al': r1 = (r & ~0xffn) | Num.toUnsigned(x, 8); break;
+        default: r1 = (r & ~0xff00n) | (Num.toUnsigned(x, 8) << 8n);
+      }
+      const p0 = pieces(r), p1 = pieces(r1);
+      o.replaceChildren(table(['Register', 'Before', 'After'], p0.map((p, i) => [p[0], p[1], p1[i][1]])),
+        h('p', { class: 'muted' }, w.value === 'eax' ? 'A write to a 32-bit register clears the top 32 bits of the 64-bit register.' : w.value === 'rax' ? 'The whole register is replaced.' : 'Writing an 8- or 16-bit piece leaves the other bits alone.'));
+    });
+  }
+
+  function rflags(box) {
+    const v = inp('0x246', 'RFLAGS as x64dbg shows it'), o = out();
+    const bits = [[0, 'CF', 'Carry'], [2, 'PF', 'Parity'], [4, 'AF', 'Adjust'], [6, 'ZF', 'Zero'], [7, 'SF', 'Sign'], [8, 'TF', 'Trap'], [9, 'IF', 'Interrupt'], [10, 'DF', 'Direction'], [11, 'OF', 'Overflow']];
+    box.append(field('RFLAGS', v, 'Hex, as in x64dbg\'s register pane.'), o);
+    live([v], () => {
+      const n = Num.parse(v.value, true);
+      if (n == null) return msg(o, 'Enter a hex value.');
+      o.replaceChildren(table(['Bit', 'Flag', 'Name', 'Value'], bits.map(([b, f, name]) => [String(b), f, name, h('code', { class: (n >> BigInt(b)) & 1n ? 'on' : '' }, String((n >> BigInt(b)) & 1n))])));
+    });
+  }
+
+  function ripRelative(box) {
+    const at = inp('0x1400014e0', 'address of the instruction'), len = inp('7', 'instruction length in bytes'), disp = inp('0x2b1c', 'displacement: 0x2b1c, -0x10, or bytes 1c 2b 00 00'), o = out();
+    box.append(field('Instruction address', at), field('Length', len, 'Count the instruction\'s bytes in the listing.'), field('Displacement', disp, 'The 32-bit number in the instruction, or its four bytes.'), o);
+    live([at, len, disp], () => {
+      const a = Num.parse(at.value, true), l = Num.parse(len.value, false);
+      let d;
+      const b = Num.bytes(disp.value);
+      if (b && b.length === 4 && /\s/.test(disp.value.trim())) { d = 0n; b.forEach((x, i) => { d |= BigInt(x) << BigInt(8 * i); }); d = Num.toSigned(d, 32); }
+      else d = Num.parse(disp.value, true);
+      if (a == null || l == null || d == null) return msg(o, 'Enter all three.');
+      const next = a + l, t = next + d;
+      o.replaceChildren(table(['Step', 'Value'], [['Next instruction (RIP when it runs)', Num.hex(next)], ['+ displacement', d.toString() + ' (' + (d < 0 ? '-' + Num.hex(-d) : Num.hex(d)) + ')'], ['Target', Num.hex(t)]]),
+        h('p', { class: 'muted' }, 'RIP-relative operands count from the end of the instruction, not its start (Chapter 5).'));
+    });
+  }
+
+  function shortJump(box) {
+    const at = inp('0x140001523', 'address of the jump'), b = inp('75 0e', 'its bytes, from the listing'), o = out();
+    box.append(field('Jump address', at), field('Bytes', b, 'A short jump is 2 bytes (7x rel8); a near one is 6 bytes (0f 8x rel32).'), o);
+    live([at, b], () => {
+      const a = Num.parse(at.value, true), bytes = Num.bytes(b.value);
+      if (a == null || !bytes) return msg(o, 'Enter the address and the bytes.');
+      let j, len, rel;
+      if (bytes.length >= 2 && bytes[0] >= 0x70 && bytes[0] <= 0x7f) { len = 2; rel = BigInt(bytes[1] << 24 >> 24); j = JCC.find(x => x.op === bytes[0]); }
+      else if (bytes.length >= 6 && bytes[0] === 0x0f && bytes[1] >= 0x80 && bytes[1] <= 0x8f) {
+        len = 6; rel = Num.toSigned(BigInt(bytes[2]) | BigInt(bytes[3]) << 8n | BigInt(bytes[4]) << 16n | BigInt(bytes[5]) << 24n, 32);
+        j = JCC.find(x => x.op === bytes[1] - 0x10);
+      } else if (bytes.length >= 2 && bytes[0] === 0xeb) { len = 2; rel = BigInt(bytes[1] << 24 >> 24); j = { m: 'jmp', when: 'always', flags: 'none' }; }
+      else return msg(o, 'Not a jump this tool knows: expected 7x xx, 0f 8x xx xx xx xx or eb xx.');
+      const target = a + BigInt(len) + rel;
+      const rows = [['Instruction', (j ? j.m : '?') + ' ' + Num.hex(target)], ['Jumps if', j ? j.when + ' (' + j.flags + ')' : '?'], ['Falls through to', Num.hex(a + BigInt(len))]];
+      const patches = [];
+      if (len === 2 && j && j.m !== 'jmp') {
+        const inv = findJcc(j.inv);
+        patches.push(['Always jump', 'eb ' + Num.bytesHex([bytes[1]]), 'jmp ' + Num.hex(target)]);
+        patches.push(['Never jump', '90 90', 'nop, nop']);
+        if (inv) patches.push(['Opposite condition', Num.bytesHex([inv.op, bytes[1]]), inv.m + ' ' + Num.hex(target)]);
+      } else if (len === 6 && j) {
+        const r5 = Num.toUnsigned(rel + 1n, 32);   // jmp rel32 is 5 bytes, one shorter, so add 1; then a nop
+        patches.push(['Always jump', 'e9 ' + Num.leBytes(r5, 4).join(' ') + ' 90', 'jmp ' + Num.hex(target) + ', nop']);
+        patches.push(['Never jump', '90 90 90 90 90 90', 'six nops']);
+      }
+      o.replaceChildren(table(['', 'Value'], rows),
+        patches.length ? h('div', {}, h('h4', {}, 'Patches of the same length'), table(['Effect', 'New bytes', 'Becomes'], patches)) : null);
+    });
+  }
+
+  function addresses(box) {
+    const base = inp('0x140000000', 'image base'), v = inp('0x1400014d4', 'an address or an offset'), o = out();
+    box.append(field('Image base', base, 'From Ghidra\'s Memory Map or the PE header.'), field('Address or offset', v), o);
+    live([base, v], () => {
+      const b = Num.parse(base.value, true), x = Num.parse(v.value, true);
+      if (b == null || x == null) return msg(o, 'Enter both.');
+      const off = x >= b ? x - b : x;
+      o.replaceChildren(table(['', 'Value'], [['Offset from the image base (for your notes)', Num.hex(off)], ['Address with this base', Num.hex(off + b)]]));
+    });
+  }
+
+  const list = [
+    { id: 'numbers', chapter: 3, title: 'Number converter', about: 'Hex, decimal, binary and signed values of one number', render: numbers },
+    { id: 'byte-order', chapter: 3, title: 'Byte order', about: 'Read bytes from a dump as a little-endian value', render: byteOrder },
+    { id: 'text-bytes', chapter: 3, title: 'Text and bytes', about: 'ASCII and UTF-16LE bytes of a string, and back', render: textBytes },
+    { id: 'xor', chapter: 3, title: 'XOR', about: 'XOR data with a repeating key', render: xor },
+    { id: 'sub-registers', chapter: 4, title: 'Sub-registers', about: 'What writing EAX, AX, AH or AL does to RAX', render: subRegisters },
+    { id: 'compare', chapter: 4, title: 'Flags and jumps', about: 'The flags cmp, test, sub or add sets, and which jumps are taken', render: compare },
+    { id: 'rflags', chapter: 4, title: 'RFLAGS decoder', about: 'The flag bits in an RFLAGS value', render: rflags },
+    { id: 'addresses', chapter: 2, title: 'Offsets and addresses', about: 'Convert between an address and its offset from the image base', render: addresses },
+    { id: 'rip-relative', chapter: 5, title: 'RIP-relative target', about: 'Work out where [rip+disp] points', render: ripRelative },
+    { id: 'short-jump', chapter: 5, title: 'Jump decoder and patches', about: 'Decode a conditional jump and list same-length patches', render: shortJump },
+  ];
+  list.sort((a, b) => a.chapter - b.chapter);
+  return { list, flagsOf };
+})();

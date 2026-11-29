@@ -50,6 +50,12 @@ Set-Content -LiteralPath $plugin  -Value 'user plugin, must survive'
 Set-Content -LiteralPath $userIni -Value '[Engine]' , 'UserSetting=1'
 Add-Content -LiteralPath $launcher -Value 'rem user edit, must survive'
 $launcherBefore = Get-Content -LiteralPath $launcher -Raw
+$userNote  = Join-Path $Kit 'notes\programs\user-notes.json'
+New-Item -ItemType Directory (Split-Path $userNote) -Force | Out-Null
+Set-Content -LiteralPath $userNote -Value '{"revision":1,"id":"user-notes","name":"mine, must survive"}'
+$atlasApp  = Join-Path $Kit 'atlas\app\app.js'
+$atlasRepo = Get-Content -LiteralPath $atlasApp -Raw
+Add-Content -LiteralPath $atlasApp -Value '// stale copy from an older kit'
 
 Write-Host "Re-run with everything installed"
 $text = Invoke-Build
@@ -83,6 +89,8 @@ Write-Host "User files"
 Write-Result (Test-Path -LiteralPath $plugin) 'user plugin kept'
 Write-Result ((Get-Content -LiteralPath $userIni) -contains 'UserSetting=1') 'user x64dbg.ini kept unchanged'
 Write-Result ((Get-Content -LiteralPath $launcher -Raw) -eq $launcherBefore) 'edited launcher not overwritten'
+Write-Result ((Get-Content -LiteralPath $userNote -Raw) -match 'must survive') 'Note Atlas notes kept unchanged'
+Write-Result ((Get-Content -LiteralPath $atlasApp -Raw) -eq $atlasRepo) 'a stale Note Atlas app file is refreshed from the repo'
 
 Write-Host "Launcher upgrades"
 $newGhidra = Get-Content -LiteralPath $ghidraCmd -Raw

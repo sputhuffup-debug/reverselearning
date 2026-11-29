@@ -368,6 +368,13 @@ The second search shows the same five lines for `stable`, ending in a `jne`. Bot
 
 `float` and `double` values live in another set of registers, XMM0 to XMM15, and their compares set the flags in their own way. [Chapter 13](13-floating-point.md) covers both, when you first meet floating-point code.
 
+## In the Note Atlas
+
+Two new things in the Note Atlas (`Atlas.cmd`) go with this chapter:
+
+- On the **Tools** page: **Sub-registers** shows what writing EAX, AX, AH or AL does to RAX (Exercise 4.1). **Flags and jumps** shows the flags `cmp`, `test`, `sub` or `add` sets for two values, and which jumps are taken (Exercises 4.2 and 4.3). **RFLAGS decoder** splits an RFLAGS value from x64dbg into its flags. The conditional jump table is at the bottom of the page.
+- In a program's notes: the **Branches** part. Record each jump that decides something, with what happens on each side; choosing the jump fills in its condition. Record the two branches you find in Exercise 4.4 there.
+
 ## Check yourself
 
 1. Which registers hold the first four integer arguments in Windows x64 code? Which holds the return value?

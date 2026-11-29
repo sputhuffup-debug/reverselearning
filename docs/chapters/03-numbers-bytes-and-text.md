@@ -328,6 +328,15 @@ You will build a program that hides two words with XOR, check that a strings sea
 
 **Why it matters.** "A string I expected is missing" is a common first clue in triage. A short run of odd printable bytes in `.rdata`, and a loop with an XOR in the code, are the next two.
 
+## In the Note Atlas
+
+The Note Atlas's **Tools** page (`Atlas.cmd`) has a calculator for each idea in this chapter. Work each exercise by hand first, then use them to check yourself:
+
+- **Number converter:** one number as hex, unsigned and signed decimal, binary, and the bytes it takes in memory, at 8, 16, 32 or 64 bits.
+- **Byte order:** bytes copied from a dump, read as a little-endian (and big-endian) value.
+- **Text and bytes:** the ASCII and UTF-16LE bytes of a string, and the text in a run of bytes.
+- **XOR:** data XORed with a repeating key, as in Exercise 3.4.
+
 ## Check yourself
 
 1. What is `0x2A` in decimal, and what is it in binary?

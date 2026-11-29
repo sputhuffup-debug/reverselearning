@@ -78,7 +78,8 @@ function Test-Program {
 Write-Host "Kit layout ($Kit)"
 foreach ($f in @('ghidra\ghidraRun.bat', 'ghidra\support\analyzeHeadless.bat', 'jdk\bin\java.exe',
                  'x64dbg\x64\x64dbg.exe', 'x64dbg\x32\x32dbg.exe', 'w64devkit\bin\gcc.exe', 'w64devkit32\bin\gcc.exe',
-                 'Ghidra.cmd', 'x64dbg.cmd', 'x32dbg.cmd', 'Devkit.cmd', 'Devkit32.cmd', 'data\fix-ghidra-paths.ps1')) {
+                 'Ghidra.cmd', 'x64dbg.cmd', 'x32dbg.cmd', 'Devkit.cmd', 'Devkit32.cmd', 'data\fix-ghidra-paths.ps1',
+                 'Atlas.cmd', 'atlas\Start-Atlas.ps1', 'atlas\app\index.html', 'atlas\app\app.js', 'notes')) {
     Write-Result (Test-Path -LiteralPath (Join-Path $Kit $f)) "exists: $f"
 }
 
@@ -151,6 +152,9 @@ foreach ($l in 'x64dbg', 'x32dbg', 'Devkit', 'Devkit32') {
 }
 $d = Invoke-Launcher 'Devkit'
 Write-Result ($d.Log -match 'gcc --version exit code: 0') 'Devkit.cmd /check finds the compiler' "(log: $($d.Log))"
+$a = Invoke-Launcher 'Atlas'
+Write-Result ($a.Code -eq 0 -and $a.Log -match "==== Atlas\.cmd ") 'Atlas.cmd /check exits 0 and logs to logs\Atlas.log' "(exit $($a.Code): $($a.Output)`n$($a.Log))"
+Write-Result ($a.Log -match 'Start-Atlas.ps1 -Check exit code: 0' -and $a.Log -match 'port \d+ is free') 'Atlas.cmd /check runs the server check' "(log: $($a.Log))"
 
 Write-Host "Portable paths"
 Test-PortableBlock $Kit 'after launcher:'

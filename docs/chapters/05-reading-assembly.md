@@ -332,6 +332,14 @@ Question 8 in [Check yourself](#check-yourself) patches the worked example. Do t
 
 **Why it matters.** A patch is a small edit to the right bytes. Knowing which jump to change, and to what, is most of the work.
 
+## In the Note Atlas
+
+The Note Atlas (`Atlas.cmd`) gains three things with this chapter:
+
+- **Listings**, in a program's notes: paste a listing beside the C you read back from it, with notes. Exercise 5.3's `main` belongs there.
+- **Patch plans**, in a program's notes: the bytes now and the new bytes of each patch. A row turns red if the lengths differ. Record Exercise 5.4's plan there.
+- On the **Tools** page: **RIP-relative target** works out where `[rip+disp]` points, and **Jump decoder and patches** decodes a conditional jump's bytes and lists the patches of the same length.
+
 ## Check yourself
 
 1. In Intel syntax, which operand of `sub rsp, 0x28` changes?

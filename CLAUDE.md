@@ -15,7 +15,9 @@ Portable Windows reverse-engineering kit (Ghidra + Temurin JDK + x64dbg + w64dev
 - The course is `docs/chapters/NN-slug.md`, indexed in `docs/chapters/README.md`. Each chapter teaches its own background (no separate primers), gives a time estimate (no timetables), numbers its exercises N.1, N.2, ..., and ends with Check yourself, Beyond this chapter and an Answer key. Keep chapters in step with `lab/` and the kit: program names, `make chNN`, `Devkit.cmd`.
 - A chapter that introduces programs has `lab/chNN/` (sources + a Makefile setting `CHAPTER` and `PROGS`, using `lab/common.mk`; later chapters may build earlier sources) and `lab/solutions/chNN/` (spoilers, `checks.psd1` with the answers CI runs, `extra-credit.md`, and `checkpoint.md` where it ends with a checkpoint). Every program needs at least one check.
 - `lab/solutions/` holds spoilers; the training docs link to it but don't inline answers outside the answer key.
+- The Note Atlas (`atlas/`) grows with the course. When a chapter adds something a student records or calculates, add it to `SECTIONS` (`atlas/app/app.js`) or `Tools.list` (`atlas/app/tools.js`) with that chapter's number, give new fields defaults in `migrate()`, raise `COURSE_CHAPTERS`, and mention it in the chapter. Never drop a notes field; the build never touches the kit's `notes\`. See `atlas/README.md`.
 - Run PSScriptAnalyzer on script changes when available, and test on Windows before saying something works.
 
 ## Layout
 scripts/  build tooling      lab/  practice programs by chapter (+ solutions/)      tests/  CI checks      docs/  course material and roadmap
+atlas/  the Note Atlas app (Start-Atlas.ps1 server + app/), copied into the kit
