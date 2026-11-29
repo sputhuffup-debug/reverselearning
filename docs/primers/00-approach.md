@@ -41,7 +41,7 @@ Also note whether it is a console program or a window program, and whether it is
 
 The section list tells you how the file is laid out and whether anything looks unusual. `objdump -h program.exe` prints it in the Devkit shell. In Ghidra, Window → Memory Map shows the same list with R, W and X flags.
 
-A normal MinGW program has `.text`, `.data`, `.rdata`, `.pdata`, `.xdata`, `.bss`, `.idata`, `.CRT`, `.tls` and `.reloc`. [Sections](04-memory-layout.md#sections) says what each one holds. Things that should make you look closer:
+A normal MinGW program has `.text`, `.data`, `.rdata`, `.pdata`, `.xdata`, `.bss`, `.idata`, `.tls` and `.reloc`, and some compiler versions add `.CRT`. [Sections](04-memory-layout.md#sections) says what each one holds. Things that should make you look closer:
 
 - Section names you don't recognize, such as `UPX0` and `UPX1`, or random names.
 - A section that is both writable and executable. Normal code is R X, and normal data is R W.

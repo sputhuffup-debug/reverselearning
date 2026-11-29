@@ -51,7 +51,7 @@ The image is split into **sections**: named blocks that each hold one kind of co
 | `.pdata`, `.xdata` | Tables that describe each function's stack frame for exception handling | R | (not used by your code directly) |
 | `.bss` | Global and static variables with no starting value; Windows fills them with zeros | R W | `static char phrase[64];` in Day 3's `ex4` |
 | `.idata` | The import tables, including the IAT | R W | the pointer to `IsDebuggerPresent` |
-| `.CRT`, `.tls` | Small MinGW startup tables | R W | (runtime only) |
+| `.CRT`, `.tls` | Small MinGW startup tables (`.CRT` appears only with some compiler versions) | R W | (runtime only) |
 | `.reloc` | The places to fix up if the image is loaded somewhere else | R | (used by the loader) |
 
 `.bss` takes no space in the file. The header only records its size, and the loader hands out zeroed memory for it. Ghidra marks it as uninitialized for the same reason.
