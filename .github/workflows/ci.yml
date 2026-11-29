@@ -20,10 +20,10 @@ defaults:
     shell: powershell
 
 jobs:
-  # Decides whether the Windows jobs need to run. A push that changes only Markdown files (.md)
-  # can't affect the build or the programs, so lint and build-and-test are skipped for it.
-  # Everything else runs them: any other file, the weekly schedule, a manual run, or a push whose
-  # changed files can't be worked out (a new branch or a force-push).
+  # Decides whether the Windows jobs need to run. When only Markdown files (.md) changed (on a work
+  # branch: anywhere on the branch since it left main), nothing can affect the build or the programs,
+  # so lint and build-and-test are skipped. Everything else runs them: any other file, the weekly
+  # schedule, a manual run, or a push whose changed files can't be worked out (a force-push on main).
   changes:
     runs-on: ubuntu-latest
     outputs:
@@ -38,8 +38,16 @@ jobs:
           EVENT: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.sha }}
+          REF: ${{ github.ref_name }}
+          MAIN: ${{ github.event.repository.default_branch }}
         run: |
           code=true
+          # On a work branch, compare the whole branch with main, not just this push: a push cancels the
+          # run before it, so a code change followed by a Markdown-only push must still be tested.
+          # On main, compare with the previous commit on main.
+          if [ "$REF" != "$MAIN" ]; then
+            BEFORE=$(git merge-base "origin/$MAIN" "$AFTER" 2>/dev/null) || BEFORE=
+          fi
           if [ "$EVENT" = push ] && [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ] \
              && files=$(git diff --name-only "$BEFORE" "$AFTER" 2>/dev/null); then
             echo "Changed files:"; echo "$files"
