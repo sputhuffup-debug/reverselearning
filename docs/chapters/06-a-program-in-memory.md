@@ -1,0 +1,398 @@
+# Chapter 6: A program in memory
+
+This chapter shows how Windows lays out a 64-bit program once it is loaded. It covers sections, imports, the heap, the stack and DLLs, and why the same code has a different address in Ghidra and in x64dbg. You will find where each kind of C variable ends up, map file offsets to addresses, and follow a call into the import table.
+
+You need this every time you switch tools. In [Chapter 8](08-first-steps-in-x64dbg.md) you line up addresses between Ghidra and x64dbg, and in [Chapter 17](17-global-data-and-strings.md) you look for globals in their sections. The command line and environment, which also live in this memory, come in [Chapter 18](18-wide-strings-and-command-line-arguments.md).
+
+**Time:** about 1.5 hours (25 minutes reading, 65 minutes hands-on). **Before this chapter:** [Chapter 5](05-reading-assembly.md). **Programs:** `bin/ch02/sample.exe` from Chapter 2, and small programs you write in `~/scratch`.
+
+## From file to memory
+
+A Windows program is stored in the **PE** (Portable Executable) format. The `.exe` file holds code, data and a header that tells Windows how to load them. The **loader** is the part of Windows that reads that header, maps the file into memory and starts it.
+
+Each running program is a **process**, and each process gets its own **address space**. That is a private range of addresses, so two programs can both use address `0x140001000` without clashing. Everything in this chapter lives inside that one address space.
+
+Addresses are 64 bits wide but written in hex, so they look like `0x140001500` or `00007FF6A1B21500`. If hex is new to you, go back to [Chapter 3](03-numbers-bytes-and-text.md).
+
+## The map at a glance
+
+This is a typical layout for one of the course programs while it runs. The exact addresses change from run to run; the order and the kinds of region stay the same.
+
+```
+high addresses
+  00007FFx xxxxxxxx   DLLs: ntdll.dll, kernel32.dll, msvcrt.dll ...
+  00007FF6 xxxx0000   the program itself (the "image"), in sections:
+                        Headers   the PE header
+                        .text     code
+                        .data     initialized globals
+                        .rdata    read-only data and string literals
+                        .bss      zeroed globals
+                        .idata    imports and the IAT
+  000001xx xxxxxxxx   heap: memory from malloc and calloc
+  000000xx xxxxxxxx   stack of the main thread (grows down)
+low addresses
+```
+
+The regions are not touching. There are large gaps between them, and reading a gap crashes the program with an access violation.
+
+## The image and its base
+
+The **image** is the program file as mapped into memory. The **image base** is the address of its first byte, where the PE header sits. MinGW's linker writes a preferred base of `0x140000000` into every 64-bit program it builds.
+
+Ghidra reads the file without running it, so it uses that preferred base. That is why every address you see in Ghidra starts with `0x14000`. For example, `main` in [Chapter 9](09-capstone-solve-and-patch-ex3.md)'s `ex3` starts near `0x1400014f3`.
+
+Everything inside the image keeps the same distance from the base. That distance is the **offset**: offset = address − image base. The `main` above is at offset `0x14f3` in Ghidra, in x64dbg and on any run.
+
+## Sections
+
+The image is split into **sections**: named blocks that each hold one kind of content. Each section has its own permissions: readable (R), writable (W) and executable (X). A typical MinGW build has these, in this order:
+
+| Section | Holds | Permissions | Example from `ex3` |
+| --- | --- | --- | --- |
+| `.text` | Machine code: your functions and MinGW's runtime | R X | `main`, `decode`, `printf` |
+| `.data` | Global and static variables that start with a value | R W | `static int tries = 3;` in [Chapter 17](17-global-data-and-strings.md)'s `ex4` |
+| `.rdata` | Read-only data: `const` globals, string literals, jump tables | R | `"License key: "`, the `secret` array |
+| `.pdata`, `.xdata` | Tables that describe each function's stack frame for exception handling | R | (not used by your code directly) |
+| `.bss` | Global and static variables with no starting value; Windows fills them with zeros | R W | `static char phrase[64];` in [Chapter 17](17-global-data-and-strings.md)'s `ex4` |
+| `.idata` | The import tables, including the IAT | R W | the pointer to `IsDebuggerPresent` |
+| `.CRT`, `.tls` | Small MinGW startup tables (`.CRT` appears only with some compiler versions) | R W | (runtime only) |
+| `.reloc` | The places to fix up if the image is loaded somewhere else | R | (used by the loader) |
+
+`.bss` takes no space in the file. The header only records its size, and the loader hands out zeroed memory for it. Ghidra marks it as uninitialized for the same reason.
+
+## Where each kind of variable lives
+
+Here is one small program with every kind of variable:
+
+```c
+#include <stdio.h>
+#include <stdlib.h>
+
+int counter = 7;                   // global, with a starting value
+int total;                         // global, no starting value
+static const int limits[] = {1, 2, 3};
+
+int main(void) {
+    static int calls = 0;          // static local
+    char name[16];                 // local
+    const char *msg = "hello";     // msg is local; "hello" is a string literal
+    int *nums = malloc(4 * sizeof(int));  // nums is local; the 16 bytes are on the heap
+
+    calls++;
+    snprintf(name, sizeof name, "%s %d", msg, counter + total + limits[0]);
+    free(nums);
+    return 0;
+}
+```
+
+| Variable | Kind | Where it lives | How it shows up in Ghidra |
+| --- | --- | --- | --- |
+| `counter` | Global, initialized | `.data` | `DAT_140008010`, holds 7 |
+| `total` | Global, uninitialized | `.bss` | `DAT_14000c030`, no value in the file |
+| `limits` | `const` global | `.rdata` | `DAT_...` in `.rdata` |
+| `calls` | Static local, starts at 0 | `.bss` (a static that starts at 0 counts as uninitialized) | `DAT_...`, like any global |
+| `name` | Local array | Stack, in `main`'s frame | `local_28`, or `[RBP + -0x20]` |
+| `msg` | Local pointer | Stack (or a register at `-O2`) | `local_10` |
+| `"hello"` | String literal | `.rdata` | `s_hello_14000a000` in Defined Strings |
+| `*nums` | Heap block | Heap | Nothing; only the pointer `nums` exists in the code |
+
+The addresses and offsets in the table are made up; yours will differ. A **static local** works like a global: it lives in `.data` or `.bss` and keeps its value between calls. Only the C compiler limits which code may use its name, and a stripped program has no names anyway.
+
+## Exercise 6.1: Find each variable's section (15 min)
+
+You will build the program above without `-s`, so it keeps its symbol names, and ask `nm` where each name went. This copy also prints each address when it runs, which Exercise 6.4 uses.
+
+1. Create and build it:
+
+   ```bash
+   mkdir -p ~/scratch && cd ~/scratch
+   cat > where.c <<'EOF'
+   #include <stdio.h>
+   #include <stdlib.h>
+   #include <stdint.h>
+
+   int counter = 7;
+   int total;
+   static const int limits[] = {1, 2, 3};
+
+   static void show(const char *what, const void *p) {
+       printf("%-8s %016llx\n", what, (unsigned long long)(uintptr_t)p);
+   }
+
+   int main(void) {
+       static int calls = 0;
+       char name[32];
+       const char *msg = "hello";
+       int *nums = malloc(4 * sizeof(int));
+
+       calls++;
+       snprintf(name, sizeof name, "%s %d", msg, counter + total + limits[0]);
+       show("main", (const void *)main);
+       show("counter", &counter);
+       show("total", &total);
+       show("limits", limits);
+       show("calls", &calls);
+       show("hello", msg);
+       show("name", name);
+       show("nums", nums);
+       free(nums);
+       return 0;
+   }
+   EOF
+   gcc -O0 -Wall where.c -o where.exe
+   ```
+
+2. List the symbols for the program's own names, and the sections with their address ranges:
+
+   ```bash
+   nm where.exe | grep -E " (main|counter|total|limits|calls)"
+   objdump -h where.exe
+   ```
+
+3. `nm` prints an address, a letter and a name. The letter says the section: `T` is `.text`, `D` is `.data`, `B` is `.bss` and `R` is read-only data. Lower case means the name is local to its file, as `static` makes it. Check each address against the section ranges from `objdump -h`.
+4. Two variables from the table have no line in `nm`'s output. Which, and why not?
+
+**What you should see.** From a MinGW GCC 13 build:
+
+```
+000000014000c034 b calls.0
+0000000140008000 D counter
+0000000140009000 r limits
+0000000140001552 T main
+0000000140001410 T mainCRTStartup
+000000014000c010 b mainret
+000000014000c030 B total
+```
+
+`mainCRTStartup` and `mainret` belong to MinGW's startup code; the `grep` catches them because their names start with `main`. GCC gives the static local a new name, `calls.0`, so it can't clash with another function's `calls`.
+
+**If it doesn't match.** The suffix after `calls.` varies between GCC versions. `objdump -h` may also list `.debug_` sections after `.reloc`, if your runtime libraries carry debug information; ignore them.
+
+**Why it matters.** A stripped program has no names, but the sections remain. A `DAT_` address in `.bss` is a global that starts at zero; one in `.rdata` is a constant.
+
+## Exercise 6.2: File offsets and addresses (15 min)
+
+A section's bytes sit at one place in the `.exe` file and at another address in memory. `objdump -h` gives both: VMA is the address, and "File off" is where its bytes start in the file. You will convert between them.
+
+1. `strings -t x` prints each string's offset in the file, in hex:
+
+   ```bash
+   strings -t x bin/ch02/sample.exe | grep -e channel -e stable
+   ```
+
+2. Find `.rdata`'s VMA and file offset:
+
+   ```bash
+   objdump -h bin/ch02/sample.exe | grep -A1 rdata
+   ```
+
+3. Work out the address of `channel` in memory: address = section VMA + (file offset − section file offset). Compare it with the address you found in [Exercise 3.3](03-numbers-bytes-and-text.md#exercise-33-strings-in-samples-read-only-data-15-min).
+4. Look at the bytes at that file offset with `hexdump`. Use your offset in place of `0x7438`:
+
+   ```bash
+   hexdump -C -s 0x7438 -n 16 bin/ch02/sample.exe
+   ```
+
+5. Do the sum the other way for code: the `jne` you planned to patch in [Exercise 5.4](05-reading-assembly.md#exercise-54-plan-a-patch-10-min). Find `.text`'s VMA and file offset, work out the jump's file offset, and check its two bytes with `hexdump -C -s ... -n 2`.
+
+**What you should see.** From a MinGW GCC 13 build (the kit's build has other numbers, such as `.rdata` at `0x14000a000` and file offset `0x8400`):
+
+```
+   7438 channel
+   744d stable
+   ...
+  2 .rdata        00000e20  0000000140009000  0000000140009000  00007400  2**4
+```
+
+`0x140009000 + (0x7438 − 0x7400) = 0x140009038`, the address of `channel`. In Step 5, the GCC 13 build's `jne` at `0x1400015bb` is at file offset `0x9bb`, and `hexdump` shows `75 16` there.
+
+**If it doesn't match.** `strings` also lists `Config OK: channel is stable.`; take the line that is just `channel`. If `hexdump` shows other bytes, check that you used the section's file offset, not its VMA.
+
+**Why it matters.** Patching a file means writing bytes at a file offset, while every tool shows addresses. `.bss` has file offset 0 because it has no bytes in the file.
+
+## Imports and the IAT
+
+Your program calls functions that live in DLLs, such as `IsDebuggerPresent` in `kernel32.dll`. A **DLL** (dynamic-link library) is a file of code that many programs share. The program can't know where the DLL will be loaded, so it can't hold that function's address when it is built.
+
+Instead, `.idata` lists each DLL and the functions the program needs from it. The loader finds each function and writes its address into a table of pointers, the **IAT** (Import Address Table). The code then calls through that table:
+
+```
+MOV RAX, qword ptr [0x14000e238]   ; read the IAT slot for IsDebuggerPresent
+CALL RAX                           ; call whatever address the loader put there
+```
+
+Some calls go through a small **stub** in `.text` instead, a single `jmp qword ptr [IAT slot]`. Both forms end up at the same place. [Chapter 10](10-the-stack-and-calling-convention.md) shows both in `ex3`'s `main`.
+
+## Exercise 6.3: Follow a call into the IAT (15 min)
+
+In Exercise 5.3, `sample`'s `main` called `puts` through an address in `.text`. You will follow it to the IAT and see what the slot holds before the loader runs.
+
+1. Take the address of a `call` to `puts` from your annotated listing, such as `0x140007b90`, and print the instruction there:
+
+   ```bash
+   grep -A1 " 140007b90:" ~/scratch/sample.dis
+   ```
+
+2. The stub is a `jmp` through memory. Its `objdump` comment gives the IAT slot's address. Check with `objdump -h` that the slot is inside `.idata`.
+3. Dump the 8 bytes of the slot, using your slot address and that address plus 8:
+
+   ```bash
+   objdump -s --start-address=0x14000d348 --stop-address=0x14000d350 bin/ch02/sample.exe
+   ```
+
+4. Read the slot as a little-endian qword. It is a small number, an offset from the image base. Add `0x140000000` and dump 16 bytes there the same way.
+
+**What you should see.** From a MinGW GCC 13 build:
+
+```
+   140007b90:	ff 25 b2 57 00 00    	jmp    QWORD PTR [rip+0x57b2]        # 0x14000d348
+...
+ 14000d348 10d60000 00000000                    ........
+...
+ 14000d610 13047075 74730000 25047369 676e616c  ..puts..%.signal
+```
+
+The slot holds `0xd610`. At `0x14000d610` are two bytes of "hint" (`0x0413`, a guess at the function's position in the DLL's table) and then the name `puts`. In the file, each IAT slot points at its function's name. The loader looks the name up in `msvcrt.dll` and overwrites the slot with the real address.
+
+**If it doesn't match.** If `main` calls `call QWORD PTR [rip+...]` directly instead of a stub, the comment on that `call` is already the IAT slot; go on from Step 2.
+
+**Why it matters.** In x64dbg, the same slot holds an address inside `msvcrt.dll`. That is how a debugger, and you, can name calls in a stripped program.
+
+## The heap
+
+The **heap** is memory the program asks for while it runs. `malloc(n)` returns a pointer to `n` bytes; `calloc` does the same and fills them with zeros; `free` gives them back. The C runtime gets this memory from Windows in large blocks and hands it out in small pieces.
+
+Heap memory has no name in the program, only an address held in a pointer. The pointer itself is a normal variable on the stack or in `.data`. In x64dbg you find heap data by following that pointer in the dump.
+
+## The stack
+
+The **stack** holds local variables, saved registers and return addresses. Each **thread** (one path of execution through the program) has its own stack. The course programs have one thread, so one stack.
+
+The stack **grows down**: each new item goes at a lower address than the last. The register RSP always points at the current top, which is its lowest address in use. The linker sets the stack's maximum size; MinGW's default is 2 MB. [Chapter 10](10-the-stack-and-calling-convention.md) covers it in detail.
+
+## DLLs
+
+Every program gets `ntdll.dll` and `kernel32.dll`, and MinGW programs also load a C runtime DLL such as `msvcrt.dll`. Each DLL is an image too, with its own header and sections. Windows maps them high in the address space, usually at addresses starting `00007FF`.
+
+When you step into a call in x64dbg and land in one of these, you have left your program. Ctrl+F9 runs to the end of the function, and one more F8 takes you back.
+
+## ASLR: why x64dbg's addresses differ
+
+**ASLR** (Address Space Layout Randomization) makes Windows load each image at a random base instead of the preferred one. It is a security feature: an attacker can't guess where code is. MinGW turns it on by default, so the course programs use it.
+
+When the image moves, the loader uses `.reloc` to fix every absolute address inside it. Offsets don't change, because the whole image moves as one block. So Ghidra shows `main` at `0x1400014f3`, while x64dbg might show it at `00007FF6A1B214F3`.
+
+To convert, use the offset:
+
+```
+offset         = Ghidra address  - 0x140000000      0x1400014f3 - 0x140000000 = 0x14f3
+x64dbg address = x64dbg base     + offset           0x7FF6A1B20000 + 0x14f3   = 0x7FF6A1B214F3
+```
+
+The base can change each time Windows loads the program, so recheck it after a restart. Exercise 8.3 in [Chapter 8](08-first-steps-in-x64dbg.md) practices both this and Ghidra's Set Image Base.
+
+## Exercise 6.4: Watch ASLR move the program (15 min)
+
+1. Check what the header asks for:
+
+   ```bash
+   objdump -p bin/ch02/sample.exe | grep -E "ImageBase|DllCharacteristics|DYNAMIC_BASE|HIGH_ENTROPY_VA"
+   ```
+
+2. Run `where.exe` from Exercise 6.1 twice:
+
+   ```bash
+   cd ~/scratch
+   ./where.exe
+   ./where.exe
+   ```
+
+3. Compare the two runs. Which addresses changed? Sort the eight addresses from high to low and match them to the map at the start of this chapter.
+4. Work out the runtime image base from one run: the runtime address of `main` minus its offset. The offset is `main`'s address from `nm` in Exercise 6.1 minus `0x140000000`.
+5. Use that base to predict where `counter` is in the same run, from its `nm` address. Check your answer against the run's output.
+
+**What you should see.** Step 1 prints `ImageBase 0000000140000000`, then `DllCharacteristics` and, among the flags below it, `HIGH_ENTROPY_VA` and `DYNAMIC_BASE`. `DYNAMIC_BASE` means the image may be moved: ASLR is on.
+
+In Step 2, `main`, `counter`, `total`, `limits`, `calls` and `hello` are all in the image, near each other at a high address such as `00007ff6xxxxxxxx`. They move between runs, but the distances between them stay the same. `name` is on the stack and `nums` on the heap, both far lower. The base you work out in Step 4 ends in `0000`.
+
+**If it doesn't match.** If the addresses don't change between runs, run it a few more times: Windows may reuse a base for a while. If they start with `0000000140`, ASLR is off for this program, so check Step 1's flags.
+
+**Why it matters.** Every x64dbg session starts with a new base. Working out the base once, and then using offsets, lets you jump to any function you found in Ghidra.
+
+## In Ghidra
+
+You will use these from [Chapter 7](07-first-steps-in-ghidra.md) on.
+
+- **Window → Memory Map** lists the blocks: `Headers`, then each section with its start, end and R, W, X flags. The house icon sets the image base.
+- **Window → Defined Strings** lists strings, and almost all of them are in `.rdata`. Its Location column tells you where each one is.
+- Labels hint at the section. `FUN_` names code in `.text`. `DAT_` and `PTR_` name data in `.data`, `.rdata` or `.bss`. `s_` names a string.
+- Double-click any address in an instruction and check the section name in the Listing's left margin.
+
+## In x64dbg
+
+You will use these from [Chapter 8](08-first-steps-in-x64dbg.md) on.
+
+- The **Memory Map** tab lists every region of the process: the image and its sections, each DLL, the heap and the thread stacks.
+- Its columns give each region's address, size and contents (the Info column). The Protection column shows `ER---` for code and `-RW--` for data.
+- Right-click a region → Follow in Dump to see its bytes. The base of your program is the first row with its name.
+- The **Symbols** tab lists loaded modules with their bases, which Chapter 8 uses to line up addresses.
+
+## Check yourself
+
+1. Ghidra shows a function at `0x140001a20`. x64dbg shows the program's base as `00007FF71C3D0000`. Where is the function in x64dbg?
+2. Which section holds the text of `puts("Wrong code.")`?
+3. A global `int score;` has no starting value. Which section is it in, and what is its value when `main` starts?
+4. Why does `.bss` take no space in the `.exe` file?
+5. A local `char buf[32]` in `main` and a `static char buf[32]` in `main`: where does each one live?
+6. What does the loader write into the IAT, and why can't the linker write it?
+7. Why do two runs of the same program in x64dbg show different addresses for `main`, but the same offset?
+8. `.rdata` has VMA `0x14000a000` and file offset `0x8400`. At what file offset is the byte at address `0x14000a038`?
+
+<details><summary>Answers</summary>
+
+1. Offset = `0x140001a20 − 0x140000000 = 0x1a20`. In x64dbg it's `00007FF71C3D0000 + 0x1a20 = 00007FF71C3D1A20`.
+2. `.rdata`. String literals are read-only data.
+3. `.bss`. Windows fills `.bss` with zeros, so `score` is 0.
+4. Its contents are all zeros, so there is nothing to store. The header records only its size, and the loader allocates zeroed memory.
+5. The local one is on the stack, in `main`'s frame. The static one is in `.bss`, like a global.
+6. The address of each imported function in its DLL. The DLL's load address isn't known until the program runs.
+7. ASLR loads the image at a different base each time. The whole image moves as one block, so the distance from the base stays the same.
+8. `0x8400 + (0x14000a038 − 0x14000a000) = 0x8438`.
+
+</details>
+
+## Beyond this chapter
+
+These optional challenges go further and get harder in turn. Hints and expected results are in [lab/solutions/ch06/extra-credit.md](../../lab/solutions/ch06/extra-credit.md), which contains spoilers. Never change the files in `lab/bin`; work on copies in `~/scratch`.
+
+### 1. Read the relocations (★)
+
+**Goal:** run `objdump -p ~/scratch/bytes.exe` from [Exercise 3.2](03-numbers-bytes-and-text.md#exercise-32-sizes-byte-order-and-signs-in-your-own-program-25-min) and find the "PE File Base Relocations" part. Find the entry that fixes the pointer `where`.
+
+**Hand in:** the relocation line, and one sentence on why `where` needs a fix-up when the image moves but `lea rax,[rip+...]` doesn't.
+
+### 2. Find a slot from the import table (★★)
+
+**Goal:** in `objdump -p bin/ch02/sample.exe`, find the "First Thunk" of `msvcrt.dll`. Work out the IAT slot of `puts` from it and from `puts`'s position in the list, and check your answer against Exercise 6.3.
+
+**Hand in:** your sum and the slot address.
+
+### 3. Patch a copy of sample (★★★)
+
+**Goal:** copy `sample.exe` to `~/scratch/sample_patched.exe` and make the patch you planned in [Exercise 5.4](05-reading-assembly.md#exercise-54-plan-a-patch-10-min), at the file offset from Exercise 6.2. Use `printf` and `dd` to write the two bytes.
+
+**Hand in:** your commands, `hexdump` of the two bytes before and after, and the output of `echo channel=beta | ./sample_patched.exe`.
+
+## Answer key
+
+Try each exercise before you look here. Addresses come from a MinGW GCC 13 build; yours differ.
+
+| Exercise | Answer |
+| --- | --- |
+| 6.1 | `counter` is `D` (`.data`), `total` is `B` (`.bss`), `limits` is `r` (read-only data, local because of `static`), `calls.0` is `b` (`.bss`, local), `main` is `T` (`.text`). `name` and `msg` are locals on the stack, and `nums`'s block is on the heap, so they have no symbols; `"hello"` is in `.rdata` without a name |
+| 6.2 | `channel` is at file offset `0x7438`, so its address is `0x140009000 + 0x38 = 0x140009038`. The `jne` at `0x1400015bb` is at `0x400 + (0x1400015bb − 0x140001000) = 0x9bb`, using `.text`'s file offset `0x400` and VMA `0x140001000`; `hexdump` shows `75 16` |
+| 6.3 | The stub at `0x140007b90` is `jmp QWORD PTR [rip+0x57b2]`, slot `0x14000d348` in `.idata`. The slot holds `0xd610`; at `0x14000d610` are the hint `13 04` and the name `puts` |
+| 6.4 | `DYNAMIC_BASE` and `HIGH_ENTROPY_VA` are set and `ImageBase` is `0x140000000`. Between runs, all image addresses move by the same amount. Runtime base = runtime `main` − (`nm` address of `main` − `0x140000000`); `counter` = base + (`nm` address of `counter` − `0x140000000`). Highest to lowest: the image (inside it, `.bss` with `total` and `calls`, then `.rdata` with `limits` and `hello`, then `.data` with `counter`, then `.text` with `main`), then the heap (`nums`), then the stack (`name`). The heap and the stack can swap places on some systems |
+| Beyond | See [lab/solutions/ch06/extra-credit.md](../../lab/solutions/ch06/extra-credit.md) |
+
+Next: [Chapter 7: First steps in Ghidra](07-first-steps-in-ghidra.md)
