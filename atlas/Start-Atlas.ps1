@@ -17,6 +17,8 @@
     powershell -ExecutionPolicy Bypass -File .\atlas\Start-Atlas.ps1 -Check            # test the setup, start nothing
 #>
 [CmdletBinding()]
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'Log',
+    Justification = 'Used by Write-Log through script scope.')]
 param(
     [string]$Notes = '',      # default: the notes folder next to this script's folder (the kit's notes\)
     [int]$Port = 8765,
@@ -64,7 +66,8 @@ function Get-Field {
     # Reads a field from either kind of parsed object (PSCustomObject or Dictionary).
     param($Object, [string]$Name)
     if ($null -eq $Object) { return $null }
-    if ($Object -is [Collections.IDictionary]) { if ($Object.Contains($Name)) { return $Object[$Name] } else { return $null } }
+    # Windows PowerShell 5.1's parser returns a Dictionary; indexing it with a missing key gives $null.
+    if ($Object -is [Collections.IDictionary]) { return $Object[$Name] }
     $p = $Object.PSObject.Properties[$Name]
     if ($p) { $p.Value } else { $null }
 }

@@ -98,17 +98,21 @@ try {
     }
     foreach ($bad in '/../Start-Atlas.ps1', '/%2e%2e/Start-Atlas.ps1', '/..%5cStart-Atlas.ps1', '/nope.html', '/Start-Atlas.ps1') {
         $r = Invoke-Http GET $bad
-        Write-Result ($r.Status -eq 404 -or $r.Status -eq 400) "GET $bad is refused" "($($r.Status))"
+        # Windows' http.sys answers some of these itself (400 or 403) before the server sees them.
+        Write-Result (@(400, 403, 404) -contains $r.Status) "GET $bad is refused" "($($r.Status))"
     }
 
     Write-Host "Saving and reading notes"
-    $doc = '{"revision":1,"schema":1,"id":"ch02-sample","name":"sample","chapter":"2","status":"triage","tags":["ch02"],"target":{"file":"bin/ch02/sample.exe","sha256":"abc"},"functions":[{"offset":"0x14d4","name":"main"}],"journal":[{"text":"Café ✓ ünïcödé"}]}'
+    # Non-ASCII text built from code points, so this file stays ASCII (Windows PowerShell 5.1 reads
+    # a file without a BOM as ANSI).
+    $uni = 'Caf' + [char]0xE9 + ' ' + [char]0x2713 + ' ' + [char]0xFC + 'n' + [char]0xEF + 'c' + [char]0xF6 + 'd' + [char]0xE9
+    $doc = '{"revision":1,"schema":1,"id":"ch02-sample","name":"sample","chapter":"2","status":"triage","tags":["ch02"],"target":{"file":"bin/ch02/sample.exe","sha256":"abc"},"functions":[{"offset":"0x14d4","name":"main"}],"journal":[{"text":"' + $uni + '"}]}'
     $r = Invoke-Http PUT '/api/programs/ch02-sample' $doc
     Write-Result ($r.Status -eq 200 -and $r.Body -match '"revision":1') 'PUT saves a new program' "($($r.Status) $($r.Body))"
     $file = Join-Path $notes 'programs\ch02-sample.json'
     Write-Result (Test-Path -LiteralPath $file) 'it is saved as programs\<id>.json'
     $r = Invoke-Http GET '/api/programs/ch02-sample'
-    Write-Result ($r.Status -eq 200 -and $r.Body -match 'ünïcödé' -and $r.Body -match '"0x14d4"') 'GET returns it, Unicode intact' "($($r.Body))"
+    Write-Result ($r.Status -eq 200 -and $r.Body.Contains($uni) -and $r.Body -match '"0x14d4"') 'GET returns it, Unicode intact' "($($r.Body))"
     $r = Invoke-Http GET '/api/programs'
     Write-Result ($r.Status -eq 200 -and $r.Body -match '"id":"ch02-sample"' -and $r.Body -match 'bin/ch02/sample.exe') 'the list summarizes it' "($($r.Body))"
     $r = Invoke-Http GET '/api/programs?full=1'
