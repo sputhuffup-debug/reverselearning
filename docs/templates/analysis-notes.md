@@ -1,12 +1,12 @@
 # Analysis notes: <program name>
 
-Copy this file once per program. Record addresses as offsets from the image base (Ghidra address − `0x140000000`). Method: [How to approach an unknown program](../primers/00-approach.md).
+Copy this file once per program. Record addresses as offsets from the image base (Ghidra address − `0x140000000`). Method: [How to approach an unknown program](../chapters/02-approaching-an-unknown-program.md).
 
 ## Target
 
 | Field | Value |
 | --- | --- |
-| File | `bin/dayN/<name>.exe` |
+| File | `bin/chNN/<name>.exe` |
 | Size (bytes) | |
 | SHA-256 | |
 | Date and analyst | |

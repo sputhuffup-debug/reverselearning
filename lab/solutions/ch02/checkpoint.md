@@ -1,6 +1,6 @@
-# Day 0 checkpoint: answer and model write-up
+# Chapter 2 checkpoint: answer and model write-up
 
-SPOILERS for the [Checkpoint](../../../docs/day0-training.md#checkpoint) in Day 0. Finish your own notes first, then compare.
+SPOILERS for the [Checkpoint](../../../docs/chapters/02-approaching-an-unknown-program.md#checkpoint) in Chapter 2. Finish your own notes first, then compare.
 
 **Answer:** type `10847`. The program prints "Unlocked. Checkpoint passed." and exits with code 0.
 
@@ -22,14 +22,14 @@ Read one at a time, and go back to the program after each.
 
 | Field | Value |
 | --- | --- |
-| File | `bin/day0/checkpoint.exe` |
+| File | `bin/ch02/checkpoint.exe` |
 | Size and SHA-256 | Depend on your build; record your own |
 | Goal | Find the input that unlocks the program |
 
 ### Triage
 
 - **Kind:** PE32+ console `.exe` (`objdump -f`: `pei-x86-64`; Ghidra: `x86:LE:64`).
-- **Sections:** the usual ten MinGW sections; nothing writable and executable; entry point in `.text`.
+- **Sections:** the usual MinGW sections; nothing writable and executable; entry point in `.text`.
 - **Packed?** No. Normal sections, a normal import list and readable strings.
 - **Imports that matter:** `fgets` (reads a line), `strcspn` (strips the newline), `strcmp` (compares text), `strtol` (text to number), `puts`. The rest is MinGW runtime.
 - **Strings that matter:** "Unlock code: ", "debug-override", "Maintenance mode is disabled in this build.", "Not a number.", "Unlocked. Checkpoint passed.", "Wrong code.".
@@ -46,7 +46,7 @@ Read one at a time, and go back to the program after each.
 | Offset | Name | Purpose | Confidence | How you know |
 | --- | --- | --- | --- | --- |
 | `0x14d4` | `main` | Reads the code and checks it | known | Only xref to "Unlock code: " |
-| `0x16c0` | `lib_main_init` | MinGW's `__main`, first call in `main` | known | Called before anything else; see Day 1 |
+| `0x16c0` | `lib_main_init` | MinGW's `__main`, first call in `main` | known | Called before anything else; see [Chapter 5](../../../docs/chapters/05-reading-assembly.md#patterns-youll-see-a-lot) |
 
 ### Hypotheses
 
@@ -79,7 +79,7 @@ In x64dbg, find "Unlocked. Checkpoint passed." with String references. Break on 
 
 ### Answer
 
-`10847`. Shown by running `echo 10847 | ./checkpoint.exe; echo $?` in the Devkit shell, which prints the success line and `0`.
+`10847`. Shown by running `echo 10847 | ./bin/ch02/checkpoint.exe; echo $?` in the Devkit shell, which prints the success line and `0`.
 
 ### Open questions
 

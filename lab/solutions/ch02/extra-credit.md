@@ -1,12 +1,12 @@
-# Day 0 extra credit: hints and expected results
+# Chapter 2 extra credit: hints and expected results
 
-SPOILERS for the challenges in [Beyond this lesson](../../../docs/day0-training.md#beyond-this-lesson). Try each challenge first.
+SPOILERS for the challenges in [Beyond this chapter](../../../docs/chapters/02-approaching-an-unknown-program.md#beyond-this-chapter). Try each challenge first.
 
-## 1. Triage the Day 1 programs (★)
+## 1. Triage the programs of Chapters 7 and 9 (★)
 
 **Hints**
 
-- Use the same commands as Module 2: `objdump -f`, `objdump -h`, `objdump -p` and `strings -n 6`, on each of `bin/day1/ex1.exe`, `ex2.exe` and `ex3.exe`.
+- Use the same commands as Exercise 2.1: `objdump -f`, `objdump -h`, `objdump -p` and `strings -n 6`, on each of `bin/ch07/ex1.exe`, `bin/ch07/ex2.exe` and `bin/ch09/ex3.exe`.
 - Compare the import lists with each other. Anything one program has and the others don't is worth a line in your notes.
 
 **Expected results**
@@ -50,7 +50,7 @@ For `sample.exe` built with MinGW GCC 13, `.text` is about 6.3, `.rdata` about 4
 
 **Hints**
 
-- Build the copy outside the repo: `cp day0/sample.c ~/scratch/` and then `gcc -O0 sample.c -o ~/scratch/sample_sym.exe` (no `-s`).
+- Build the copy outside the repo: `cp ch02/sample.c ~/scratch/` and then `gcc -O0 sample.c -o ~/scratch/sample_sym.exe` (no `-s`).
 - Import both into the same Ghidra project and compare their Symbol Trees and Defined Strings.
 
 **Expected results**
@@ -63,7 +63,7 @@ For `sample.exe` built with MinGW GCC 13, `.text` is about 6.3, `.rdata` about 4
 
 **Hints**
 
-- Keep it to one input check and about 30 lines. Use one of today's ideas, such as a number compared with a constant, or a `key=value` line.
+- Keep it to one input check and about 30 lines. Use one of this chapter's ideas, such as a number compared with a constant, or a `key=value` line.
 - Keep it benign: no file, network or registry access. Build it with `gcc -O0 -s` and give your partner only the `.exe`.
 - Grade your partner's notes against the template: is every claim marked known or guessed, and does each known claim say how it was checked?
 
