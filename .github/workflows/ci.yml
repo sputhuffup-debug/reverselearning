@@ -20,7 +20,39 @@ defaults:
     shell: powershell
 
 jobs:
+  # Decides whether the Windows jobs need to run. A push that changes only Markdown files (.md)
+  # can't affect the build or the programs, so lint and build-and-test are skipped for it.
+  # Everything else runs them: any other file, the weekly schedule, a manual run, or a push whose
+  # changed files can't be worked out (a new branch or a force-push).
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          code=true
+          if [ "$EVENT" = push ] && [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ] \
+             && files=$(git diff --name-only "$BEFORE" "$AFTER" 2>/dev/null); then
+            echo "Changed files:"; echo "$files"
+            if [ -n "$files" ] && ! echo "$files" | grep -qv '\.md$'; then
+              code=false
+              echo "::notice title=CI::Only Markdown files changed; skipping lint and the Windows build and tests."
+            fi
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
   lint:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -56,6 +88,8 @@ jobs:
           }
 
   build-and-test:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: windows-latest
     timeout-minutes: 45
     env:
