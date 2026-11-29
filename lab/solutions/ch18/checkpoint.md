@@ -1,11 +1,11 @@
-# Day 3 checkpoint: answer and model write-up
+# Chapter 18 checkpoint: answer and model write-up
 
-SPOILERS for the [Checkpoint](../../../docs/day3-training.md#checkpoint). Read this only after your 45 minutes are up.
+SPOILERS for the [Checkpoint](../../../docs/chapters/18-wide-strings-and-command-line-arguments.md#checkpoint) of Chapter 18, which tests Chapters 15 to 18. Read this only after your 45 minutes are up.
 
 ## The answer
 
 ```bash
-bin/day3/checkpoint.exe 631236932
+bin/ch18/checkpoint.exe 631236932
 ```
 
 It prints "You found the way out." and exits with 0. The argument is a path through a maze, one digit per move, with the digits laid out like a numeric keypad. Any other path of 12 moves or fewer that reaches the exit without touching a wall works too; 9 moves is the shortest.
@@ -84,13 +84,13 @@ Positions are (row, column). From (0,0): `6` to (0,1), `3` to (1,2), `1` to (2,1
 
 ### Skills used
 
-| Step | Where today's guide teaches it |
+| Step | Where the course teaches it |
 | --- | --- |
-| Reading the jump table, and the `'5'` entry that points to the default | Module 1 |
-| The `while` loop over the argument, ended by `test al, al` | Module 2 and Module 4's string loop |
-| The pointer table and the rows in `.rdata` | Module 4 |
-| `argc` and `argv[1]`, wide strings and `word ptr` reads | Module 5 |
-| Conditional breakpoints and running with arguments in x64dbg | Exercises 1.3 and 5.2 |
+| Reading the jump table, and the `'5'` entry that points to the default | [Chapter 15](../../../docs/chapters/15-branches-loops-and-switches.md#switches-and-jump-tables) |
+| The `while` loop over the argument, ended by `test al, al` | [Chapter 15](../../../docs/chapters/15-branches-loops-and-switches.md#loops) and [Chapter 17's string loop](../../../docs/chapters/17-global-data-and-strings.md#worked-example-a-string-loop) |
+| The pointer table and the rows in `.rdata` | [Chapter 17](../../../docs/chapters/17-global-data-and-strings.md) |
+| `argc` and `argv[1]`, wide strings and `word ptr` reads | [Chapter 18](../../../docs/chapters/18-wide-strings-and-command-line-arguments.md) |
+| Conditional breakpoints and running with arguments in x64dbg | Exercises 15.3 and 18.2 |
 
 ## Common mistakes
 
