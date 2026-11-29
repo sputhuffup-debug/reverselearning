@@ -1,4 +1,4 @@
-/* SPOILER: Day 2 checkpoint program. Solve checkpoint.exe without reading this file.
+/* SPOILER: Chapter 14 checkpoint program. Solve checkpoint.exe without reading this file.
    See checkpoint.md for the answer and a model write-up. */
 #include <stdio.h>
 #include <stdlib.h>
