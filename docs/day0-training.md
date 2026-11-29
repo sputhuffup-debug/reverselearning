@@ -261,13 +261,13 @@ Some names, such as `strlen` and `memset`, could belong to the program or to the
 mkdir -p ~/scratch
 printf '#include <stdio.h>\nint main(void) { printf("hi"); return 0; }\n' > ~/scratch/base.c
 gcc -O0 -s ~/scratch/base.c -o ~/scratch/base.exe
-imports() { objdump -p "$1" | sed -n '/Import Tables/,/Function Table/p' | awk '$1 ~ /^[0-9a-f]+$/ && NF == 3 { print $3 }' | sort; }
+imports() { objdump -p "$1" | sed -n '/Import Tables/,/Function Table/p' | awk '/DLL Name:/ { on = 1; next } on && $1 ~ /^[0-9a-f]+$/ && $NF !~ /^[0-9a-f]+$/ { print $NF }' | sort; }
 imports ~/scratch/base.exe > ~/scratch/base.txt
 imports bin/day0/sample.exe > ~/scratch/sample.txt
 comm -13 ~/scratch/base.txt ~/scratch/sample.txt
 ```
 
-The `imports` function prints one function name per line, and `comm -13` keeps the lines found only in the second file. The baseline calls `printf` because MinGW's own `printf` brings imports of its own.
+The `imports` function prints one function name per line, and `comm -13` keeps the lines found only in the second file. It takes the last word of each import line rather than a fixed column, because different `objdump` versions print a different number of columns before the name. If it prints nothing, run `objdump -p bin/day0/sample.exe | sed -n '/DLL Name: msvcrt/,+5p'` and look at what the import lines contain. The baseline calls `printf` because MinGW's own `printf` brings imports of its own.
 
 In the second pass, the five names left say what the program does:
 
