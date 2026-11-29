@@ -1,0 +1,4 @@
+# Chapter 23: Ghidra scripting. Build all chapters from lab/ with "make", or just this one with "make ch23".
+CHAPTER = ch23
+PROGS = ex1:ex1_messages.c checkpoint:../solutions/ch23/checkpoint.c
+include ../common.mk

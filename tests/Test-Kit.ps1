@@ -172,7 +172,7 @@ if ($OutDir -match ' ') {
     Write-Host $r.Output
     $built = $r.Code -eq 0
     $tail = (($r.Output -split "`n") | Select-Object -Last 12) -join "`n"
-    Write-Result $built 'make lab (every day)' "(exit $($r.Code))`n$tail"
+    Write-Result $built 'make lab (every chapter)' "(exit $($r.Code))`n$tail"
     # Nothing should be written next to the sources. (-Include doesn't filter with -LiteralPath on PS 5.1.)
     $stray = @(Get-ChildItem -LiteralPath $LabSource -Recurse -File | Where-Object { $_.Extension -in '.exe', '.o', '.obj' })
     Write-Result ($stray.Count -eq 0) 'make left lab\ clean' "(found: $($stray.FullName -join ', '))"
@@ -187,13 +187,13 @@ if (-not (Test-Path -LiteralPath $gcc32)) {
     Write-Result $false '32-bit build' "(OUT path has a space: $OutDir)"
 } else {
     $exe32 = Join-Path $OutDir 'ex1_32.exe'
-    $src   = Join-Path $LabSource 'day1\ex1_password.c'
+    $src   = Join-Path $LabSource 'ch07\ex1_password.c'
     # Run with the 32-bit bin first on PATH, the way Devkit32.cmd sets it up.
     $savedPath = $env:PATH
     $env:PATH  = (Join-Path $Kit 'w64devkit32\bin') + ';' + $env:PATH
     $r = Invoke-Program $gcc32 @() -Arguments @('-O0', '-s', '-Wall', "`"$src`"", '-o', "`"$exe32`"")
     $env:PATH  = $savedPath
-    Write-Result ($r.Code -eq 0 -and (Test-Path -LiteralPath $exe32)) 'w64devkit32 gcc builds day1/ex1' "(exit $($r.Code): $($r.Output))"
+    Write-Result ($r.Code -eq 0 -and (Test-Path -LiteralPath $exe32)) 'w64devkit32 gcc builds ch07/ex1' "(exit $($r.Code): $($r.Output))"
     if (Test-Path -LiteralPath $exe32) {
         # PE header: e_lfanew at 0x3C, then "PE\0\0" and the 2-byte machine type (0x14C = x86, 0x8664 = x64).
         $bytes   = [IO.File]::ReadAllBytes($exe32)
@@ -234,49 +234,49 @@ try {
     Remove-Item -LiteralPath $probe -ErrorAction SilentlyContinue
 }
 
-# --- run the practice programs, day by day ------------------------------------
-# Each lab\dayN\Makefile lists its programs (PROGS = name:source ...); each day's answers are in
-# lab\solutions\dayN\checks.psd1. Every program must be built and have at least one check.
+# --- run the practice programs, chapter by chapter ----------------------------
+# Each lab\chNN\Makefile lists its programs (PROGS = name:source ...); each chapter's answers are in
+# lab\solutions\chNN\checks.psd1. Every program must be built and have at least one check.
 $exes = @{}
 $py = Get-Command python -ErrorAction SilentlyContinue
-foreach ($dayDir in Get-ChildItem -LiteralPath $LabSource -Directory | Where-Object { $_.Name -match '^day\d+$' -and (Test-Path -LiteralPath (Join-Path $_.FullName 'Makefile')) } | Sort-Object { [int]($_.Name -replace '\D', '') }) {
-    $day = $dayDir.Name
-    Write-Host "Practice programs: $day"
-    $progLine = Select-String -Path (Join-Path $dayDir.FullName 'Makefile') -Pattern '^\s*PROGS\s*=\s*(.+)$' | Select-Object -First 1
+foreach ($chDir in Get-ChildItem -LiteralPath $LabSource -Directory | Where-Object { $_.Name -match '^ch\d+$' -and (Test-Path -LiteralPath (Join-Path $_.FullName 'Makefile')) } | Sort-Object { [int]($_.Name -replace '\D', '') }) {
+    $ch = $chDir.Name
+    Write-Host "Practice programs: $ch"
+    $progLine = Select-String -Path (Join-Path $chDir.FullName 'Makefile') -Pattern '^\s*PROGS\s*=\s*(.+)$' | Select-Object -First 1
     $progs = if ($progLine) { @($progLine.Matches[0].Groups[1].Value -split '\s+' | Where-Object { $_ } | ForEach-Object { ($_ -split ':')[0] }) } else { @() }
-    Write-Result ($progs.Count -gt 0) "$day Makefile lists its programs"
+    Write-Result ($progs.Count -gt 0) "$ch Makefile lists its programs"
     foreach ($prog in $progs) {
-        $exe = Join-Path $OutDir "$day\$prog.exe"
+        $exe = Join-Path $OutDir "$ch\$prog.exe"
         $ok  = $built -and (Test-Path -LiteralPath $exe)
-        Write-Result $ok "built $day/$prog.exe"
-        if ($ok) { $exes["$day/$prog"] = $exe }
+        Write-Result $ok "built $ch/$prog.exe"
+        if ($ok) { $exes["$ch/$prog"] = $exe }
     }
 
-    $solDir     = Join-Path $LabSource "solutions\$day"
+    $solDir     = Join-Path $LabSource "solutions\$ch"
     $checksFile = Join-Path $solDir 'checks.psd1'
-    if (-not (Test-Path -LiteralPath $checksFile)) { Write-Result $false "$day has lab\solutions\$day\checks.psd1"; continue }
+    if (-not (Test-Path -LiteralPath $checksFile)) { Write-Result $false "$ch has lab\solutions\$ch\checks.psd1"; continue }
     $checks = @((Import-PowerShellDataFile -LiteralPath $checksFile).Checks)
     foreach ($prog in $progs) {
         $n = @($checks | Where-Object { $_.Program -eq $prog }).Count
-        Write-Result ($n -gt 0) "$day/$prog has answer checks" "(none in $checksFile)"
+        Write-Result ($n -gt 0) "$ch/$prog has answer checks" "(none in $checksFile)"
     }
     foreach ($c in $checks) {
-        $exe = $exes["$day/$($c.Program)"]
+        $exe = $exes["$ch/$($c.Program)"]
         if (-not $exe) { continue }   # already reported as not built
         $inputLines = @($c.Input)
         if ($c.Keygen) {
-            if (-not $py) { Write-Host "  SKIP  $day $($c.Name) (python not found)"; continue }
+            if (-not $py) { Write-Host "  SKIP  $ch $($c.Name) (python not found)"; continue }
             $keygenOut = (& $py.Source -I (Join-Path $solDir $c.Keygen) @($c.KeygenArgs) | Out-String).Trim()
             $inputLines = @($inputLines | ForEach-Object { $_.Replace('{keygen}', $keygenOut) })
         }
-        Test-Program "$day $($c.Name)" $exe $inputLines $c.Exit $c.Expect @($c.Args)
+        Test-Program "$ch $($c.Name)" $exe $inputLines $c.Exit $c.Expect @($c.Args)
     }
 }
 
 # --- Ghidra headless import (optional, takes a minute or two) -------------------
 if ($Headless) {
     Write-Host "Ghidra headless import"
-    $target = $exes['day1/ex1']
+    $target = $exes['ch07/ex1']
     if (-not $target) {
         Write-Result $false 'Ghidra headless import' '(ex1 did not compile)'
     } else {
@@ -322,7 +322,7 @@ if ($Headless) {
 }
 
 # --- Ghidra solution scripts (with -Headless) ------------------------------------
-# Each lab\solutions\dayN\scripts.psd1 lists solution scripts (Java, in that folder) to run against a
+# Each lab\solutions\chNN\scripts.psd1 lists solution scripts (Java, in that folder) to run against a
 # built program with analyzeHeadless -postScript; each passes when the output contains every Expect.
 if ($Headless) {
     $scriptFiles = @(Get-ChildItem -LiteralPath (Join-Path $LabSource 'solutions') -Recurse -Filter 'scripts.psd1' -ErrorAction SilentlyContinue)

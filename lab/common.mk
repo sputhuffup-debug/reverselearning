@@ -1,7 +1,7 @@
-# Shared build rules for each day's Makefile (lab/dayN/Makefile).
+# Shared build rules for each chapter's Makefile (lab/chNN/Makefile).
 #
-# A day's Makefile sets DAY and PROGS, then includes this file:
-#   DAY   = day1
+# A chapter's Makefile sets CHAPTER and PROGS, then includes this file:
+#   CHAPTER = ch07
 #   PROGS = ex1:ex1_password.c ex2:ex2_serial.c      # <exe name>:<source>
 #   include ../common.mk
 #
@@ -13,7 +13,7 @@ CC       = gcc
 CXX      = g++
 # -O0 keeps the code close to the source; -s strips symbol names so you recover them yourself.
 CFLAGS  ?= -O0 -s -Wall
-OUT     ?= ../bin/$(DAY)
+OUT     ?= ../bin/$(CHAPTER)
 
 exe_name = $(word 1,$(subst :, ,$(1)))
 exe_src  = $(word 2,$(subst :, ,$(1)))
