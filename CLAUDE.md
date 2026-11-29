@@ -12,11 +12,10 @@ Portable Windows reverse-engineering kit (Ghidra + Temurin JDK + x64dbg + w64dev
 - Keep the kit relocatable: no absolute paths baked in at build time except inside the `#PORTABLE` block that
   `data\fix-ghidra-paths.ps1` rewrites on every launch.
 - Practice programs are educational and benign. Don't add real malware or techniques aimed at real software.
-- `docs/day1-training.md` is the only copy of the training guide; edit it directly (the Claude doc it was exported from is retired). Keep it in step with `lab/` and the kit: program names, `make`, `Devkit.cmd`.
-- Each course day has `lab/dayN/` (sources + a Makefile listing `PROGS`, using `lab/common.mk`) and `lab/solutions/dayN/` (spoilers + `checks.psd1`, the answers CI runs). Every program needs at least one check.
-- `docs/primers/` holds background reading (numbered, indexed in `docs/primers/README.md`). Each day guide lists the primers it relies on under "Before you start"; a day that needs new background gets a new primer.
+- The course is `docs/chapters/NN-slug.md`, indexed in `docs/chapters/README.md`. Each chapter teaches its own background (no separate primers), gives a time estimate (no timetables), numbers its exercises N.1, N.2, ..., and ends with Check yourself, Beyond this chapter and an Answer key. Keep chapters in step with `lab/` and the kit: program names, `make chNN`, `Devkit.cmd`.
+- A chapter that introduces programs has `lab/chNN/` (sources + a Makefile setting `CHAPTER` and `PROGS`, using `lab/common.mk`; later chapters may build earlier sources) and `lab/solutions/chNN/` (spoilers, `checks.psd1` with the answers CI runs, `extra-credit.md`, and `checkpoint.md` where it ends with a checkpoint). Every program needs at least one check.
 - `lab/solutions/` holds spoilers; the training docs link to it but don't inline answers outside the answer key.
 - Run PSScriptAnalyzer on script changes when available, and test on Windows before saying something works.
 
 ## Layout
-scripts/  build tooling      lab/  practice programs by day (+ solutions/)      tests/  CI checks      docs/  course material and roadmap
+scripts/  build tooling      lab/  practice programs by chapter (+ solutions/)      tests/  CI checks      docs/  course material and roadmap

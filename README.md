@@ -16,8 +16,8 @@ Nothing is installed on the system. You can move the folder to another drive or 
 
 The repo also has:
 
-- `lab/`: the practice programs, one folder per course day (`lab/day1/`: plain-text password, name-based serial, XOR-hidden key with an anti-debugging check). Spoilers and answer checks are in `lab/solutions/dayN/`.
-- `docs/`: the course. Day guides ([Day 0](docs/day0-training.md), setup and method, then [Day 1](docs/day1-training.md) to [Day 5](docs/day5-training.md) so far, each ending with a blind checkpoint), [primers](docs/primers/README.md) on the background they assume (assembly, registers, the stack, memory, Java), running [Ghidra](docs/ghidra-reference.md) and [x64dbg](docs/x64dbg-reference.md) references, and the [roadmap](docs/roadmap.md) for the full 15-day course.
+- `lab/`: the practice programs, one folder per chapter that introduces programs (for example `lab/ch07/`: a plain-text password and a name-based serial). Spoilers, answer checks and extra-credit hints are in `lab/solutions/chNN/`.
+- `docs/`: the course, as [chapters](docs/chapters/README.md) in parts (23 written so far). Each chapter teaches its own background, then hands-on exercises, and the last chapter of each part ends with a blind checkpoint. Also running [Ghidra](docs/ghidra-reference.md) and [x64dbg](docs/x64dbg-reference.md) references and the [roadmap](docs/roadmap.md).
 
 Requires Windows with PowerShell 5.1 or later. Use a VM for practice.
 
@@ -49,9 +49,9 @@ type RE-Portable\logs\Ghidra.log
 Open `RE-Portable\Devkit.cmd`. Its shell starts in this repo's `lab` folder (the build saves that location in `RE-Portable\data\lab-path.txt`; edit it if you move the repo, or run `Devkit.cmd D:\path\to\lab`). Then:
 
 ```sh
-make                              # every day -> bin/day1/ex1.exe, bin/day1/ex2.exe, ...
-make day1                         # one day
-make OUT=E:/RE-Portable/lab       # or put them somewhere else (-> E:/RE-Portable/lab/day1/...)
+make                              # every chapter -> bin/ch07/ex1.exe, bin/ch07/ex2.exe, ...
+make ch07                         # one chapter
+make OUT=E:/RE-Portable/lab       # or put them somewhere else (-> E:/RE-Portable/lab/ch07/...)
 make clean
 ```
 
