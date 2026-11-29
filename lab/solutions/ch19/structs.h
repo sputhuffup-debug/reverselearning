@@ -1,4 +1,4 @@
-/* SPOILERS: the Day 4 structures as recovered, with Windows x64 offsets.
+/* SPOILERS: the structures from Chapters 19 to 21 as recovered, with Windows x64 offsets.
  *
  * Compare these with the structures you built in Ghidra. Field names are yours to choose;
  * the offsets, sizes and types are what matter. The offsets are the same on Linux x86-64,
@@ -8,7 +8,7 @@
  * to check your archive against it.
  */
 
-/* ex1 (catalog[], 8 entries) and ex3 (stockroom[], 7 entries): one part record. */
+/* ex1 (Chapter 19; catalog[], 8 entries) and ex3 (Chapter 20; stockroom[], 7 entries): one part record. */
 #define FLAG_TRACKED  0x01
 #define FLAG_FRAGILE  0x02
 #define FLAG_RESERVED 0x04
@@ -31,7 +31,7 @@ struct item {
  * struct item ** and returns its result through a second struct item ** (an out parameter).
  */
 
-/* ex2: one node of the pick list, allocated with calloc and kept sorted by key. */
+/* ex2 (Chapter 19): one node of the pick list, allocated with calloc and kept sorted by key. */
 struct node {
     unsigned short key;     /* 0x00 */
     char  letter;           /* 0x02  arrivals[i].enc ^ (key & 0x1f) */
@@ -49,7 +49,7 @@ struct arrival {
                             /* 0x03  1 byte of padding */
 };
 
-/* ex4: the badge, unpacked from the access code by decode() into a local of main. */
+/* ex4 (Chapter 21): the badge, unpacked from the access code by decode() into a local of main. */
 enum level { LEVEL_VISITOR, LEVEL_STAFF, LEVEL_SUPERVISOR, LEVEL_MANAGER, LEVEL_AUDITOR };
 
 #define PERM_DOCK    0x01

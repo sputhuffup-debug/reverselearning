@@ -1,6 +1,6 @@
-# Day 4 checkpoint: answer and model write-up
+# Chapter 21 checkpoint: answer and model write-up
 
-SPOILERS for the [Day 4 checkpoint](../../../docs/day4-training.md#checkpoint). Finish your own notes before you read this.
+SPOILERS for the [Chapter 21 checkpoint](../../../docs/chapters/21-bit-flags-enums-and-equates.md#checkpoint). Finish your own notes before you read this.
 
 Offsets are for Windows x64 with MinGW-w64 GCC at `-O0`. Registers and stack slots can differ with your GCC version; offsets, sizes and the answer don't.
 

@@ -1,0 +1,204 @@
+# Chapter 21: Bit flags, enums and equates
+
+`ex1`'s `flags` field in [Chapter 19](19-structs-arrays-and-pointers.md) held three yes-or-no settings in one byte. Real records do this all the time, and they keep states, such as a user's role, as enums. The compiled code keeps only the numbers. This chapter shows how flags, packed fields and enums look in assembly, then puts the names back with Ghidra's enums and equates.
+
+File formats, network protocols and Windows APIs are full of flag words and packed fields, so this reading comes up in almost every real program. The chapter ends the data-structures block with a blind checkpoint that uses everything from Chapters 19 to 21.
+
+**Time:** about 2 hours (30 minutes reading, 1.5 hours hands-on). **Before this chapter:** [Chapter 20](20-structs-in-x64dbg-and-type-archives.md). **Programs:** `lab/ch21`, built with `make ch21`.
+
+By the end of this chapter you can:
+
+1. Read bit flags, packed fields and enums, and name them in Ghidra with enums and equates.
+2. Solve an unseen program on your own in the checkpoint.
+
+## Build the practice programs
+
+This chapter's source is in the repo's `lab/ch21` folder. As before, don't reread it once it's compiled.
+
+[**ex4\_flags.c**](../../lab/ch21/ex4_flags.c): a staff badge that packs bit flags, an enum and other fields into one access code
+
+The build also makes `checkpoint.exe`, the program for the [Checkpoint](#checkpoint) at the end of the chapter. Its source is in the solutions folder. Don't open it, and don't run the program until the checkpoint.
+
+In the Devkit shell, in the repo's `lab` folder, run:
+
+```bash
+make ch21     # builds bin/ch21/ex4.exe and checkpoint.exe
+```
+
+The build uses `-O0 -s`, as in Chapter 19. Run `ex4` once with a wrong answer; it asks for an access code in hex. Then close the `.c` file.
+
+## Bit flags
+
+A flags field packs several yes-or-no settings into one integer, one bit each. Each flag is a constant with a single bit set: 0x01, 0x02, 0x04, 0x08 and so on. Chapter 19's part record has one: `flags` at offset 0x10.
+
+```c
+#define FLAG_TRACKED  0x01    /* bit 0 */
+#define FLAG_FRAGILE  0x02    /* bit 1 */
+#define FLAG_RESERVED 0x04    /* bit 2 */
+```
+
+Four operations cover almost every use: OR sets a bit, AND tests it, AND with the inverted mask clears it, and XOR toggles it. The assembly is MinGW GCC's at `-O0`, after the field has been loaded into EAX.
+
+| C | What it does | Assembly |
+| --- | --- | --- |
+| `f \|= 0x04` | Set bit 2, leave the others | `or eax, 4` |
+| `if (f & 0x04)` | Test bit 2 | `and eax, 4`, then `test eax, eax` and `je` or `jne` |
+| `f &= ~0x04` | Clear bit 2, leave the others | `and eax, 0xfffffffb`, which is -5 as a signed number |
+| `f ^= 0x10` | Toggle bit 4: set it if clear, clear it if set | `xor eax, 0x10` |
+
+At `-O0` GCC tests a bit with `and eax, 8`, then `test eax, eax`. Optimized code tests a bit in one instruction: `test al, 8`, then `je` or `jne`. `test` ANDs without storing the result, so ZF is 1 when the bit is clear.
+
+A test of bit 7 in a byte is often `test al, al`, then `js` or `jns`, because bit 7 is the sign bit.
+
+**Clearing shows an inverted mask.** `~0x04` is every bit except bit 2. So the constant in the code is `0xfffffffb`, or `0xfb` for a byte. Likewise `and eax, 0x7f` clears bit 7 of a byte. Flip the bits back to see which flag is being cleared.
+
+**Testing a combination.** `(f & (0x01 | 0x04)) == 0x01` asks two things at once: bit 0 set and bit 2 clear. It compiles to `and eax, 5` then `cmp eax, 1`. The mask says which bits matter; the compared value says what each must be.
+
+## Packed fields: masks and shifts
+
+Several small fields can share one integer. A shift right moves a field down to bit 0, and an AND with a mask cuts off what is above it.
+
+```c
+unsigned int rgb = 0x00c08040;
+unsigned int green = (rgb >> 8) & 0xff;   /* 0x80 */
+```
+
+```nasm
+mov     eax, dword ptr [rbp-0x4]    ; rgb
+shr     eax, 8                      ; move bits 8-15 down to 0-7
+and     eax, 0xff                   ; keep 8 bits: green
+```
+
+So a `shr` followed by an `and` pulls a field out of a larger value. The shift count is the field's lowest bit, and the mask gives its width: `0xff` is 8 bits, `0xf` is 4, `0x1` is 1.
+
+Write each field down as a bit range, such as "bits 8 to 11". Building a value goes the other way, with `shl` and `or`: shift each field into place and combine them.
+
+## Enums
+
+A C `enum` gives names to integer constants. Unless the code says otherwise, the first is 0 and each next one is 1 higher.
+
+```c
+enum color { RED, GREEN, BLUE };     /* RED = 0, GREEN = 1, BLUE = 2 */
+```
+
+The compiled code holds only the numbers. GCC and MSVC store an enum as a 4-byte `int` on Windows x64, so an enum field looks exactly like an `int` field.
+
+The clues are in the use. An enum field is only compared with a few small constants, used as a `switch` value, or used to index a table of names.
+
+GCC treats an enum with no negative values as unsigned. So a range check on it uses `ja` or `jbe`, not `jg` or `jle`.
+
+**A switch over an enum.** Enum values are usually small and consecutive, which is what a jump table needs. So a `switch` with one case per value often becomes a jump table: a bounds check, a lookup and `jmp rax`. See the jump tables in [Chapter 15](15-branches-loops-and-switches.md).
+
+## Magic constants
+
+Some constants tell you what the code is doing before you read it.
+
+- **A single bit**, such as 0x40 or 0x80: a flag. All bits but one, such as `0xffffffbf`: clearing that flag.
+- **Runs of ones**, such as 0xf, 0xff, 0xffff: a mask that keeps the low 4, 8 or 16 bits.
+- **Printable bytes.** `mov dword ptr [rax], 0x6c6c6568` writes "hell": read the bytes little-endian, `68 65 6c 6c`. GCC copies short string literals this way, with `mov` of an immediate, and file signatures look the same. Ghidra can show a constant as characters from its right-click menu.
+- **Famous values**, such as 0xdeadbeef or the start values of a hash. Searching the web for the constant often names the algorithm. A later chapter on crypto relies on this.
+
+## Names for numbers in Ghidra (15 min)
+
+1. **Enums.** In the Data Type Manager, right-click the program's archive → New → Enum; it sits next to Structure. The Enum Editor has one row per name and value.
+   Set the enum's size to the size of the field it describes: 1 for a byte of flags, 4 for a C enum.
+2. **Applying an enum.** Apply it like any type: Ctrl+L on a variable in the decompiler, or type its name in a row of the Structure Editor. The decompiler then shows names, such as `case COLOR_RED:` or `flags & FLAG_FRAGILE`.
+3. **Equates.** In the Listing, put the cursor on a constant operand and press `E` (Set Equate), or right-click it → Set Equate. Type a name. The Listing then shows the name in place of that constant.
+   The dialog can apply the name to this one place or to more uses of the same value. Choose this one place unless you are sure every use means the same thing.
+4. **Constants as text.** Right-click a constant in the Listing and choose a character form from the conversion options. Use it on immediates that might be short strings or signatures.
+
+**Enum or equate?** An enum is a type: it names every value a variable or field can hold, wherever the type is applied. An equate names one constant at the places you choose. Use an enum for a field's values and an equate for a lone magic number.
+
+These steps are also in the Data types table of the [Ghidra reference](../ghidra-reference.md). In x64dbg, a watch such as `byte:[[rbp-0x10]+0x10]&4` shows one flag bit: it is 0 while the bit is clear ([x64dbg reference](../x64dbg-reference.md), Watching values).
+
+### Exercise 21.1: Open ex4's vault (30 min)
+
+`ex4` checks a staff badge. You type one access code in hex. The program unpacks it into a small struct, changes the flags by the badge's level, and opens the vault for one exact combination.
+
+1. Import and analyze `ex4.exe`. Find `main` from "Vault door open." and rename it.
+2. `main` reads your code with `sscanf` and `%x`, clears a local with `memset`, then passes your number and the local's address to a function. Rename it `decode`.
+   The local is a struct. The `memset` size is its size.
+3. In `decode`, find each `shr` and `and` pair and the store that follows it. Write down each field's bit range in your code, and the offset and width of the store.
+   One field has no shift: an `and` with `0xff`, or a plain byte store, keeps the low 8 bits.
+4. Build a structure `badge` with the size from step 2, and retype `decode`'s second parameter as `badge *`. Auto Create Structure works here too.
+5. `decode` returns true only if two fields pass. One is compared with a constant; show it as characters and give it an equate (`E`), such as `SITE_TAG`. The other has an unsigned range check: that is the enum field.
+6. Open the function `main` calls next with the same struct. It is a `switch` on the enum field. For each case, note what it does to the flags byte: OR, AND, AND with an inverted mask, or XOR.
+   Each case also writes a short string into the struct, as an immediate. Read it as text to name that enum value.
+7. Create an enum `level` of 4 bytes with the names from step 6. Create a 1-byte enum `perms` with one name per bit the code uses. Apply both to the struct's fields in the Structure Editor.
+   The `switch` should now show `case` labels by name. Note how the decompiler now shows a bit test in `main`.
+8. Back in `main`, read the checks after the `switch`. Work out the value each field must have at the end. Then undo the `switch`'s change to get the value you must type.
+9. Build the access code from your bit ranges, in hex, and run `ex4.exe` with it.
+
+**Write down:** the struct layout, each field's bit range in the access code, the enum values, and the vault code.
+
+**Check yourself as you go.** The program prints the zone and the level name before its checks. If the name is not the one you aimed for, your level bits are in the wrong place.
+
+**Stretch goal:** In x64dbg, break just after the call to the `switch` function and read the flags byte in the dump. Check that the case changed it the way you predicted.
+
+## Checkpoint
+
+Each block of chapters ends with a blind checkpoint: an unseen program, solved on your own, without its source. It shows you which skills from Chapters 19 to 21 you can use without a guide. Treat it as practice for the course's final capstone, not as a test.
+
+**Time:** about 45 minutes. **Program:** `bin/ch21/checkpoint.exe`, built with `make ch21`. Its source is in the solutions folder; don't open it.
+
+**Method.** Work the way [Chapter 2](02-approaching-an-unknown-program.md) describes. Start a fresh copy of the [analysis notes template](../templates/analysis-notes.md) and fill it in as you go, not at the end.
+
+**The task.** `checkpoint.exe` asks for a lead crate and a load weight. Find the pair it accepts. It uses only material from Chapters 19 to 21: an array of records, bit flags, an enum and a linked list.
+
+1. Run it once with any numbers and note everything it prints. Write the question you are answering at the top of your notes.
+2. Find `main` from a string, and list the functions it calls before the prompts.
+3. Recover the record: its stride, then each field's offset, size and use. Build it in Ghidra and apply it to the data.
+4. Work out what each flag test and each change to the flags does. Name the bits with an enum if it helps.
+5. Write down your prediction, with the reason for each number, before you type anything.
+6. Check it: run the program, or follow the records in x64dbg if your prediction fails.
+
+**Deliverable:** your notes in the template, with the record layout, what each function does, the answer, and one open question. If you are stuck after 30 minutes, write down where and what you would try next. That is a result too.
+
+Then compare with the model write-up in [lab/solutions/ch21/checkpoint.md](../../lab/solutions/ch21/checkpoint.md). Compare your structs from Chapters 19 to 21 with [structs.h](../../lab/solutions/ch19/structs.h) too.
+
+Keep your checkpoint notes with the rest of your notes for Chapters 19 to 21. Before you close Ghidra, save each program and `warehouse.gdt`.
+
+## Check yourself
+
+1. A byte of flags holds 0x0b. What does it hold after `flags &= ~0x02`? Does `test al, 4` on the result set ZF?
+2. Code reads a 4-byte field, runs `shr eax, 4` then `and eax, 7`, and later compares the result with `ja`. What are the field's bits, and what kind of value might it be?
+3. Which bit does `and eax, 0xffffffbf` clear?
+4. `and eax, 6` is followed by `cmp eax, 2`. Which bits must be set and which clear for the comparison to be equal?
+5. A constant is a lone count passed to one function. Would you name it with an enum or an equate?
+
+<details><summary>Answers</summary>
+
+1. 0x09: `~0x02` is 0xfd, and 0x0b & 0xfd = 0x09. Bit 2 (0x04) is clear in 0x09, so `test` gives 0 and ZF is 1.
+2. Bits 4 to 6: the shift moves them down and the mask keeps 3 bits, values 0 to 7. An unsigned value with few possible values, compared with `ja`, is often an enum.
+3. Bit 6 (0x40). Flipping 0xffffffbf gives 0x00000040.
+4. Bit 1 (0x02) must be set and bit 2 (0x04) clear. The other bits don't matter.
+5. An equate. It is one magic number, not a value a variable or field holds.
+
+</details>
+
+## Beyond this chapter
+
+These challenges are extra credit. Do them once you've checked your answers, because they reuse the sources and the answer key. Hints and expected results are in [lab/solutions/ch21/extra-credit.md](../../lab/solutions/ch21/extra-credit.md).
+
+### Challenge 1: Name the part flags in every program (★★)
+
+- **Goal:** replace the raw flag numbers in `ex1` and `ex3` with names, using one enum shared through `warehouse.gdt` from [Chapter 20](20-structs-in-x64dbg-and-type-archives.md).
+- **What to do:** In `warehouse.gdt`, create a 1-byte enum `item_flags` with one name per bit that `ex1` and `ex3` test. Make it the type of `item.flags`, commit it, and update both programs from the archive. Then set an equate on one constant that the enum doesn't cover, such as the entry count that `main` passes to `find_item`.
+- **What to check:** how the decompiler shows each flag test before and after. Look also at catalog entries whose flags combine two bits. Note one case where the equate is clearer than an enum, and one where it isn't.
+
+## Answer key
+
+Try each exercise for at least 15 minutes before you look here. Offsets are for Windows x64 and don't depend on the compiler version; addresses do, so they're left out. The full recovered structs are in [lab/solutions/ch19/structs.h](../../lab/solutions/ch19/structs.h).
+
+| Exercise | Hint | Answer |
+| --- | --- | --- |
+| 21.1 layout | `memset` clears 0x14 bytes | `ushort site` 0x00, `byte perms` 0x02, `byte zone` 0x03, `level` (4-byte enum) 0x04, `char role[12]` 0x08–0x13. The longest role written is 11 bytes, so 11 or 12 fits |
+| 21.1 code | `decode` shifts by 16, 12 and 8, and masks with 0xf | Site in bits 16–31, zone in 12–15, level in 8–11, permissions in 0–7. The site must be 0x5744 ("WD") and the level at most 4 (`ja`) |
+| 21.1 levels | The cases write "visitor", "staff", "supervisor", "manager", "auditor" | 0 visitor: `perms &= 0x01`. 1 staff: `\|= 0x01`. 2 supervisor: `\|= 0x03`. 3 manager: `&= 0x7f`, clearing 0x80. 4 auditor: `^= 0x10` |
+| 21.1 checks | Bit 0x80 must be clear (`test al, al`, `jns`) and bit 0x08 set | Then zone 7, level 4 (auditor) and permissions exactly 0x1c |
+| 21.1 answer | The auditor's XOR flips 0x10, so you type 0x1c ^ 0x10 | Permissions 0x0c; access code `5744740C` |
+| Checkpoint | Work it blind first | The answer, the recovered record and a model write-up are in [lab/solutions/ch21/checkpoint.md](../../lab/solutions/ch21/checkpoint.md) |
+
+The next two chapters turn to scripting. [Chapter 22](22-just-enough-java.md) teaches the Java you need, and [Chapter 23](23-ghidra-scripting.md) writes your first Ghidra scripts with the Script Manager and the `GhidraScript` API. They walk functions, strings and references in the programs from Chapters 7 to 21, and end with a script that decodes Chapter 9's `ex3` key, built one step at a time.
+
+Next: [Chapter 22: Just enough Java](22-just-enough-java.md)
