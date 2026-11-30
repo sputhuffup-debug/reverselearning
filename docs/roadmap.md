@@ -26,6 +26,7 @@ By the end of the course a student can:
 - **Time estimate, not a timetable.** Each chapter states roughly how long its reading and exercises take. Students go at their own pace.
 - **Exercises** numbered by chapter (7.1, 7.2, ...), with "What you should see" and "If it doesn't match" notes and alternative worked examples (C, pseudo-code and assembly) that don't give away the answers.
 - **Check yourself** questions with the answers folded away, **Beyond this chapter** extra credit with hints in `lab/solutions/chNN/extra-credit.md`, and an **Answer key**.
+- **Key takeaways** last: a study guide in three parts. *What's important* lists the ideas later chapters depend on, *What's useful* the commands, keys and habits to keep at hand, and *The context* where the chapter fits and which chapters use it. It distils the chapter and gives no answers away.
 - **Checkpoints.** The last chapter of each group ends with a blind checkpoint: a program whose source is only in `lab/solutions/chNN/`, solved without it using Chapter 2's method and the notes template.
 
 ## Course plan
