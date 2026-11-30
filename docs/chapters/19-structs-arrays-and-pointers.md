@@ -664,4 +664,35 @@ Try each exercise for at least 15 minutes before you look here. Offsets are for 
 | 19.3 logic | `insert` walks while `(*pp)->key` is smaller than the new key | The list is sorted by key, smallest first. `matches` compares input character `i` with node `i`'s letter and requires the input to end with the list |
 | 19.3 stretch | Each letter is `enc ^ (key & 0x1f)` | Sorted by key, the 13 letters spell the pick code `W4LK-TH3-L1ST`. Exercise 20.1 confirms it in x64dbg |
 
+## Key takeaways
+
+A study guide for this chapter. Read it before you move on, and come back to it when a later chapter builds on this one.
+
+### What's important
+
+- **A field is an offset plus a size.** `[reg + offset]` names a field, and the size keyword (`byte`, `word`, `dword`, `qword`) gives its width. Collecting every offset used with one pointer is how you rebuild a struct.
+- **Names are gone, the shape survives.** The compiler keeps which offsets are touched, how wide each access is and how each value is used. That is enough to rebuild a working type.
+- **Alignment and padding.** On Windows x64 each basic type starts on a multiple of its own size. The compiler pads between fields and at the end, so `sizeof` is a multiple of the largest alignment.
+- **Type sizes follow LLP64.** On Windows x64 only `long long` and pointers are 64 bits, and `long` is 4 bytes. A `long` copied from Linux code is a classic source of shifted offsets.
+- **Pointer arithmetic scales.** `p + 1` moves by the size of the pointed-to type, so `p + i` and `&p[i]` are the same address.
+- **The stride is the struct size.** In an array of structs, field `f` of element `i` is at `base + i * sizeof + offset_of_f`. Multiply out the index steps to get the stride; the constant on top is the field offset.
+- **Two loads in a row mean `**`.** When the result of one load becomes the address of the next, you have a pointer to a pointer. It is either an array of pointers or a function that changes the caller's pointer.
+- **A list walk reloads its own pointer.** A loop that loads `next` into the same pointer it reads from, until it is zero, walks a linked list.
+
+### What's useful
+
+- **A field table in your notes.** One row per field: offset, size, type, name and where you saw it used. Add a row for each gap, marked "padding" or "unknown", so the offsets add up to the size.
+- **The Structure Editor.** In the Data Type Manager, right-click the program's archive → New → Structure. Leave packing off while you build by hand, so each row stays at the offset you chose.
+- **Applying a type.** In the Decompiler, select a variable and press Ctrl+L to retype it, such as `item *`. In the Listing, press `T` to choose a data type, then `[` to make it an array.
+- **Auto Create Structure.** Right-click a pointer variable in the Decompiler. It only sees one function, so the size is usually too small; fix it from the `calloc` size or the array stride.
+- **Let the use name the type.** `%s` means a `char` array or `char *`. A `qword` used as an address is a pointer, and a value masked with `&` holds flags.
+- **Spot a wrong type.** A cast on a field means the wrong size. An array whose later elements drift means the structure size is wrong. Compare each row's offset with the instruction, not with the row above.
+- **Leave unknown bytes `undefined`.** Bytes no function touches can't tell you what is there. Fill them in only when another function uses them.
+
+### The context
+
+This chapter builds on the type sizes and little-endian values in [Chapter 3](03-numbers-bytes-and-text.md), the operand sizes in [Chapter 5](05-reading-assembly.md), the heap and sections in [Chapter 6](06-a-program-in-memory.md), and the Ghidra skills from [Chapter 7](07-first-steps-in-ghidra.md). Real programs keep almost everything in records, and a stripped program shows them only as offsets. [Chapter 20](20-structs-in-x64dbg-and-type-archives.md) follows the same records in x64dbg and shares them through a type archive. [Chapter 21](21-bit-flags-enums-and-equates.md) names the flags inside them, and [Chapter 23](23-ghidra-scripting.md) scripts a table of records. Chapter 24, on C++, Chapter 25, on the PE format, and Chapter 31, on file formats, build on this skill directly.
+
+**If you remember one thing:** a struct is the set of offsets and access sizes used through one pointer, and the stride is its size.
+
 Next: [Chapter 20: Structs in x64dbg and type archives](20-structs-in-x64dbg-and-type-archives.md)

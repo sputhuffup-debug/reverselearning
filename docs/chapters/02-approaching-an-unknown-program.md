@@ -555,6 +555,37 @@ Try each step yourself before you look here. Addresses depend on your compiler, 
 | Answer | `channel=stable` prints "Config OK: channel is stable." and exits with 0 |
 | Checkpoint | See [lab/solutions/ch02/checkpoint.md](../../lab/solutions/ch02/checkpoint.md) |
 
+## Key takeaways
+
+A study guide for this chapter. Read it before you move on, and come back to it when a later chapter builds on this one.
+
+### What's important
+
+- **The method.** Record the target, triage, form hypotheses, choose static or dynamic, find the code that matters, read it and name things, and keep notes. You loop through the last five steps many times.
+- **PE32 and PE32+.** A Windows program is a PE file. PE32 is 32-bit and goes in x32dbg; PE32+ is 64-bit and goes in x64dbg. Every program in Chapters 1 to 23 is PE32+.
+- **Triage before reading.** File kind, sections, imports and strings take minutes and point at the code that matters. Find that code from the clues, not by reading from the entry point.
+- **Imports are hints, not proof.** Stripping removes the program's own names but not its imports. Set aside the MinGW runtime noise, then ask what each remaining import suggests.
+- **Signs of packing.** Few imports, few readable strings, odd or W and X sections, high entropy and few functions in Ghidra. None of the course programs up to Chapter 23 is packed, but check anyway.
+- **A hypothesis is a guess precise enough to test.** Write it with its evidence and the cheapest decisive test. A failed test is a result: it removes a guess.
+- **Static and dynamic answer different questions.** Static shows all the paths and what a function does in general. Dynamic shows the value something has right now.
+- **Known, guessed, checked and wrong.** Keep the three apart in your notes, and say how you checked each known claim. Record addresses as offsets from the image base.
+
+### What's useful
+
+- **Triage commands.** In the Devkit shell, `objdump -f` gives the file kind, `objdump -h` the sections, `objdump -p` the imports and `strings -n 6` the strings.
+- **A baseline build.** Build a program that does almost nothing with the same compiler, and remove its imports from the target's list with `comm -13`. What is left is the target's own.
+- **Run it first.** Running with a chosen input is the cheapest test. `echo input | ./program.exe; echo $?` shows the output and the exit code.
+- **From a string to the code in Ghidra.** Window → Defined Strings, then References → Show References to (Ctrl+Shift+F). The decision is usually right before the message.
+- **From a call to its arguments in x64dbg.** Search for → Current Module → String references, F2 on the `call`, F9 to run, then Follow in Dump on RCX and RDX.
+- **Naming conventions.** Verb and noun for functions you understand, `maybe_` for guesses, `lib_` for runtime, `g_` for globals. Rename with `L` in Ghidra and `:` in x64dbg.
+- **Note Atlas.** One page per program with the template's parts. **Read the file** and **Pick strings** check your triage, and **Export .md** writes the notes in the template's layout.
+
+### The context
+
+This chapter builds on the kit from [Chapter 1](01-setting-up-the-lab.md), and every later chapter uses its method, up to the final capstone. Following the same steps every time makes real reverse engineering faster, and makes your notes something another person can check. Some terms here, such as sections, imports, the IAT and ASLR, are explained in full in [Chapter 6](06-a-program-in-memory.md). [Chapters 7](07-first-steps-in-ghidra.md) and [8](08-first-steps-in-x64dbg.md) go deeper into the two tools, and the checkpoints in Chapters 9, 14, 18, 21 and 23 ask for the same notes.
+
+**If you remember one thing:** triage, guess, test the cheapest way, and write down what you know, what you guess and how you checked.
+
 Chapters 3 to 6 teach the background the tools assume: numbers and bytes, registers, assembly and memory. Chapters 7 to 9 then go deeper into Ghidra and x64dbg. You will rename and retype until decompiled code reads like source, step through code, line up addresses between the tools, and patch a program so a check always passes.
 
 Next: [Chapter 3: Numbers, bytes and text](03-numbers-bytes-and-text.md)

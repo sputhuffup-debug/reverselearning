@@ -476,4 +476,35 @@ Exercise 5.3, `sample`'s `main` with the C it comes from:
 
 The `if (!eq)` check is a `cmp` with 0 rather than a `test`, because GCC at `-O0` compares the saved local in memory. Both `strcmp` calls go to the same stub, `0x140007ba8`, and all four `puts` calls go to `0x140007b90`.
 
+## Key takeaways
+
+A study guide for this chapter. Read it before you move on, and come back to it when a later chapter builds on this one.
+
+### What's important
+
+- **Intel syntax puts the destination first.** Read the comma as "gets": `add eax, ecx` means EAX gets EAX + ECX. AT&T syntax puts the source first and adds `%` and `$`.
+- **Operand sizes must match.** A register name sets its own size. For memory, a size keyword such as `byte ptr` or `dword ptr` does.
+- **Memory operands.** Square brackets mean "the memory at this address", built as `[base + index*scale + displacement]`. A scale is often an element size, and a fixed displacement on a pointer is often a struct field.
+- **`lea` reads no memory.** It puts the address itself in the destination, which is `&buf` in C. Compilers also use it for plain arithmetic.
+- **RIP-relative addressing.** 64-bit code reaches globals and strings as `[rip+disp]`, counted from the next instruction. This works wherever Windows loads the program.
+- **Signed and unsigned show in the instructions.** `movsx` and `sar` keep the sign; `movzx` and `shr` fill with zeros. `cdqe` widens a signed `int` before it is used as an index.
+- **The jump is the opposite of the `if`.** The compiler jumps past the "then" block when the condition is false. So `== 0` in C often becomes `jnz` in assembly.
+- **A patch is a small edit to the right bytes.** Knowing which jump to change, and keeping the same length, is most of the work.
+
+### What's useful
+
+- **Disassemble in Intel syntax.** `objdump -d -M intel program.exe > ~/scratch/name.dis` saves a listing you can `grep`. Add `--no-show-raw-insn` to hide the machine-code bytes.
+- **Find code from a string address.** `objdump` adds a comment such as `# 0x140009000` to each RIP-relative `lea`. `grep` for the string's address to reach the code that uses it.
+- **Read arguments before a `call`.** Look at what goes into RCX, RDX, R8 and R9 right before it. A string argument is often `lea rax, [string]`, then `mov rcx, rax`.
+- **The `-O0` frame.** The prologue is `push rbp`, `mov rbp, rsp`, `sub rsp, N`. The epilogue is `add rsp, N` and `pop rbp`, or `leave`, then `ret`.
+- **Return values.** `mov eax, N` right before a jump to the epilogue means `return N`.
+- **Spot MinGW's `main`.** An `-O0` `main` starts by calling `__main`. Seeing that call early is a hint you are in `main`.
+- **Note Atlas.** Paste listings beside your C in **Listings**, and record patches in **Patch plans**. The **Tools** page has **RIP-relative target** and **Jump decoder and patches**.
+
+### The context
+
+This chapter puts the registers, flags and jumps of [Chapter 4](04-registers-flags-and-jumps.md) together into whole functions, and finds the strings from [Chapter 3](03-numbers-bytes-and-text.md) in code. The decompiler does most of this for you, but not always correctly, and x64dbg shows only assembly. From [Chapter 7](07-first-steps-in-ghidra.md) on you often look past the decompiler. [Chapter 6](06-a-program-in-memory.md) maps addresses to file offsets so you can make a patch, [Chapter 10](10-the-stack-and-calling-convention.md) explains the frame and calls, and [Chapter 15](15-branches-loops-and-switches.md) adds loops and `switch` without the decompiler.
+
+**If you remember one thing:** find a function from a string, then read it check by check, turning each `call`, `test` and jump back into C.
+
 Next: [Chapter 6: A program in memory](06-a-program-in-memory.md)

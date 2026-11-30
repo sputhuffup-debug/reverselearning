@@ -446,4 +446,35 @@ cmp           1,          -1:  CF=1 ZF=0 SF=0 OF=0
 cmp -2147483648,           1:  CF=0 ZF=0 SF=0 OF=1
 ```
 
+## Key takeaways
+
+A study guide for this chapter. Read it before you move on, and come back to it when a later chapter builds on this one.
+
+### What's important
+
+- **Registers have no type.** x86-64 has 16 general-purpose registers of 64 bits. The instruction that uses one decides whether it holds a number, a character or an address.
+- **Arguments and results.** In Windows x64 code, RCX, RDX, R8 and R9 hold the first four arguments, and RAX holds the return value. An `int` uses the 32-bit pieces, such as ECX and EAX.
+- **Volatile and nonvolatile.** Any call may change a volatile register, such as RAX, RCX or RDX. A function that uses a nonvolatile one, such as RBX or RSI, saves and restores it.
+- **Writing a piece.** Writing a 32-bit register zeroes the top half of the full register. Writing an 8-bit or 16-bit piece leaves the other bits unchanged.
+- **RIP, RSP and RBP.** RIP holds the address of the next instruction. RSP points at the top of the stack, and RBP is the frame pointer in `-O0` code.
+- **The four flags.** ZF is set when the result is zero, SF when its top bit is set, CF on unsigned overflow and OF on signed overflow.
+- **A branch is two instructions.** `cmp` or `test` sets the flags and throws its result away. A conditional jump then reads the flags and jumps or falls through.
+- **The jump tells you the type.** "Less" and "greater" (`jl`, `jg`) compare signed values. "Below" and "above" (`jb`, `ja`) compare unsigned ones.
+
+### What's useful
+
+- **`test eax, eax`.** The usual way to ask "is EAX zero?" ZF is 1 only if EAX is zero, so `je` jumps when it is zero and `jne` when it is not.
+- **The check shape.** At `-O0` a check is often `call`, then `test eax, eax`, then `je` or `jne`. Work out each jump from the flags before you start a debugger.
+- **Flip a flag in x64dbg.** Pause on the jump and double-click ZF to take the other branch. It changes one run only; patching the jump makes it permanent.
+- **Read only EAX for an `int`.** x64dbg's register pane shows full 64-bit registers. For an `int` result, read only the low 8 hex digits.
+- **Disassemble your own code.** `gcc -O0 -c file.c -o file.o`, then `objdump -d -M intel file.o`, shows which jump the compiler chose. A `.s` file with `.intel_syntax noprefix` lets you test single instructions.
+- **Same jump, different names.** `je` and `jz` are one instruction, as are `jne` and `jnz`. Ghidra writes `JZ` and `JNZ`; x64dbg and `objdump` write `je` and `jne`.
+- **Note Atlas.** The **Tools** page has **Sub-registers**, **Flags and jumps** and the **RFLAGS decoder**. Record each deciding jump in the **Branches** part of a program's notes.
+
+### The context
+
+This chapter builds on the signed and unsigned values of [Chapter 3](03-numbers-bytes-and-text.md), and it explains the checks you saw in `sample` in [Chapter 2](02-approaching-an-unknown-program.md). Almost every check a reverser cares about ends in a compare and a conditional jump. [Chapter 5](05-reading-assembly.md) reads whole functions built from these instructions, and in [Chapter 8](08-first-steps-in-x64dbg.md) you read RCX, RDX and RAX at a `call` and flip ZF. [Chapter 9](09-capstone-solve-and-patch-ex3.md) patches a jump, [Chapter 10](10-the-stack-and-calling-convention.md) covers the calling convention in full, [Chapter 13](13-floating-point.md) adds the XMM registers and [Chapter 15](15-branches-loops-and-switches.md) shows how `if`, loops and `switch` become jumps.
+
+**If you remember one thing:** a compare sets the flags, the jump reads them, and the jump's name tells you whether the values are signed or unsigned.
+
 Next: [Chapter 5: Reading assembly](05-reading-assembly.md)
