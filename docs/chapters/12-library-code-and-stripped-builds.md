@@ -142,4 +142,34 @@ Try each exercise for at least 15 minutes before you look here. Addresses and ex
 | 12.1 | Follow the calls from `entry` until one gets three values loaded from globals | With MinGW-w64 GCC 13, `ex2sym` has about 180 named functions, about 55 of them one-instruction import stubs. `main` is at the same address in `ex2` and `ex2sym`. The chain is `mainCRTStartup` → `__tmainCRTStartup` → `__main`, then `main(argc, argv, envp)` with ECX, RDX and R8 loaded from globals; the result goes to `exit`. `main` and `make_serial` take under 400 bytes of a `.text` of about 55 KB, under 1%. Function ID's bundled databases target Visual Studio, so expect few or no names on MinGW code, and check any it gives |
 | 12.1 stretch | Exact Function Bytes Match only pairs identical code | The runtime functions match and take their names from `ex2sym`; `main` does not, because its bytes changed with `-O2` |
 
+## Key takeaways
+
+A study guide for this chapter. Read it before you move on, and come back to it when a later chapter builds on this one.
+
+### What's important
+
+- **Most of a program is not its author's code.** MinGW links in startup code and parts of the C runtime. Recognizing them quickly keeps you from reversing `printf` by mistake.
+- **What `-s` removes.** It strips the symbol table and any debug sections. The code doesn't change, so every function sits at the same address with or without `-s`.
+- **The startup chain.** The entry point is not `main`. In a MinGW console program, `mainCRTStartup` calls `__tmainCRTStartup`, which calls `__main`, then `main(argc, argv, envp)`, and passes the result to `exit`.
+- **Finding `main` without strings.** `main` is the next call after `__main`, with `argc`, `argv` and `envp` loaded from globals into ECX, RDX and R8. This works even when the program has no useful strings.
+- **Signs of library code.** Few or no program strings, a one-instruction `jmp` through the IAT, a place outside the program's own cluster in `.text`, or running before `main` all point to library or startup code.
+- **Exact matches mean runtime.** Functions that stay byte-for-byte the same between an `-O0` and an `-O2` build are almost always runtime code, because it comes precompiled.
+- **Function ID is a hint.** It looks up function hashes in databases of known library code, built from Visual Studio's libraries. MinGW code may get few names or none, and a short function can match a wrong name.
+
+### What's useful
+
+- **Build the program.** From the Devkit shell, `make ch12` builds `bin/ch12/ex2sym.exe`, Chapter 7's serial check without `-s`.
+- **Start from `entry`.** In the Symbol Tree, the `entry` function under Exports is the entry point. Follow its calls down to `main`.
+- **Import stubs.** A function that is a single `jmp` through the IAT is an import stub. Name it after the import and move on.
+- **Analysis → Auto Analyze.** It shows the list of analyzers with a tick box each, and re-runs analysis. Decompiler Parameter ID uses the decompiler to work out each function's parameters.
+- **Analysis → One Shot.** It runs a single analyzer once, such as Analysis → One Shot → Function ID. Check every name it gives against what the function does.
+- **Borrow names with Version Tracking.** Exact Function Bytes Match between a build with symbols and a stripped build carries the runtime names across.
+- **List sections.** `objdump -h` in the Devkit shell, or Ghidra's Window → Memory Map, shows each section and its size.
+
+### The context
+
+This chapter builds on the imports and IAT of [Chapter 6](06-a-program-in-memory.md), the stripped builds of [Chapter 7](07-first-steps-in-ghidra.md), the `__main` call in [Chapter 10](10-the-stack-and-calling-convention.md) and Version Tracking from [Chapter 11](11-optimized-code.md). So far you skipped the runtime by starting from a string; in a real stripped program most functions are library code, and you need to set them aside fast. The capstone in [Chapter 14](14-capstone-the-boarding-pass.md) meets the runtime's startup code on the call stack, [Chapter 18](18-wide-strings-and-command-line-arguments.md) shows how the startup code builds `argv`, and [Chapter 23](23-ghidra-scripting.md) lists every function in a program, most of them startup code.
+
+**If you remember one thing:** the entry point is startup code, and `main` is the next call after `__main`.
+
 Next: [Chapter 13: Floating point](13-floating-point.md)

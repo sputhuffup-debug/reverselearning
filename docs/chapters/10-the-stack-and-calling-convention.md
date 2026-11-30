@@ -574,4 +574,35 @@ Try each exercise for at least 15 minutes before you look here. Addresses and ex
 
 A script that computes the access code for Exercise 10.2 is in [lab/solutions/ch10/ex4\_code.py](../../lab/solutions/ch10/ex4_code.py).
 
+## Key takeaways
+
+A study guide for this chapter. Read it before you move on, and come back to it when a later chapter builds on this one.
+
+### What's important
+
+- **The stack grows down.** The stack holds locals, saved registers and return addresses. RSP points at the top, which is the lowest address in use.
+- **Call and ret.** `call` pushes the return address and jumps; `ret` pops it into RIP. Only `call` pushes a return address; a plain `jmp` pushes nothing.
+- **The `-O0` frame.** The prologue is `push rbp`, `mov rbp, rsp`, `sub rsp, N`. RBP stays fixed, so locals sit at negative offsets from it and the caller's data at positive ones.
+- **The Windows x64 calling convention.** Arguments 1 to 4 go in RCX, RDX, R8 and R9 by position, and arguments 5 and up go on the stack. The result comes back in RAX, or EAX for an `int`.
+- **Shadow space.** The caller always reserves 32 bytes above the return address. That is why argument 5 is at `[rsp+0x20]` at the `call`, and GCC at `-O0` saves the register arguments there.
+- **Volatile and non-volatile registers.** RAX, RCX, RDX and R8 to R11 may change across a call. RBX, RBP, RDI, RSI and R12 to R15 survive, so a value that must outlive a call lives there or on the stack.
+- **Stack alignment.** RSP must be a multiple of 16 at every `call`, so at a function's first instruction it ends in `8`. This explains frame sizes such as `sub rsp, 0x28` after two pushes.
+- **Follow the chain.** Real checks are rarely in `main`; they sit several calls deep. Map the chain of calls before you read any one function in detail.
+
+### What's useful
+
+- **Stack argument formula.** At the `call`, argument *n* (for *n* ≥ 5) is at `[rsp + 0x20 + 8*(n-5)]`. Inside the callee, before its prologue, add 8 for the return address.
+- **Ghidra's local names.** Ghidra counts stack offsets from RSP at entry, so in a GCC `-O0` function `[rbp-0x40]` is `Stack[-0x48]`, named `local_48`. These names stay the same at `-O0` and `-O2`.
+- **Edit Function Signature.** Right-click the function name in the Decompiler → Edit Function Signature and type the prototype as C. Do it when a call shows fewer arguments than the registers loaded, or the callee reads `in_stack_...` slots.
+- **The Call Stack tab.** In x64dbg it lists the return addresses that led to the current instruction. Double-click a line to go to that place in the caller.
+- **Labels and comments in x64dbg.** Press `:` to label an address and `;` to add a comment. Labels show up in the Call Stack tab.
+- **Watch a frame being built.** Break on a function's `push rbp` and step with F8 over the prologue. Watch RSP drop by 8, then by the `sub rsp` amount.
+- **See GCC's own assembly.** Add `-S -masm=intel` and name the output `.s` to see the compiler's assembly without Ghidra.
+
+### The context
+
+This chapter explains the stack and the `call` instructions you stepped over in Chapters [7](07-first-steps-in-ghidra.md) to [9](09-capstone-solve-and-patch-ex3.md), building on RSP from [Chapter 4](04-registers-flags-and-jumps.md) and the memory regions of [Chapter 6](06-a-program-in-memory.md). Reading a frame tells you what a function stores and what its caller handed it, and the return addresses are the history of calls. [Chapter 11](11-optimized-code.md) shows frames without RBP, and tail calls that leave no return address. [Chapter 12](12-library-code-and-stripped-builds.md) uses the `__main` call to find `main`, [Chapter 13](13-floating-point.md) covers floating-point arguments, and the capstone in [Chapter 14](14-capstone-the-boarding-pass.md) relies on the call stack.
+
+**If you remember one thing:** at every `call`, arguments are in RCX, RDX, R8, R9 and then the stack above the shadow space, and the result comes back in RAX.
+
 Next: [Chapter 11: Optimized code](11-optimized-code.md)

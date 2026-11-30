@@ -299,4 +299,35 @@ def serial(name: str) -> int:
 print(format(serial(sys.argv[1]), "x"))
 ```
 
+## Key takeaways
+
+A study guide for this chapter. Read it before you move on, and come back to it when a later chapter builds on this one.
+
+### What's important
+
+- **Static analysis.** Ghidra reads a program without running it. It turns machine code into assembly and C-like pseudocode that you rename until it reads like source.
+- **Stripped programs.** The `-s` flag removes function names, so `main` shows up as something like `FUN_140001450`. Imports such as `puts` and `strcmp` keep their names, because Windows needs them to load the program.
+- **Strings and imports first.** A real program has thousands of functions, mostly compiler runtime. Strings and imports are the cheapest ways to find the few that matter, so find `main` from its strings instead of tracing MinGW's startup code.
+- **Message, then decision.** Find the message a program prints, then walk back to the decision. The decision is nearly always a compare or a call, then a conditional jump.
+- **The jump tests the opposite.** Compilers jump past the "then" block when the condition is false. `strcmp` returns 0 for a match, so the jump usually goes to the "denied" code.
+- **Renaming and retyping.** Renaming is how pseudocode turns into something you can read. One retype, such as a parameter to `char *`, often turns `*(byte *)(param_1 + local_18)` into `name[i]`.
+- **Recipes, not stored answers.** Many checks compute the answer instead of storing it. Read the recipe: a start value, a loop over the input, and a final step. A keygen proves you understood every step.
+- **The image base.** Every Listing address starts with `14000` because the default 64-bit image base is `0x140000000`. Each address is that base plus an offset.
+
+### What's useful
+
+- **Build the programs.** From `Devkit.cmd`, run `make ch07` to build `ex1` and `ex2` into `bin/ch07`, and `make clean` to delete them. The Makefile uses `-O0` and `-s`.
+- **The four windows.** Listing shows disassembly, Decompiler shows pseudocode, Symbol Tree shows functions and imports, and Window → Defined Strings lists every string Ghidra found.
+- **Navigation keys.** Double-click a name to follow it, press Alt+← to go back, and press `G` to jump to an address.
+- **Show References to.** Right-click a string or function → References → Show References to (Ctrl+Shift+F). The XREF entry next to a string also takes you to the code that uses it.
+- **Annotation keys.** Press `L` to rename, Ctrl+L to change a type, and `;` to add a comment. Do it all the time.
+- **Hex or decimal.** Right-click a number to show it in hex or decimal. Some constants are easier to recognize in one or the other.
+- **Mask your keygen.** Add `& 0xFFFFFFFF` after each step so Python wraps at 32 bits like the program. Print the result in the form the program reads.
+
+### The context
+
+This chapter puts the method from [Chapter 2](02-approaching-an-unknown-program.md) and the numbers, registers, assembly and memory of Chapters [3](03-numbers-bytes-and-text.md) to [6](06-a-program-in-memory.md) to work in a real tool. Finding code through strings and cross-references, then renaming it until it reads like source, is the first move on any real target, from a crackme to a malware sample. [Chapter 8](08-first-steps-in-x64dbg.md) adds the debugger, and [Chapter 9](09-capstone-solve-and-patch-ex3.md) uses both tools on a harder program. [Chapter 10](10-the-stack-and-calling-convention.md) explains names like `local_c`, [Chapter 12](12-library-code-and-stripped-builds.md) returns to stripped builds and library code, and [Chapter 15](15-branches-loops-and-switches.md) reads loops in the Function Graph.
+
+**If you remember one thing:** find the message, follow its reference to the decision, and rename until the code reads like source.
+
 Next: [Chapter 8: First steps in x64dbg](08-first-steps-in-x64dbg.md)
