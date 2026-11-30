@@ -210,4 +210,35 @@ Try each exercise for at least 15 minutes before you look here. Offsets are for 
 | 20.3 shelf | The shelf holds 6 pointers, the records array has 7 entries | Part `7007` has the biggest gap but isn't on the shelf; `7003` isn't tracked (flags 0) |
 | 20.3 answer | The gap is `reorder - stock`, only for parts with flag 0x01 | Part `7002` ("valve"): reorder 15, stock 2, quantity `13` |
 
+## Key takeaways
+
+A study guide for this chapter. Read it before you move on, and come back to it when a later chapter builds on this one.
+
+### What's important
+
+- **The debugger confirms the layout.** Ghidra gives you the layout, and x64dbg shows the live values in it. If a field you named `stock` holds the number the program prints, your layout is right.
+- **Some records exist only at runtime.** Heap nodes from `calloc` appear only while the program runs. In x64dbg you can read them and follow their pointers.
+- **Sized reads.** A plain `[rax+4]` reads 8 bytes, so a small field picks up its neighbours. Match the prefix to the field size: `byte:`, `word:`, `dword:`.
+- **Brackets read through pointers and nest.** `[rcx+8]` reads the 8-byte pointer at that offset, and `[[rcx+8]+8]` reads the one after it. Read nested brackets from the inside out.
+- **Pointers are little-endian too.** The lowest byte comes first. A heap pointer usually has a few non-zero bytes then zeros; a pointer into the program ends with something like `7F 00 00`.
+- **Write down offsets, not addresses.** Stack slots, heap blocks and, because of ASLR, the program's own addresses change between runs.
+- **A type archive shares types between programs.** A `.gdt` file holds types outside any program. Applying one of its types copies it into the program, and the copy remembers its archive.
+- **Changes flow only when you ask.** Commit to Archive sends a program's change to the archive, and Update from Archive brings it back. The program and the `.gdt` are saved separately.
+
+### What's useful
+
+- **Go to an expression in the dump.** Click in the dump, press Ctrl+G and type an address or expression, such as `rcx` or `[rcx+8]`. Ctrl+G with `rcx` again takes you back to the list head.
+- **Follow in Dump.** Right-click a register that holds an address → Follow in Dump. Right-click the dump to show it as bytes, 16-bit or 32-bit integers, or addresses.
+- **The Watch view.** In the Watch 1 tab, right-click → Add and enter a sized read, such as `word:[[rbp-0x10]+4]`. It updates every time the program pauses.
+- **A walk table.** When you follow a list, note node number, address, key and letter for each node. It keeps you from getting lost and checks your reading of the code.
+- **Create or open an archive.** The arrow menu at the top right of the Data Type Manager has New File Archive and Open File Archive. Keep `warehouse.gdt` in the kit's `projects` folder so it moves with the kit.
+- **Save after every archive change.** Drag a type onto the archive, or commit to it, then right-click the archive → Save Archive. A `.gdt` that was never saved opens empty.
+- **When Commit to Archive is missing.** That copy was built fresh in the program and isn't linked. Delete it, apply the type from the archive again, and edit that copy.
+
+### The context
+
+This chapter takes the layouts from [Chapter 19](19-structs-arrays-and-pointers.md) into the debugger, using the x64dbg skills and address conversion from [Chapter 8](08-first-steps-in-x64dbg.md). ASLR comes from [Chapter 6](06-a-program-in-memory.md) and little-endian values from [Chapter 3](03-numbers-bytes-and-text.md). In real work a debugger confirms what static analysis guessed, and programs from one code base share headers, so a type recovered once should be rebuilt only once. [Chapter 21](21-bit-flags-enums-and-equates.md) adds an enum to the archive in its extra credit. The command sequences from this chapter's challenges grow into x64dbg scripts in Chapter 28, on the debugger in depth.
+
+**If you remember one thing:** check a recovered layout against live memory, then save it in a type archive so every program that shares it can use it.
+
 Next: [Chapter 21: Bit flags, enums and equates](21-bit-flags-enums-and-equates.md)

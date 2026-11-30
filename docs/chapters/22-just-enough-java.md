@@ -382,4 +382,34 @@ These are optional, in plain Java like the exercises. There is no hints file: ru
 
 In 22.3, the last line is `true` because `.equals` compares the text. Use `.equals` even when `==` happens to work.
 
+## Key takeaways
+
+A study guide for this chapter. Read it before you move on, and come back to it when a later chapter builds on this one.
+
+### What's important
+
+- **A script is a class with a `run()` method.** It `extends GhidraScript`, and Ghidra calls `run()` when you click Run Script. The class name must match the file name exactly, capitals included.
+- **Types are fixed and checked when compiling.** Java refuses to lose data silently. Its `long` is always 8 bytes, needs an `L` suffix above the `int` range, and Java has no unsigned types.
+- **Bytes are signed.** A `byte` holding `0xC3` reads as -61. Mask it with `& 0xff` to get 0 to 255 before you print or compare it.
+- **Arithmetic happens in `int`, and casts cut silently.** Arithmetic on a `byte` gives an `int`, so storing it back needs a cast. A narrowing cast drops the high bits without a warning.
+- **`null` means no object.** Many lookups return `null` when they find nothing. Calling a method on it throws a `NullPointerException`, so check first.
+- **Compare text with `.equals`.** `==` asks whether two variables refer to the same object, which can be false for equal text.
+- **Ghidra objects stand for what you click on.** `Program`, `Address`, `Function`, `Instruction`, `Reference`, `Data` and `Scalar` each match something in the CodeBrowser. Addresses are objects: no `+`, and compare them with `.equals`.
+
+### What's useful
+
+- **Run one file with the kit's JDK.** `<kit>\jdk\bin\java.exe SignedBytes.java` compiles and runs a single file. Try examples outside Ghidra this way.
+- **Format hex.** `String.format("%02x", b & 0xff)` gives two hex digits. `Long.toHexString` and `Integer.toHexString` print lowercase with no `0x`; mask a byte first.
+- **Build text in a loop with `StringBuilder`.** Call `append` for each piece, then `toString()` once at the end.
+- **Use a `List` or a `Set`.** An `ArrayList` grows as you add. A `HashSet` keeps each value once, and its `add` returns `false` for one it has seen. Collections hold `Long` and `Integer`, not `long` and `int`.
+- **Loop with for-each.** `for (Type x : collection)` works on arrays and on any `Iterable`, including many Ghidra results. Use the counting `for` when you need the index.
+- **Read a compiler error.** Messages look like `file:line: error: message`, with a caret under the spot. Fix the first error first; `';' expected`, `possible lossy conversion` and `cannot find symbol` are the common three.
+- **Find the API.** The pages at [ghidra.re/ghidra_docs/api](https://ghidra.re/ghidra_docs/api/) list every class, and the Script Manager's Help button opens them offline. FlatProgramAPI methods such as `getBytes` are called directly, without a dot.
+
+### The context
+
+This chapter assumes basic C and builds on the hex, signed numbers and XOR from [Chapter 3](03-numbers-bytes-and-text.md) and the record layouts from [Chapter 19](19-structs-arrays-and-pointers.md). Scripting is how real analysis scales: a script checks every function or decodes every record in a second, if you can write the few lines it needs. [Chapter 23](23-ghidra-scripting.md) uses every piece of this chapter in its scripts. Chapter 29, Ghidra scripting II, builds on the same basics.
+
+**If you remember one thing:** mask bytes with `& 0xff`, check for `null`, and compare text with `.equals`.
+
 Next: [Chapter 23: Ghidra scripting](23-ghidra-scripting.md)

@@ -619,4 +619,35 @@ Try each exercise for at least 15 minutes before you look here. Addresses and fu
 | 23.4 Part C | Message 5 names the old word; message 18 says the word ends in a number | Message 15: the unlock word is `brass-lantern-7`. Message 5's `tin-beacon-3` is retired and gives "Wrong unlock word." |
 | Checkpoint | Decode by hand until you can say which records the check skips, and in what order it uses the rest | The passphrase, a model write-up and the common mistakes are in `lab/solutions/ch23/checkpoint.md` |
 
+## Key takeaways
+
+A study guide for this chapter. Read it before you move on, and come back to it when a later chapter builds on this one.
+
+### What's important
+
+- **The five steps.** By hand first, plan in words, fill one `TODO` at a time, check each step against your notes, and explain every line. The first two steps are what make the script yours.
+- **A script never replaces understanding.** It does only what you tell it, so you must know the answer's shape first. Solving by hand gives every run a target.
+- **A script reads the same database as the windows.** It gets the answers the Symbol Tree and Listing would give. Anything Ghidra's analysis got wrong, a script gets wrong too.
+- **Start at the first, visit each, stop at the end.** `getFirstFunction()` and `getFunctionAfter(f)` until `null` is the most common pattern. Add `!monitor.isCancelled()` so Cancel can stop the loop.
+- **References and operands.** A `Reference` is one arrow with a "from" and a "to" address, and its type answers `isCall()`, `isJump()` or `isData()`. Operand 0 is the destination, operand 1 the source.
+- **Start from a string, not a fixed address.** A script that follows its way from a string to the code survives a rebuild. A hardcoded address breaks the first time the program changes.
+- **Ghidra reports what it stores, not what you expect.** `getRegister(0)` names the full 64-bit register, such as `RDX` for `EDX`. At `-O0`, stores to stack slots are data references too; `isMemoryAddress()` tells them apart.
+- **The decoding pattern.** Find a table from the code that uses it, learn one record's layout by hand, then loop. If the first record decodes and the second is garbage, the record size is wrong.
+
+### What's useful
+
+- **Set up the Script Manager.** Open Window → Script Manager. Add `lab/ch23/scripts` through Script Directories (the Bundle Manager), and never add `lab/solutions/ch23` at the same time.
+- **Guard against the wrong program.** Print `currentProgram.getName()` at the top of each script. Chapter 7's `ex1` and the keeper's log share a file name.
+- **Test one call at the cursor.** Put a line such as `getFunctionContaining(currentAddress).getName()` in `run()`, click in the Listing and run. Compare the result with what the CodeBrowser shows, then delete the line.
+- **Check the five usual failures.** Compile error, exception, nothing found, a line printed twice, or the wrong script running. [When a script goes wrong](#when-a-script-goes-wrong) covers each one.
+- **Print more to narrow it down.** Print every name, mnemonic or reference the loop sees, before any `if`. The missing line usually shows up a few lines from where you expected it.
+- **Search raw bytes with `findBytes`.** `findBytes(start, "text")` finds the text whether or not Ghidra defined a string there. Keep printed addresses in a `Set` to skip repeats.
+- **Read an API page.** Each method shows its return type on the left and its name and arguments on the right. Click a method's name to see when it returns `null`.
+
+### The context
+
+This chapter closes the first block of the course. It builds on the Java from [Chapter 22](22-just-enough-java.md), the strings and references from [Chapter 7](07-first-steps-in-ghidra.md) to [Chapter 9](09-capstone-solve-and-patch-ex3.md), the calling convention from [Chapter 10](10-the-stack-and-calling-convention.md), and the record layouts from [Chapter 19](19-structs-arrays-and-pointers.md). Real programs have thousands of functions, and a script brings scale, repeatability and a record of your method a colleague can check. Chapter 29, Ghidra scripting II, builds on these scripts with ones that rename, comment and create types, and runs them headless with `analyzeHeadless`.
+
+**If you remember one thing:** solve it by hand first, then write the script that repeats your steps, one checked `TODO` at a time.
+
 Next: Chapter 24 (planned) covers C++. You'll reverse a small class hierarchy with virtual functions, `std::string`, `std::vector` and an exception. You'll follow the hidden `this` pointer, rebuild vtables as structures, and read RTTI and mangled names.

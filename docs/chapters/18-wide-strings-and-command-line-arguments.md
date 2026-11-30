@@ -302,6 +302,37 @@ Hints and answers for the challenge in [Beyond this chapter](#beyond-this-chapte
 
 Add the features from Chapters 15 to 18 to your notes; the [Ghidra reference](../ghidra-reference.md) and [x64dbg reference](../x64dbg-reference.md) list them all. In Ghidra: switch recovery, bookmarks, Listing fields, Function Call Trees and wide strings. In x64dbg: conditional breakpoints, the command line, graph view, the Unicode dump and Change Command Line.
 
+## Key takeaways
+
+A study guide for this chapter. Read it before you move on, and come back to it when a later chapter builds on this one.
+
+### What's important
+
+- **Windows text is UTF-16.** On Windows a `wchar_t` is 2 bytes, and a wide string ends with a 2-byte zero. A wide string of n characters takes 2n + 2 bytes, and ASCII text shows `00` in every other byte.
+- **Wide functions and the `strlen` trap.** `wcslen`, `wcscmp`, `wcscpy` and `wprintf` are the wide twins of the C string functions, and `wcslen` counts characters. Handed a wide string, `strlen` stops at the first `00` byte.
+- **Wide loops in assembly.** A wide-string loop reads `word ptr`, doubles its index with `lea rdx, [rax+rax]` or moves its pointer by 2, and stops on `test ax, ax`.
+- **A and W functions.** A functions such as `MessageBoxA` take 8-bit text in the system's code page, and W functions take UTF-16. The source may say `MessageBox`, but the imports always show the real name with its letter.
+- **The command line is one wide string.** Windows stores it in the process parameters, which the PEB points to. `GetCommandLineW` returns it, program path first.
+- **The runtime builds `argv` once.** Startup code calls `__getmainargs` to split the command line before `main` runs. `argc` counts the program's name, and `argv[argc]` is `NULL`.
+- **`wmain` takes wide arguments.** A program built with `-municode` starts at `wmain`, imports `__wgetmainargs`, and every `argv[i]` points at a UTF-16 string.
+- **Arguments follow the calling convention.** `argc` arrives in ECX and `argv` in RDX. `argv[1]` is at `argv + 8` and `argv[2]` at `argv + 0x10`, because each pointer is 8 bytes.
+
+### What's useful
+
+- **Find wide strings in Ghidra.** Sort Defined Strings by the Data Type column: wide strings show as `unicode`, as in `u"Door code"`. If analysis missed one, put the cursor on its first byte, press `T` and enter `unicode`.
+- **Check the imports.** Symbol Tree → Imports shows whether a program calls the A or W version, and whether it imports `__getmainargs` or `__wgetmainargs`.
+- **Read wide text in x64dbg.** Right-click the dump and switch the text view to Unicode, so `o.p.e.n.` reads plainly.
+- **Set the command line.** At the system breakpoint, use File → Change Command Line, keep the program's path first and add the arguments. After a restart (Ctrl+F2), check that x64dbg kept it.
+- **See the command line in memory.** Type `dump [[peb()+0x20]+0x78]` in the Command box to show the command line the program will split into `argv`.
+- **Read `argv` at the entry.** Break on the first instruction of `main` or `wmain`, read ECX, then follow RDX in the dump to the array of 8-byte pointers.
+- **Work a checkpoint to the clock.** Use the method from Chapter 2 and the [analysis notes template](../templates/analysis-notes.md). Stop at 45 minutes and write down where you got to.
+
+### The context
+
+This chapter turns the byte string loop from [Chapter 17](17-global-data-and-strings.md) into a wide one, and reads `argc` and `argv` with the calling convention from [Chapter 10](10-the-stack-and-calling-convention.md). Windows' own functions work in UTF-16, so a search for 8-bit strings alone misses most of a Windows program's text, and a tool that takes arguments looks broken without them. The checkpoint closes Part 4, which started in [Chapter 15](15-branches-loops-and-switches.md). The PEB comes back in Chapter 32, on anti-debugging and anti-analysis, and [Chapter 19](19-structs-arrays-and-pointers.md) starts Part 5 on data structures.
+
+**If you remember one thing:** check whether a program's text is wide before you search it, and remember that `argv[1]` is the first argument.
+
 Coming next: an inventory program built from structs, arrays of structs and a linked list. You will recover the structs with Ghidra's Data Type Manager and Structure Editor, and share the types between programs. In x64dbg you will follow them through the dump and the Watch view.
 
 Next: [Chapter 19: Structs, arrays and pointers](19-structs-arrays-and-pointers.md)

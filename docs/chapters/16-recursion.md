@@ -248,4 +248,33 @@ Hints and answers for the challenges in [Beyond this chapter](#beyond-this-chapt
 | --- | --- | --- |
 | 16.1 | The test at the start checks for `n < 2` | `weave(n)` is `n + 2` for `n < 2`, else `weave(n-1) + weave(n-2) + n`. The constant is `0xA4B5` (42165), and the level is `19` |
 
+## Key takeaways
+
+A study guide for this chapter. Read it before you move on, and come back to it when a later chapter builds on this one.
+
+### What's important
+
+- **A recursive function calls itself.** In the Listing it has a `call` whose target is the start of the function it is in. Ghidra's Function Call Trees list it among its own outgoing calls.
+- **Find the base case first.** The base case is the test that returns without calling itself. The recursive case then combines smaller answers into the result.
+- **Each call has its own frame.** At `-O0` each call saves its argument in the shadow space its caller reserved, at `[rbp+0x10]` in its own frame. So the calls don't overwrite each other's values.
+- **Results are saved between calls.** The result comes back in EAX or RAX, and the next call returns its own result there too. So the first result is stored in a local before the second call.
+- **Read it in three passes.** First the base case, then what goes into RCX for each self-call, then where each result is stored and how they are combined.
+- **`cmov` hides a `max`.** `cmp edx, eax` followed by `cmovge eax, edx` picks the larger value without a jump, even at `-O0`.
+- **The Listing first.** Obfuscated code or an unusual compiler can leave you with no useful decompiler output. Reading a short function from its assembly alone is a skill you keep.
+
+### What's useful
+
+- **Draw the call tree.** For a tiny input, write one line per call, indented by depth, with each return value. Don't try to follow the calls in your head.
+- **Work in the Listing alone.** Close the Decompiler window and reopen it with Window → Decompiler only to compare. Annotate each instruction with `;` as you go, such as "arg n" or "first result".
+- **Check your C by hand.** Work out your version for the two smallest inputs and compare it with what the Listing would return. Then a few lines of Python can compute it for a range of inputs.
+- **Use the Call Stack tab.** In x64dbg it shows one line per call still waiting. When you are lost, press Ctrl+F9 until you are back in a frame you recognize.
+- **Open Function Call Trees.** Window → Function Call Trees shows Incoming Calls and Outgoing Calls for the function under the cursor.
+- **Condition on the first instruction.** A breakpoint condition on an argument, such as `ecx == 1`, belongs on the function's first instruction, before the prologue copies ECX away.
+
+### The context
+
+This chapter builds on the stack frames and shadow space from [Chapter 10](10-the-stack-and-calling-convention.md), and on the short-circuit conditions and call results from [Chapter 15](15-branches-loops-and-switches.md). Recursion turns up in parsers, tree and directory walkers, sorting and puzzle checks, and [Chapter 11](11-optimized-code.md) shows that `-O2` can remove it. [Chapter 17](17-global-data-and-strings.md) uses Function Call Trees on a larger `main`, and the habit of reading the Listing first carries through the rest of the course.
+
+**If you remember one thing:** find the base case, then follow what each self-call gets and how the results are combined.
+
 Next: [Chapter 17: Global data and strings](17-global-data-and-strings.md)

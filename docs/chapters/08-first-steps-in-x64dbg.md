@@ -178,4 +178,34 @@ Try each exercise for at least 15 minutes before you look here. Addresses depend
 | 8.2 | Break on the instruction straight after the `call` | RAX holds the serial; for "alice" it's `0xCFB71247` |
 | 8.3 | Use the base of `ex2.exe` from the Symbols tab | The instruction at base + offset in x64dbg is the one at `0x140000000` + offset in Ghidra |
 
+## Key takeaways
+
+A study guide for this chapter. Read it before you move on, and come back to it when a later chapter builds on this one.
+
+### What's important
+
+- **Dynamic analysis.** x64dbg runs the program and pauses it at any instruction. Ghidra tells you what the code could do; the debugger shows what it actually does with real values.
+- **Arguments and return value.** On 64-bit Windows the first four arguments go in RCX, RDX, R8 and R9, and the result comes back in RAX. Paused on a `call`, these registers tell you what is being passed.
+- **Volatile registers.** RAX, RCX, RDX and R8 to R11 may be overwritten by any call. An argument is only reliable while you are paused on the `call` itself.
+- **Hidden data is visible in memory.** Data a program hides on disk must sit in memory, readable, when it is used. Follow a pointer in the dump to read it.
+- **Flags decide branches.** Flipping ZF on a conditional jump takes the other branch. Flip it on the jump itself, because running a `test` recomputes ZF.
+- **Serial fishing.** Sometimes you only need an algorithm's output. Break right after the call and read the result in RAX, then check your keygen against it.
+- **ASLR and offsets.** Windows loads the program at a random base each run. The offset from the base is the same in both tools, so offset = Ghidra address − `0x140000000`, and x64dbg address = base + offset.
+
+### What's useful
+
+- **Execution keys.** F9 runs, F8 steps over, F7 steps into, Ctrl+F9 runs until the function returns, F2 toggles a breakpoint, and Ctrl+F2 restarts.
+- **The CPU tab.** Disassembly, Registers, Dump and Stack show the current instruction, register values (red when changed), raw memory, and locals with return addresses.
+- **String references.** Right-click in the disassembly → Search for → Current Module → String references, then double-click a result to reach the code.
+- **Follow in Dump.** Right-click a register → Follow in Dump to see what it points at. Small values such as 9 are counts or sizes, not pointers.
+- **Edit while it runs.** Double-click a register to edit it, double-click a flag to flip it, and press Space to rewrite an instruction.
+- **Set Image Base.** In Ghidra, Window → Memory Map → the house icon sets the base to the one from x64dbg's Symbols tab. A real base ends in `0000`.
+- **Escape a DLL.** If F7 lands in `ntdll.dll`, press Ctrl+F9, then F8 to return. Use F8 on calls you don't need to see inside.
+
+### The context
+
+This chapter adds the debugger to the Ghidra work of [Chapter 7](07-first-steps-in-ghidra.md), and uses the registers and flags of [Chapter 4](04-registers-flags-and-jumps.md) and the image base and ASLR of [Chapter 6](06-a-program-in-memory.md). Real analysis moves back and forth like this all the time: Ghidra to read and name, the debugger to test a theory. [Chapter 9](09-capstone-solve-and-patch-ex3.md) uses both tools to beat an anti-debugging check and patch a program. [Chapter 10](10-the-stack-and-calling-convention.md) explains the calling convention, the volatile registers and the return addresses on the Stack pane in full.
+
+**If you remember one thing:** pause on the `call`, read RCX, RDX, R8 and R9, step over it, and read RAX.
+
 Next: [Chapter 9: Capstone: solve and patch ex3](09-capstone-solve-and-patch-ex3.md)

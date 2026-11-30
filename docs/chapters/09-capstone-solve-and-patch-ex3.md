@@ -235,6 +235,36 @@ The keys and menus from Chapters 7 to 9 in one table. These are the defaults for
 | Edit an instruction | Ctrl+Shift+G (Patch Instruction) | Space |
 | Save patches | File → Export Program (Original File) | Ctrl+P → Patch File |
 
+## Key takeaways
+
+A study guide for this chapter. Read it before you move on, and come back to it when a later chapter builds on this one.
+
+### What's important
+
+- **Layered protections.** Real protections hide the data, detect the analyst, and decide with one branch. You beat each layer with a technique from Chapters 7 and 8.
+- **Hidden strings.** A key stored encoded won't show in Defined Strings. Read the decoder once and you can decode everything it protects without running the program.
+- **Three facts for any XOR decoder.** You need where the bytes are, the key, and how many bytes (or what stops the loop). The count is the loop's bound, not something stored with the array.
+- **Anti-debugging is code.** A check such as `IsDebuggerPresent` leaves its answer in a register. Find it and you control the answer.
+- **Static and dynamic agree.** Decode the key by reading the code in Ghidra, then confirm it in memory in x64dbg. Two methods that agree give you confidence.
+- **Patches last, flips don't.** A flag flip lasts one run in the debugger. A patch saved to a file runs without x64dbg, and it tests your theory: one changed jump changes the behavior.
+- **NOP or jmp.** First ask where you want execution to go. NOP the jump if the path you want is the fall-through; make it an unconditional `jmp` if the path you want is its target.
+
+### What's useful
+
+- **Build the programs.** From the Devkit shell, `make ch09` builds `bin/ch09/ex3.exe` and `checkpoint.exe`.
+- **Check the imports.** In the Symbol Tree, open Imports and look for anything unusual. An API such as `IsDebuggerPresent` suggests anti-debugging.
+- **Set RAX after the call.** Break on the instruction after the call before you change RAX. Set it on the `call` and the call overwrites it.
+- **Hide debugger (PEB).** Debug → Advanced → Hide debugger (PEB) hides x64dbg from this kind of check. Try it after you have done the bypass by hand.
+- **Short jump bytes.** `74` is `je`, `75` is `jne`, `EB` is `jmp` and `90` is `nop`. Changing `74` to `EB` keeps the size the same.
+- **Save a patch.** In x64dbg, File → Patch file (Ctrl+P) → Patch File, under a new name. Never overwrite the original.
+- **Report offsets.** Subtract the base from each x64dbg address, so your write-up matches Ghidra's addresses minus `0x140000000`.
+
+### The context
+
+This capstone puts together the static work of [Chapter 7](07-first-steps-in-ghidra.md) and the dynamic work of [Chapter 8](08-first-steps-in-x64dbg.md), with XOR from [Chapter 3](03-numbers-bytes-and-text.md) and conditional jumps from [Chapter 4](04-registers-flags-and-jumps.md). The checkpoint then tests the [Chapter 2](02-approaching-an-unknown-program.md) method on its own. Hiding data, detecting the analyst and deciding with one branch is the shape of many real protections, only larger. [Chapter 10](10-the-stack-and-calling-convention.md) explains the stack and calls you stepped over, [Chapter 11](11-optimized-code.md) shows the same programs at `-O2`, and [Chapter 23](23-ghidra-scripting.md) decodes hidden data with Ghidra scripts.
+
+**If you remember one thing:** every protection ends in a branch on a value, so find the value and you decide the branch.
+
 **Coming up:** [Chapter 10](10-the-stack-and-calling-convention.md) explains the stack and the calling convention behind every `call` you stepped over. [Chapter 11](11-optimized-code.md) compiles these same programs with `-O2` and shows how much harder the code is to read. [Chapter 23](23-ghidra-scripting.md) writes Ghidra scripts that decode hidden data like `ex3`'s key automatically.
 
 Next: [Chapter 10: The stack and the calling convention](10-the-stack-and-calling-convention.md)

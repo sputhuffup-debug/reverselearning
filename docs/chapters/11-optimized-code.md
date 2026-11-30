@@ -196,7 +196,7 @@ The two checks now run in the opposite order to the source, with the same result
 
 Inlining also removes a name. The `-O2` build has no `clamp` to rename, and Version Tracking has nothing to pair with the `-O0` one. When a helper you expect is missing, look for its constants or its shape inside the callers.
 
-[Chapter 15](15-branches-loops-and-switches.md) shows how calls and return values look at `-O0`.
+[Chapter 10](10-the-stack-and-calling-convention.md) shows how calls and return values look at `-O0`.
 
 ## Worked example: multiply and divide by a constant
 
@@ -685,5 +685,36 @@ Try each exercise for at least 15 minutes before you look here. Addresses and ex
 | 11.1 | Search `main` for `shl` and `sub`, or `imul` | `make_serial` was inlined into `main`; `h * 31` is done as `(h << 5) - h` or with `imul`; the keygen still works |
 | 11.2 | Reference correlators only use matches you have accepted | Exact bytes match the runtime functions; Data Reference Match pairs `main` through its strings; `make_serial` has no partner because it no longer exists in `ex2o2` |
 | 11.3 | Look at the last instruction of each small function | `rotl` was inlined as `rol`; `check_access` and `check_zone` end in `jmp`; arguments 5 and 6 are at `[rbp+0x30]` and `[rbp+0x38]` in `ex4`, and `[rsp+0x28]` and `[rsp+0x30]` in `ex4o2`; the multiply implements `% 100000000` in both builds |
+
+## Key takeaways
+
+A study guide for this chapter. Read it before you move on, and come back to it when a later chapter builds on this one.
+
+### What's important
+
+- **Release builds are optimized.** Almost every program outside this course is built with optimization, so `-O0` code is the exception. The optimizer keeps what the program does and changes how it does it.
+- **Inlining.** A small function's body is copied into its caller and the call disappears. A helper you expect may not exist, so look for its constants or its shape inside the callers.
+- **Registers instead of the stack.** At `-O2` values stay in registers and RBP is often a normal register. A `push` of a non-volatile register such as RBX or RSI marks a value that must outlive a call.
+- **Register size is the type clue.** With no memory operand, the register name is your only clue to size. ECX means a 32-bit value such as an `int`; RCX means a 64-bit value such as a pointer.
+- **Arithmetic tricks.** `lea` and shifts often do multiplies. A large "magic" constant followed by a shift is a division by a constant, and a multiply back and a `sub` after it make a `%`.
+- **Reshaped loops.** A rotated loop has one test before it and one at the bottom, a `do`-`while` inside an `if`. Counters can become pointers, and a run of near-identical blocks is an unrolled loop.
+- **Tail calls.** `return g(x);` can become `jmp g`. The middle function leaves no return address, so x64dbg's call stack skips it.
+- **Anchors first.** Start from string references, calls to known library functions and distinctive constants. Then work outward one register at a time, asking where each value came from.
+
+### What's useful
+
+- **Build the programs.** From the Devkit shell, `make ch11` rebuilds the earlier programs with `-O2` as `ex1o2.exe` to `ex4o2.exe`. Check the file name before you import, so you don't import the `-O0` build twice.
+- **Recover a divisor.** Add up the shifts and divide 2 to that power by the magic number, for example `round(2**37 / 0x88888889)` in Python. A wrong guess is not close to a whole number.
+- **Signed or unsigned.** `movsx`, `sar` instead of `shr`, and a `sar ..., 0x1f` with a `sub` mark a signed division.
+- **Spot a tail call.** A tail call is a `jmp` to the start of another function, usually at the end of a block. In Ghidra its target is a function name, not a `LAB_` label.
+- **Version Tracking.** Tools → Run Tool → Version Tracking pairs functions between two builds and carries your names across. Run Exact Function Bytes Match, then Exact Data Match, accept the data matches, then run Data Reference Match.
+- **Two programs in one CodeBrowser.** File → Open puts each program in its own tab above the Listing. The decompiler follows the tab you clicked last, so check the tab name.
+- **Step through a tail call.** F7 and F8 both follow a `jmp`. Use F7 at a `call` you want to follow, because F8 runs the whole chain at once.
+
+### The context
+
+This chapter rebuilds the programs of [Chapter 7](07-first-steps-in-ghidra.md), [Chapter 9](09-capstone-solve-and-patch-ex3.md) and [Chapter 10](10-the-stack-and-calling-convention.md) with `-O2`, and leans on Chapter 10's frames, volatile registers and `call`/`ret`. Reading optimized code is what real reverse engineering asks of you, because installers, games, drivers and Windows itself are release builds. [Chapter 12](12-library-code-and-stripped-builds.md) uses Version Tracking to name runtime functions, [Chapter 13](13-floating-point.md) introduces the XMM registers, and [Chapter 15](15-branches-loops-and-switches.md) covers loops at `-O0` in depth.
+
+**If you remember one thing:** the code changed, the algorithm did not, so anchor on what survives and rebuild the rest from there.
 
 Next: [Chapter 12: Library code and stripped builds](12-library-code-and-stripped-builds.md)

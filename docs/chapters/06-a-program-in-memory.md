@@ -395,4 +395,34 @@ Try each exercise before you look here. Addresses come from a MinGW GCC 13 build
 | 6.4 | `DYNAMIC_BASE` and `HIGH_ENTROPY_VA` are set and `ImageBase` is `0x140000000`. Between runs, all image addresses move by the same amount. Runtime base = runtime `main` − (`nm` address of `main` − `0x140000000`); `counter` = base + (`nm` address of `counter` − `0x140000000`). Highest to lowest: the image (inside it, `.bss` with `total` and `calls`, then `.rdata` with `limits` and `hello`, then `.data` with `counter`, then `.text` with `main`), then the heap (`nums`), then the stack (`name`). The heap and the stack can swap places on some systems |
 | Beyond | See [lab/solutions/ch06/extra-credit.md](../../lab/solutions/ch06/extra-credit.md) |
 
+## Key takeaways
+
+A study guide for this chapter. Read it before you move on, and come back to it when a later chapter builds on this one.
+
+### What's important
+
+- **The image and its base.** The loader maps the PE file into the process's own address space. MinGW's preferred image base is `0x140000000`, which is the base Ghidra shows.
+- **Offset = address − image base.** Everything inside the image keeps the same distance from the base. The offset is the same in Ghidra, in x64dbg and on every run.
+- **Sections and permissions.** `.text` holds code (R X), `.data` initialized globals, `.rdata` constants and string literals, and `.bss` globals that start at zero. `.bss` takes no space in the file.
+- **Where variables live.** Globals and static locals are in `.data` or `.bss`, `const` data and literals in `.rdata`, locals on the stack, and `malloc` blocks on the heap.
+- **Imports and the IAT.** `.idata` lists each DLL and the functions needed from it. The loader writes each function's address into an IAT slot, and the code calls through that slot or through a stub.
+- **The heap and the stack.** Heap memory has no name, only an address held in a pointer. Each thread has its own stack, which grows down, with RSP at its top.
+- **ASLR.** Windows loads each image at a random base. The loader fixes absolute addresses with `.reloc`, but the whole image moves as one block, so offsets don't change.
+
+### What's useful
+
+- **Convert Ghidra to x64dbg.** x64dbg address = x64dbg base + (Ghidra address − `0x140000000`). Recheck the base after every restart.
+- **File offset to address.** address = section VMA + (file offset − section file offset). `objdump -h` gives both the VMA and "File off".
+- **Where a name went.** `nm program.exe` prints an address, a section letter and a name: `T` is `.text`, `D` is `.data`, `B` is `.bss`, `R` is read-only. Lower case means `static`.
+- **Find bytes in the file.** `strings -t x` prints each string's file offset, and `hexdump -C -s offset -n 16 program.exe` shows the bytes there.
+- **Follow a stub to its slot.** A stub is `jmp qword ptr [IAT slot]`, and `objdump`'s comment gives the slot. In the file, the slot points at the hint and the function's name.
+- **Check for ASLR.** `objdump -p program.exe` shows `ImageBase` and the `DYNAMIC_BASE` flag, which means the image may be moved.
+- **Memory maps in both tools.** In Ghidra, Window → Memory Map lists the sections with R, W and X flags. In x64dbg, the **Memory Map** tab lists the image, DLLs, heap and stacks.
+
+### The context
+
+This chapter explains the sections, imports and offsets you met in triage in [Chapter 2](02-approaching-an-unknown-program.md), and it turns the patch you planned in [Chapter 5](05-reading-assembly.md) into a file offset. You need it every time you switch tools. [Chapter 8](08-first-steps-in-x64dbg.md) lines up addresses between Ghidra and x64dbg, [Chapter 10](10-the-stack-and-calling-convention.md) covers the stack and calls through the IAT, and [Chapters 17](17-global-data-and-strings.md) and [18](18-wide-strings-and-command-line-arguments.md) look for globals, the command line and the environment in this memory.
+
+**If you remember one thing:** addresses change between tools and runs, but the offset from the image base never does, so record offsets.
+
 Next: [Chapter 7: First steps in Ghidra](07-first-steps-in-ghidra.md)

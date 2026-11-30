@@ -48,7 +48,7 @@ Run both once with a wrong answer. `ex1` reads one option per line; type `0` to 
 
 ## Branches: if and if-else
 
-A compare chain is just a run of if-else blocks, so start there. At `-O0`, GCC jumps around each body, so every conditional jump tests the opposite of the C condition.
+A compare chain is a run of if-else blocks, so start there. At `-O0`, GCC jumps around each body, so every conditional jump tests the opposite of the C condition.
 
 ### if
 
@@ -776,5 +776,36 @@ Hints and answers for the challenges in [Beyond this chapter](#beyond-this-chapt
 | 15.4 | Look for a jump forward just before each loop body | First loop: `for`, builds 8 digits. Second: `do`-`while`, swaps them end to end. Third: `while`, compares them with your input |
 | 15.4 detail | `0x65` is 101 | `x` starts at `0x2A`; each step is `x = (x*37 + 11) % 101`, and the digit is `x % 10`. That gives `03798311`, reversed to `11389730` |
 | 15.5 | Break when the bytes differ, not when they match | The door code is `11389730` |
+
+## Key takeaways
+
+A study guide for this chapter. Read it before you move on, and come back to it when a later chapter builds on this one.
+
+### What's important
+
+- **Every decision is two steps.** A `cmp` or `test` sets the flags, then a conditional jump (a jcc) jumps or falls through. Read the pair together.
+- **At `-O0` the jump is inverted.** The jump goes around the body, so it tests the opposite of the C condition. For `||`, only the last test is inverted; a true part jumps straight into the body.
+- **The jump tells you the type.** `jl`, `jle`, `jg` and `jge` compare signed values. `jb`, `jbe`, `ja` and `jae` compare unsigned values, which hints at an `unsigned` variable or a pointer.
+- **The shape of an if-else.** An unconditional `jmp` at the end of the first block jumps over the second, and the Function Graph shows a diamond. In an else-if ladder, every body ends with a `jmp` to the same place.
+- **Two kinds of `switch`.** Few or scattered cases become a chain of compares. Many close cases become a jump table: a range check with `ja`, a table lookup and an indirect `jmp`.
+- **MinGW jump table entries are offsets.** Each entry is a signed 4-byte offset from the start of the table, so target = table address + entry. A `sub` before the range check means the lowest case isn't 0.
+- **The one rule for loops.** A conditional jump to a lower address is a back edge and closes a loop. A `jmp` forward to the test before the body means `for` or `while`; no such jump means `do`-`while`, whose body always runs once.
+- **Magic numbers mean division.** `0xCCCCCCCD` with `imul` and shifts is a division by 10, even at `-O0`. A large odd constant feeding `imul` and `shr` suggests a division.
+
+### What's useful
+
+- **Read Ghidra's switch labels.** Switch recovery names the indirect jump `switchD`, the targets `caseD_1` and so on, and the table `switchdataD`. When recovery fails, read the table by hand: entries = range-check constant + 1.
+- **Recover a target yourself.** Add the entry to the table's address and go there with `G`. If you find undefined bytes, press `D` to disassemble them.
+- **Bookmark as you go.** Ctrl+D adds a bookmark with a note, and Window → Bookmarks lists them all. Use one for each case or loop you will come back to.
+- **Tidy the Listing.** The Edit the Listing fields button shows the field header, where you can turn off the Bytes field. Edit → Tool Options → Listing Fields sets options such as the XREFs limit.
+- **Conditional breakpoints.** In the Breakpoints tab, right-click → Edit and set Break Condition, such as `eax == 3`, or use `bpcnd address, condition`. Numbers in x64dbg expressions are hex.
+- **The x64dbg command line.** Type a register or `rsp+0x20` to see its value in the Log tab. `[rsp+0x20]` reads 8 bytes, `byte:[rcx]` one byte, and `dump address` shows memory in the dump.
+- **Graph view and "let it compute".** Press `G` in x64dbg's disassembly: a jump table fans out, a compare chain looks like a staircase. Often the quickest answer is to break after the program builds a value, then read it.
+
+### The context
+
+This chapter builds on the flags and jumps from [Chapter 4](04-registers-flags-and-jumps.md), the instructions from [Chapter 5](05-reading-assembly.md) and the frames from [Chapter 10](10-the-stack-and-calling-convention.md). The decompiler's output is a guess, and these shapes let you check it or work without it. Menus, command parsers and protocol handlers are built on `switch`, and loops do the decoding, hashing and comparing. [Chapter 16](16-recursion.md) reads code from the Listing alone, and [Chapter 17](17-global-data-and-strings.md) drives a state machine from a global. Later, [Chapter 21](21-bit-flags-enums-and-equates.md) meets a switch over an enum, and [Chapter 23](23-ghidra-scripting.md) looks for a loop's back edge.
+
+**If you remember one thing:** find the back edges and the jump table first; they give you the structure of the whole function.
 
 Next: [Chapter 16: Recursion](16-recursion.md)

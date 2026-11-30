@@ -223,4 +223,33 @@ Hints and answers for the challenges in [Beyond this chapter](#beyond-this-chapt
 | 17.1 | The order table holds indexes into the word table | `order` is {5, 2, 7, 0}, so the passphrase is `meadow-falcon-tundra-amber`. Words are separated by `-`. Case doesn't matter, because the input is made lower case first |
 | 17.1 globals | Check each `DAT_` address against the Memory Map | The word table, `order` and the try counter (starts at 3) are in `.data`; the input buffer is in `.bss`; the words themselves are in `.rdata` |
 
+## Key takeaways
+
+A study guide for this chapter. Read it before you move on, and come back to it when a later chapter builds on this one.
+
+### What's important
+
+- **Globals live in data sections.** Initialized globals go in `.data`, constants and string literals in `.rdata`, and zeroed globals in `.bss`. They hold what a program remembers between calls.
+- **A global is reached RIP-relative.** Code reads it as `[rip+...]`, and Ghidra shows a `DAT_` label. A local is an offset from RBP or RSP, so the register tells you which is which at a glance.
+- **A global's references lead to the code that matters.** Its cross-references list every function that reads or changes it. One global can lead you to every piece of code that uses a setting, counter or state.
+- **A global can drive a state machine.** Each value of the global is a state, and each write is a move to another. Draw the states as boxes and the writes as arrows.
+- **The shape of a string loop.** It reads one byte at a time with `movzx eax, byte ptr [...]` and stops on `test al, al`, the zero terminator. When the pointer moves with `add qword ptr [...], 1`, the pointer is the counter.
+- **The scale tells a table's type.** A table of strings is an array of pointers, read with a scale of 8, such as `qword ptr [rdx+rax*8]`. A scale of 4 fits an `int` table.
+- **Imports keep their names.** `strcmp`, `strtok` and `tolower` keep their names in a stripped program, because the import table holds the names the loader needs.
+- **Stored order is not used order.** Defined Strings lists words in the order they are stored. The order the program uses them comes from the code and its tables.
+
+### What's useful
+
+- **Make a pointer table.** Press `P` on the first entry to make it a pointer, then `[` to make an array, and rename it. Before you do, its bytes look like gibberish, because they are little-endian addresses.
+- **Name the section.** The Listing's left margin and the Memory Map both tell you which section a global is in.
+- **Open Function Call Trees on `main`.** Window → Function Call Trees lists what `main` calls under Outgoing Calls. Rename each function as you work out what it does.
+- **Read nested table reads from the inside out.** When one table read feeds the address of another, start with the inner read. The scale of each read tells you which table it is.
+- **Read tables at runtime.** In x64dbg's Command box, `[address+8*5]` reads the pointer for entry 5, and `dword:[address]` reads a 4-byte entry. The address changes every run because of ASLR, so work it out from the image base.
+
+### The context
+
+This chapter builds on the sections from [Chapter 6](06-a-program-in-memory.md), RIP-relative addressing from [Chapter 5](05-reading-assembly.md), and the loops and Function Call Trees from [Chapter 15](15-branches-loops-and-switches.md) and [Chapter 16](16-recursion.md). Settings, counters, state and tables are often the fastest way into a program, because their references point at the code that uses them. [Chapter 18](18-wide-strings-and-command-line-arguments.md) turns this string loop into a wide-string loop, and [Chapter 19](19-structs-arrays-and-pointers.md) comes back to strings and arrays of strings in more depth.
+
+**If you remember one thing:** a global is reached RIP-relative, and its cross-references show you every function that uses it.
+
 Next: [Chapter 18: Wide strings and command-line arguments](18-wide-strings-and-command-line-arguments.md)

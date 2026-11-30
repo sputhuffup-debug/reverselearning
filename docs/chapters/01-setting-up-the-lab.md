@@ -232,4 +232,34 @@ Ghidra, x64dbg and x32dbg start without changes: the launchers fix their paths o
 | Exercise 1.4 | Ghidra starts once; `Atlas.cmd` opens the Note Atlas in the browser; `/check` and the `logs` folder explain any launcher problem; a snapshot called "kit ready" |
 | Exercise 1.5 | `make ch02` builds `bin/ch02/sample.exe` and `bin/ch02/checkpoint.exe`; `sample.exe` prints `Config line: ` |
 
+## Key takeaways
+
+A study guide for this chapter. Read it before you move on, and come back to it when a later chapter builds on this one.
+
+### What's important
+
+- **Work in a VM with snapshots.** A snapshot turns every mistake into a two-minute rollback. Take "clean" before the kit build and "kit ready" once it works.
+- **Only analyze the course's programs.** They are small and benign, written so the answers are known.
+- **The kit is portable.** Nothing is installed on Windows. Each launcher sets up its tool from the kit's current folder, so you can move `RE-Portable` later.
+- **The build script is safe to rerun.** It skips tools you already have and never deletes anything. `-Force` updates every tool to its latest version.
+- **One launcher per tool.** `Ghidra.cmd`, `x64dbg.cmd` (PE32+), `x32dbg.cmd` (PE32), `Devkit.cmd`, `Devkit32.cmd` and `Atlas.cmd` each start one part of the kit.
+- **The practice programs are built with `-O0` and `-s`.** `-O0` keeps the code close to the source. `-s` strips the function names, so you recover them yourself.
+- **`lab/solutions` holds the spoilers.** Don't open a chapter's folder there until you have finished its exercises or checkpoint.
+
+### What's useful
+
+- **Build the kit.** Run `powershell -ExecutionPolicy Bypass -File .\scripts\Build-PortableRE.ps1 -Destination .\RE-Portable` from the cloned repo. Use a short path with no spaces, such as `C:\RE\reverselearning`.
+- **Build the programs.** In the `Devkit.cmd` shell, `make chNN` builds one chapter into `bin/chNN`, `make` builds them all, and `make clean` deletes them.
+- **Logs and `/check`.** Every launcher logs to `logs\<name>.log`. Run it with `/check` to run its checks without starting anything, for example `RE-Portable\Ghidra.cmd /check`.
+- **Fix the Devkit folder.** If `Devkit.cmd` opens in the wrong place, edit `data\lab-path.txt` or pass the folder: `Devkit.cmd D:\path\to\lab`.
+- **Keep your own launcher edits.** Add the line `rem portable-re-lab: keep` to a launcher, and a rebuild leaves it alone.
+- **Note Atlas.** `Atlas.cmd` opens your notes at `http://localhost:8765/`. Notes are JSON files in `notes\`, and a rebuild never touches them.
+- **Common errors.** "make: command not found" means you are not in `Devkit.cmd`. "running scripts is disabled" means `-ExecutionPolicy Bypass` was left out.
+
+### The context
+
+This chapter needs nothing before it: it builds the lab that every later chapter runs in. Real reverse engineering starts the same way, with a disposable machine, tools you trust and a way to roll back. [Chapter 2](02-approaching-an-unknown-program.md) uses the kit, `make ch02` and the Note Atlas straight away, and Chapters 3 to 6 teach the background the tools assume. The snapshot habit matters most later, when the course turns to programs built to resist analysis.
+
+**If you remember one thing:** snapshot first, then build, and read a launcher's log before anything else when it misbehaves.
+
 Next: [Chapter 2: How to approach an unknown program](02-approaching-an-unknown-program.md)

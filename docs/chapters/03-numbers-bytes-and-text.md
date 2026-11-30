@@ -397,4 +397,35 @@ Try each exercise before you look here. Addresses depend on your compiler, so th
 | 3.4 | The key from Step 4 is `0x68 ^ 0x32 = 0x5A`. The first three bytes decode to `0x68 0x69 0x64`, `hid`. The program prints `hidden green` |
 | Beyond | See [lab/solutions/ch03/extra-credit.md](../../lab/solutions/ch03/extra-credit.md) |
 
+## Key takeaways
+
+A study guide for this chapter. Read it before you move on, and come back to it when a later chapter builds on this one.
+
+### What's important
+
+- **Hex shows the bytes.** One hex digit is four bits, so one byte is always two hex digits. That is why addresses, dumps and machine code are all shown in hex.
+- **Sizes and their names.** A byte is 1, a word 2, a dword 4 and a qword 8 bytes. On 64-bit Windows, `long` is 4 bytes like `int`, and every pointer is 8.
+- **Little-endian.** x86-64 stores the lowest byte first. To read a value from a dump, take its bytes in order and reverse them.
+- **The dump has no types.** It can't tell you where one value ends and the next starts. The code that reads the memory decides, for example with a `dword ptr` operand.
+- **Two's complement.** To negate, flip every bit and add 1. A large hex value that starts with `F`, such as `0xFFFFFFFB`, is often a small negative number.
+- **Signed or unsigned is chosen by the code.** The CPU doesn't store which one a value is. The instruction that uses it decides, such as `jl` for signed and `jb` for unsigned.
+- **Strings are bytes.** ASCII gives each common character one byte. A C string ends with a terminating zero and has no stored length. Wide strings take 2 bytes per character.
+- **XOR undoes itself.** `a ^ k ^ k = a`, so the same key hides and recovers text. If you know one original byte, `key = stored ^ original`.
+
+### What's useful
+
+- **Hex in the Devkit shell.** `echo $((0xB6))` prints decimal, `printf '%x\n' 182` prints hex, `2#` marks binary and `^` is XOR.
+- **Values to know on sight.** `0xFF` is 255, `0x1000` is a 4096-byte page, `0xFFFFFFFF` is -1 as an `int`, and `0x140000000` is the usual 64-bit image base.
+- **Raw section bytes.** `objdump -s -j .rdata program.exe` dumps a section in memory order, and `hexdump -C` shows any bytes in the same layout.
+- **ASCII landmarks.** `0` to `9` are `30` to `39`, `A` is `41`, `a` is `61`, space is `20`, and `0D 0A` is `"\r\n"`. Upper and lower case differ only in the `0x20` bit.
+- **Spot a pointer.** An 8-byte value near `0x140000000` is likely an address inside the program. Follow it to see what it points at, such as a string.
+- **Hidden text clues.** An expected string missing from `strings`, a short run of odd printable bytes in `.rdata`, and a loop with an XOR in the code.
+- **Note Atlas Tools page.** The **Number converter**, **Byte order**, **Text and bytes** and **XOR** calculators check what you work out by hand.
+
+### The context
+
+This chapter builds on the strings and dumps you met in triage in [Chapter 2](02-approaching-an-unknown-program.md), and it is the first of the background chapters. Every later chapter reads hex, bytes and strings, so doing it without a calculator makes every other step faster. [Chapter 4](04-registers-flags-and-jumps.md) uses signed and unsigned values to explain the flags and jumps, and [Chapter 5](05-reading-assembly.md) finds the code that loads the string addresses from Exercise 3.3. [Chapter 9](09-capstone-solve-and-patch-ex3.md) asks you to undo an XOR, [Chapter 18](18-wide-strings-and-command-line-arguments.md) covers wide strings, and [Chapter 19](19-structs-arrays-and-pointers.md) builds structs and arrays from these sizes.
+
+**If you remember one thing:** the same bytes can mean many values, and the code that uses them decides which one is right.
+
 Next: [Chapter 4: Registers, flags and jumps](04-registers-flags-and-jumps.md)

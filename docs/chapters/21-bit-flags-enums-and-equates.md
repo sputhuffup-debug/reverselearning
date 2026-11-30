@@ -199,6 +199,37 @@ Try each exercise for at least 15 minutes before you look here. Offsets are for 
 | 21.1 answer | The auditor's XOR flips 0x10, so you type 0x1c ^ 0x10 | Permissions 0x0c; access code `5744740C` |
 | Checkpoint | Work it blind first | The answer, the recovered record and a model write-up are in [lab/solutions/ch21/checkpoint.md](../../lab/solutions/ch21/checkpoint.md) |
 
+## Key takeaways
+
+A study guide for this chapter. Read it before you move on, and come back to it when a later chapter builds on this one.
+
+### What's important
+
+- **Bit flags.** A flags field packs yes-or-no settings into one integer, one bit each. Each flag constant has a single bit set: 0x01, 0x02, 0x04 and so on.
+- **Four bit operations.** OR sets a bit, AND tests it, AND with the inverted mask clears it, and XOR toggles it. Almost every use of a flag is one of these.
+- **Clearing shows an inverted mask.** A constant such as `0xfffffffb` is every bit except one. Flip the bits back to see which flag is being cleared.
+- **Testing a combination.** In `and eax, 5` then `cmp eax, 1`, the mask says which bits matter. The compared value says what each of them must be.
+- **Packed fields.** A `shr` followed by an `and` pulls a field out of a larger value. The shift count is the field's lowest bit, and the mask gives its width.
+- **Enums are only numbers in the code.** GCC and MSVC store an enum as a 4-byte `int`. You spot one by its use: a few small constants, a `switch` or an index into a table of names.
+- **Enums with no negative values are unsigned.** Their range checks use `ja` or `jbe`, and a `switch` over them often becomes a jump table.
+- **Enum or equate.** An enum is a type that names every value a field can hold. An equate names one constant at the places you choose.
+
+### What's useful
+
+- **Read a bit test.** At `-O0` GCC writes `and eax, 8`, then `test eax, eax`; optimized code writes `test al, 8`. ZF is 1 when the bit is clear, and bit 7 is often tested with `test al, al` and `js` or `jns`.
+- **Write packed fields as bit ranges.** Note each field as "bits 8 to 11" or similar. Building a value goes the other way, with `shl` and `or`.
+- **Recognize magic constants.** A single bit is a flag, a run of ones such as `0xff` is a mask, and printable bytes read little-endian may be text. Searching the web for a famous value often names the algorithm.
+- **Create an enum.** In the Data Type Manager, right-click the program's archive → New → Enum. Set its size to the field's size: 1 for a byte of flags, 4 for a C enum.
+- **Set an equate.** In the Listing, put the cursor on a constant and press `E`. Apply it to this one place unless you are sure every use means the same thing.
+- **Show a constant as text.** Right-click a constant in the Listing and choose a character form. Use it on immediates that might be short strings or signatures.
+- **Watch one flag in x64dbg.** A watch such as `byte:[[rbp-0x10]+0x10]&4` shows a single bit. It is 0 while the bit is clear.
+
+### The context
+
+This chapter names the `flags` field from [Chapter 19](19-structs-arrays-and-pointers.md), can add an enum to the archive from [Chapter 20](20-structs-in-x64dbg-and-type-archives.md), and closes their block with a checkpoint worked by the method from [Chapter 2](02-approaching-an-unknown-program.md). It relies on the bits and XOR from [Chapter 3](03-numbers-bytes-and-text.md), the flags and conditional jumps from [Chapter 4](04-registers-flags-and-jumps.md), and the jump tables from [Chapter 15](15-branches-loops-and-switches.md). File formats, network protocols and Windows APIs are full of flag words and packed fields, so this reading comes up in almost every real program. Next, [Chapter 22](22-just-enough-java.md) and [Chapter 23](23-ghidra-scripting.md) turn to scripting, and Chapter 30, on algorithms and crypto, relies on magic constants.
+
+**If you remember one thing:** the mask says which bits matter, the shift says where a field starts, and the compared value says what it must be.
+
 The next two chapters turn to scripting. [Chapter 22](22-just-enough-java.md) teaches the Java you need, and [Chapter 23](23-ghidra-scripting.md) writes your first Ghidra scripts with the Script Manager and the `GhidraScript` API. They walk functions, strings and references in the programs from Chapters 7 to 21, and end with a script that decodes Chapter 9's `ex3` key, built one step at a time.
 
 Next: [Chapter 22: Just enough Java](22-just-enough-java.md)
