@@ -97,7 +97,7 @@ Some patterns are worth knowing on sight: 1.0 is `0x3FF0000000000000`, 0.5 is `0
 
 "Unordered" means at least one value is NaN, "not a number", the result of something like 0.0 / 0.0. PF, the parity flag, is 1 only in that case, and `jp` jumps when PF is 1.
 
-So don't expect `jl` or `jg` after a floating-point compare. They read SF and OF, which `comisd` always clears. A `ja` or `jb` after `comisd` is simply "greater" or "less", and says nothing about signed or unsigned types.
+So don't expect `jl` or `jg` after a floating-point compare. They read SF and OF, which `comisd` always clears. A `ja` or `jb` after `comisd` is "greater" or "less", and says nothing about signed or unsigned types.
 
 `ucomisd` sets the flags the same way. The two differ only in which NaN values raise an "invalid operation" exception, and programs normally leave that exception switched off. GCC uses `comisd` for `<`, `<=`, `>` and `>=`, and `ucomisd` for `==` and `!=`.
 
@@ -293,5 +293,35 @@ Try each exercise for at least 15 minutes before you look here. Addresses and ex
 | Exercise | Hint | Answer |
 | --- | --- | --- |
 | 13.1 | 14.0625 km per litre is `0.9 / 6.4 * 100` | `range_km(litres, 6.4)`: `litres` in ECX, 6.4 in XMM1. It returns `litres * 0.9 / 6.4 * 100.0` in XMM0. `rest_stops(km)` is `(int)(km / 250.0)`, by `cvttsd2si`. The condition is `km >= 812.0 && stops == 3 && km < 820.0`, from `comisd` with `jb` and `ja`. `km` stays in XMM6 across the second call; `main` saves XMM6 with `movups` because it is non-volatile. The fuel load is **58** litres: 815.625 km, `0x40897D0000000000` in XMM6 |
+
+## Key takeaways
+
+A study guide for this chapter. Read it before you move on, and come back to it when a later chapter builds on this one.
+
+### What's important
+
+- **The XMM registers.** `float` and `double` values live in XMM0 to XMM15, each 128 bits wide. Scalar code uses the low 64 bits for a `double` and the low 32 bits for a `float`.
+- **The suffix gives the type.** `sd` means scalar double and `ss` means scalar single, a `float`. `movsd` loads or stores, and `addsd`, `subsd`, `mulsd` and `divsd` do the arithmetic.
+- **Conversions truncate.** `cvtsi2sd` turns an `int` into a `double`, often after a `pxor` that clears the register. `cvttsd2si` drops the fraction toward zero, like a C cast.
+- **Constants come from `.rdata`.** No instruction loads a floating-point constant directly. Each one is an 8-byte value read RIP-relative, and the decompiler shows it as a number.
+- **`comisd` looks like an unsigned compare.** It sets ZF, PF and CF and always clears SF and OF. So read `ja` and `jb` after it as greater and less, and never expect `jg` or `jl`.
+- **NaN is unordered.** A compare with NaN sets ZF, PF and CF. That is why an `==` test on doubles needs a `jp` as well as a `je`.
+- **Arguments go by position.** Floating-point arguments 1 to 4 use XMM0 to XMM3, and each position has one integer slot and one XMM slot. In `f(int a, double b)`, `b` is in XMM1, and the result comes back in XMM0.
+- **XMM6 to XMM15 survive calls.** A function that keeps a `double` across a call saves one of them with `movups` or `movaps` at its start. The matching load before `ret` is the XMM version of `push rbx` and `pop rbx`.
+
+### What's useful
+
+- **Decode a double with Python.** After `import struct`, `struct.unpack("<d", (0x3FF0000000000000).to_bytes(8, "little"))[0]` prints 1.0. Never read a double's bytes as an integer.
+- **Know common doubles on sight.** 1.0 is `0x3FF0000000000000`, 0.5 is `0x3FE0000000000000` and 100.0 is `0x4059000000000000`. A qword that starts with `3F` or `40` and ends in many zeros is probably a `double`.
+- **Fix the signature in Ghidra.** When Ghidra guesses the parameters wrong, use Edit Function Signature with `double` where it belongs. Ghidra then assigns the XMM registers by position.
+- **Read XMM registers in x64dbg.** They are in the register pane's FPU section, in hex by default. Read XMM0 to XMM3 at a `call` for the arguments, and XMM0 after it for the result.
+- **Read a compare as a sentence.** `comisd a, b` followed by `jb` means "jump if a is below b". Write each test as one line of C before you work out an answer.
+- **Watch variadic calls.** For `printf` and other functions with `...`, the caller passes a `double` in both the XMM register and the integer register of the same position, for example with `movq rdx, xmm0`.
+
+### The context
+
+This chapter extends the calling convention from [Chapter 10](10-the-stack-and-calling-convention.md) to the XMM registers, and reads `-O2` code as in [Chapter 11](11-optimized-code.md). The compares rest on the flags from [Chapter 4](04-registers-flags-and-jumps.md), and the constants on RIP-relative loads from [Chapter 5](05-reading-assembly.md). Prices, physics, sensor readings and game logic all use floating point, and the method stays the same: find where each value comes from and read the compare that decides the branch. [Chapter 14](14-capstone-the-boarding-pass.md) tests Chapters 10 to 13 together, and [Chapter 19](19-structs-arrays-and-pointers.md) meets `movsd` and `movss` again on struct fields.
+
+**If you remember one thing:** after `comisd`, `ja` and `jb` mean greater and less, and the values come from XMM registers and `.rdata`.
 
 Next: [Chapter 14: Capstone: the boarding pass](14-capstone-the-boarding-pass.md)

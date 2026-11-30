@@ -139,6 +139,35 @@ Try each exercise for at least 15 minutes before you look here. Addresses and ex
 
 Hints and expected results for the extra-credit challenges of Chapters 10 to 14 are in each chapter's `lab/solutions/chNN/extra-credit.md`.
 
+## Key takeaways
+
+A study guide for this chapter. Read it before you move on, and come back to it when a later chapter builds on this one.
+
+### What's important
+
+- **Stack strings.** A program can build a string on the stack at runtime, so a strings search misses it. Compilers also do this on their own for short copies, so you have to read the stores.
+- **Little-endian characters.** In a value written to memory, the lowest byte is the first character. Reading the hex digits from left to right gives the characters in reverse order.
+- **The write size is the character count.** A `qword` write holds 8 characters, a `dword` 4, a `word` 2 and a `byte` 1. The size is in the memory operand or the register name.
+- **Sort writes by offset.** The optimizer may write the parts of a buffer in any order. Sort them by stack offset, check there are no gaps, and leave out the zero terminator.
+- **No tail call through a local buffer.** A function that passes a pointer to its own local buffer must keep its frame alive until the call returns. So it can't end with a tail call, even at `-O2`.
+- **Break on the API, then walk back up.** Put a breakpoint on the library function the check must use, then read the call stack back to the program. This finds the interesting code in a large program.
+- **A value is not an explanation.** A result read from a register shows one case. A full answer explains how the value is computed, so it works for any input.
+
+### What's useful
+
+- **Turn numbers into characters.** In the Listing, right-click a number and use Convert to see it as characters. In Python, `(0x...).to_bytes(4, "little")` does the same for a 4-byte value.
+- **Break on a DLL function.** Open the Symbols tab, select `msvcrt.dll`, find the function such as `strcmp`, and press F2 on it.
+- **Check the Call Stack tab on every stop.** A breakpoint on a DLL function also stops for the C runtime's startup code. Continue until the chain leads back to the program.
+- **Run to user code.** Alt+F9 takes you out of the DLL and stops right after the call, back in the program's own code. Label what you find with `:`.
+- **Find which frame owns a buffer.** Compare the buffer's address with RSP at each level of the call stack. The buffer belongs to the frame whose range contains it.
+- **Work a checkpoint with a plan.** Use the method from Chapter 2 and the [analysis notes template](../templates/analysis-notes.md). Split the time between anchors, static analysis, a check in x64dbg and the write-up.
+
+### The context
+
+This capstone brings together the calling convention from [Chapter 10](10-the-stack-and-calling-convention.md), optimized code from [Chapter 11](11-optimized-code.md), stripped builds from [Chapter 12](12-library-code-and-stripped-builds.md) and floating point from [Chapter 13](13-floating-point.md). It also leans on little-endian bytes from [Chapter 3](03-numbers-bytes-and-text.md) and the method from [Chapter 2](02-approaching-an-unknown-program.md). Static analysis to find how something is built, and the debugger to read it from memory, is the pairing you will use on every real target. Part 4 starts in [Chapter 15](15-branches-loops-and-switches.md) and ends with the next checkpoint in [Chapter 18](18-wide-strings-and-command-line-arguments.md).
+
+**If you remember one thing:** when a strings search finds nothing, read the stores, and let the library call show you where to look.
+
 **Coming next.** Chapters 15 to 18 cover control flow and data: a menu program with a `switch`, loops of each kind, recursion and global data. You will recover jump tables, recognize loop shapes in assembly, and read code without the decompiler. In x64dbg you add conditional breakpoints, the command line and the graph view.
 
 Next: [Chapter 15: Branches, loops and switches](15-branches-loops-and-switches.md)
