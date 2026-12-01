@@ -1,6 +1,36 @@
 # reverselearning (portable-re-lab)
 
-A portable reverse-engineering lab kit for Windows, plus a beginner training course that uses it.
+A beginner's course in reverse engineering Windows programs, and a portable lab kit to do it in.
+
+## Start here
+
+**Who it's for.** You can write simple programs in some language (variables, `if`, loops, functions), but you have never read assembly or used a disassembler or a debugger. No C or security background is needed: [Chapter 0](docs/chapters/00-a-c-refresher.md) is a short C refresher.
+
+**What you'll be able to do.** Take a small program you have never seen, work out what it does and how it decides things, prove it with static analysis (Ghidra) and dynamic analysis (x64dbg), and write up the evidence. Along the way you learn to read x86-64 assembly, follow the stack and calls, recover data structures, and automate analysis with Ghidra scripts.
+
+**How long it takes.** About 50 hours over Chapters 0 to 23, at your own pace. Each chapter states its time, and most take one to three hours.
+
+**What you'll analyze.** Only the course's own practice programs: small, harmless C programs built for each chapter (password and serial checks, decoders, data structures, a few blind checkpoints). You build them yourself from source in `lab/`, so you can check every finding afterwards.
+
+**Which tools.** Ghidra (disassembler and decompiler), x64dbg (debugger), the GCC toolchain from w64devkit, and the Note Atlas for your notes. The kit installs all of them into one folder; nothing is installed on Windows.
+
+**How to start.**
+
+1. Read [Chapter 0](docs/chapters/00-a-c-refresher.md) if C is new to you.
+2. Follow [Chapter 1](docs/chapters/01-setting-up-the-lab.md): set up a Windows VM, build the kit (below), and solve your first program.
+3. Continue through the [chapter list](docs/chapters/README.md).
+
+Two parts of this repo do different jobs:
+
+- **The course** (`docs/`, `lab/`): what you read and the programs you analyze.
+- **The lab kit** (`scripts/Build-PortableRE.ps1`, `atlas/`): the tools you analyze them with, built into a portable `RE-Portable\` folder.
+
+## Safety
+
+- Analyze only software you own or have permission to examine. The course only ever uses its own practice programs.
+- Work in a virtual machine, and take snapshots. Never run an unfamiliar executable on your personal or work computer.
+- There is no malware in this course. If you go on to malware analysis, keep it in an isolated VM, away from your personal networks and accounts.
+- Crackmes (programs written to be reversed), authorized analysis of software you are allowed to examine, and malware analysis are different activities with different rules. [Chapter 1](docs/chapters/01-setting-up-the-lab.md) explains the lab rules.
 
 ## What you get
 
@@ -19,7 +49,7 @@ The repo also has:
 
 - `lab/`: the practice programs, one folder per chapter that introduces programs (for example `lab/ch07/`: a plain-text password and a name-based serial). Spoilers, answer checks and extra-credit hints are in `lab/solutions/chNN/`.
 - `atlas/`: the Note Atlas app (a Windows PowerShell server and a browser app), which the build copies into the kit.
-- `docs/`: the course, as [chapters](docs/chapters/README.md) in parts (23 written so far). Each chapter teaches its own background, then hands-on exercises, and the last chapter of each part ends with a blind checkpoint. Also running [Ghidra](docs/ghidra-reference.md) and [x64dbg](docs/x64dbg-reference.md) references and the [roadmap](docs/roadmap.md).
+- `docs/`: the course, as [chapters](docs/chapters/README.md) in parts (Chapters 0 to 23 written so far), plus a [glossary](docs/glossary.md), [compiler idioms](docs/idioms.md) and [troubleshooting](docs/troubleshooting.md). Each chapter teaches its own background, then hands-on exercises, and the last chapter of each part ends with a blind checkpoint. Also running [Ghidra](docs/ghidra-reference.md) and [x64dbg](docs/x64dbg-reference.md) references and the [roadmap](docs/roadmap.md).
 
 Requires Windows with PowerShell 5.1 or later. Use a VM for practice.
 

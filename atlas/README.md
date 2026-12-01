@@ -35,7 +35,8 @@ powershell -ExecutionPolicy Bypass -File .\atlas\Start-Atlas.ps1 [-Notes D:\note
 | Branches | 4 | Conditional jumps; choosing the jump fills in its condition |
 | Listings | 5 | Assembly beside the C it comes back to, with Markdown notes |
 | Patch plans | 5 | Bytes now and new bytes; a row turns red when the lengths differ |
-| Hypotheses, Answer, Open questions | 2 | As in the template |
+| Hypotheses | 2 | Each guess with its evidence, the test, what the test showed, the result and your revised conclusion (Chapter 9's decoy exercise uses all five) |
+| Answer, Open questions | 2 | As in the template |
 | Journal | 1 | Dated Markdown notes |
 
 Other pages:
@@ -44,6 +45,7 @@ Other pages:
 - **Report:** the notes as one Markdown page; **Export .md** saves it.
 - **Search:** every program at once. An address matches with or without the image base.
 - **Tools:** the course's calculators, each tagged with its chapter.
+- **Glossary:** the course glossary (`docs/glossary.md`, copied into the kit by the build), filtered as you type.
 - **Settings:** your name, the theme, and the chapter you have reached (later parts and tools are hidden until then).
 
 Offsets are stored as offsets from the image base (`0x14d4`), as Chapter 2 asks. Typing a full address such as `0x1400014d4` converts it, and the address with the image base is shown under each offset.

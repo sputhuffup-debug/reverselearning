@@ -102,6 +102,9 @@ try {
         Write-Result (@(400, 403, 404) -contains $r.Status) "GET $bad is refused" "($($r.Status))"
     }
 
+    $r = Invoke-Http GET '/api/glossary'
+    Write-Result ($r.Status -eq 200 -and $r.Body -match '(?m)^### Register' -and $r.Type -match 'text/markdown') 'GET /api/glossary serves the course glossary' "($($r.Status))"
+
     Write-Host "Saving and reading notes"
     # Non-ASCII text built from code points, so this file stays ASCII (Windows PowerShell 5.1 reads
     # a file without a BOM as ANSI).

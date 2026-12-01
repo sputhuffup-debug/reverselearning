@@ -28,7 +28,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$AtlasVersion = '1.0.0'
+$AtlasVersion = '1.1.0'
 $SchemaVersion = 1
 $AppDir = Join-Path $PSScriptRoot 'app'
 if (-not $Notes) { $Notes = Join-Path (Split-Path $PSScriptRoot -Parent) 'notes' }
@@ -159,6 +159,13 @@ function Invoke-Api {
         $count = @(Get-ChildItem -LiteralPath (Join-Path $Notes 'programs') -Filter '*.json').Count
         return Send-Json $Context 200 @{ app = 'Note Atlas'; version = $AtlasVersion; schema = $SchemaVersion; notes = $Notes; programs = $count
                                         powershell = $PSVersionTable.PSVersion.ToString() }
+    }
+    if ($parts.Count -eq 1 -and $parts[0] -eq 'glossary' -and $Method -eq 'GET') {
+        # The kit has a copy next to this script; run from the repo, it reads docs\glossary.md.
+        foreach ($g in @((Join-Path $PSScriptRoot 'glossary.md'), (Join-Path (Split-Path $PSScriptRoot -Parent) 'docs\glossary.md'))) {
+            if (Test-Path -LiteralPath $g) { return Send-Response $Context 200 ([IO.File]::ReadAllText($g, $Utf8)) 'text/markdown; charset=utf-8' }
+        }
+        return Send-Error $Context 404 'no glossary'
     }
     if ($parts.Count -eq 1 -and $parts[0] -eq 'shutdown' -and $Method -eq 'POST') {
         $script:StopRequested = $true

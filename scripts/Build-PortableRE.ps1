@@ -288,6 +288,15 @@ try {
     $atlasSrc = Join-Path $RepoRoot 'atlas'
     if (Test-Path -LiteralPath (Join-Path $atlasSrc 'Start-Atlas.ps1')) {
         Copy-ChangedFile $atlasSrc (Join-Path $Destination 'atlas')
+        # The course glossary, which the Atlas shows on its Glossary page.
+        $glossary = Join-Path $RepoRoot 'docs\glossary.md'
+        $kitGlossary = Join-Path $Destination 'atlas\glossary.md'
+        if (Test-Path -LiteralPath $glossary) {
+            if (-not (Test-Path -LiteralPath $kitGlossary) -or (Get-FileHash -LiteralPath $glossary).Hash -ne (Get-FileHash -LiteralPath $kitGlossary).Hash) {
+                Copy-Item -LiteralPath $glossary $kitGlossary -Force
+                Write-Host "  Copied the course glossary."
+            }
+        }
     } else {
         Write-Warning "No atlas\ folder next to scripts\ ($atlasSrc); the Note Atlas is not installed."
     }

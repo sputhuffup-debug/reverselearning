@@ -73,8 +73,9 @@ const SECTIONS = [
   { id: 'patches', chapter: 5, title: 'Patch plans', table: true, about: 'A patch keeps the same length. Plan it here before you make it.',
     cols: [COL('offset', 'Offset', 'addr'), COL('original', 'Bytes now', 'mono'), COL('replacement', 'New bytes', 'mono'), COL('effect', 'Effect'),
       COL('status', 'Status', 'select', { options: ['planned', 'applied', 'reverted'] })] },
-  { id: 'hypotheses', chapter: 2, title: 'Hypotheses', table: true, numbered: 'H', about: 'Each guess with its evidence, its test and the result.',
-    cols: [COL('text', 'Hypothesis'), COL('evidence', 'Evidence'), COL('test', 'Test'), COL('result', 'Result', 'select', { options: ['open', 'confirmed', 'refuted'] })] },
+  { id: 'hypotheses', chapter: 2, title: 'Hypotheses', table: true, numbered: 'H', about: 'Each guess with its evidence, the test you ran, what it showed, and your conclusion afterwards. Keep refuted guesses: they stop you testing the same idea twice.',
+    cols: [COL('text', 'Hypothesis'), COL('evidence', 'Evidence'), COL('test', 'Test'), COL('showed', 'What the test showed'),
+      COL('result', 'Result', 'select', { options: ['open', 'confirmed', 'refuted'] }), COL('revised', 'Revised conclusion')] },
   { id: 'answer', chapter: 2, title: 'Answer', about: 'The answer, and the shortest way to show it is right.' },
   { id: 'questions', chapter: 2, title: 'Open questions', table: true, about: 'Anything you saw but didn\'t explain.',
     cols: [COL('text', 'Question'), COL('answer', 'Answer, once you know'), COL('status', 'Status', 'select', { options: ['open', 'answered'] })] },
@@ -98,6 +99,7 @@ function migrate(doc) {
   doc.triage = Object.assign({ kind: '', sections: '', packed: 'unsure', packedWhy: '', imports: '', strings: '', firstRun: '' }, doc.triage || {});
   doc.answer = Object.assign({ text: '', proof: '' }, doc.answer || {});
   for (const s of SECTIONS) if (s.table && !Array.isArray(doc[s.id])) doc[s.id] = [];
+  for (const x of doc.hypotheses) { if (x.showed == null) x.showed = ''; if (x.revised == null) x.revised = ''; }
   if (!Array.isArray(doc.listings)) doc.listings = [];
   if (!Array.isArray(doc.journal)) doc.journal = [];
   return doc;
@@ -546,7 +548,7 @@ function toMarkdown(d) {
   }
   if (show('patches') && d.patches.length) { L.push('## Patch plans', ''); tbl(['Offset', 'Bytes now', 'New bytes', 'Effect', 'Status'], d.patches.map(p => [code(p.offset), code(p.original), code(p.replacement), p.effect, p.status])); }
   L.push('## Hypotheses', '');
-  tbl(['#', 'Hypothesis', 'Evidence', 'Test', 'Result'], d.hypotheses.map((x, i) => ['H' + (i + 1), x.text, x.evidence, x.test, x.result]));
+  tbl(['#', 'Hypothesis', 'Evidence', 'Test', 'What it showed', 'Result', 'Revised conclusion'], d.hypotheses.map((x, i) => ['H' + (i + 1), x.text, x.evidence, x.test, x.showed, x.result, x.revised]));
   L.push('## Answer', '', d.answer.text || '', '');
   if (d.answer.proof) L.push(d.answer.proof, '');
   L.push('## Open questions', '');
@@ -625,6 +627,44 @@ async function viewSearch(q) {
       h('ul', {}, found.slice(0, 20).map(f => h('li', {}, h('a', { href: '#/p/' + d.id, onclick: e => { e.preventDefault(); location.hash = '#/p/' + d.id; setTimeout(() => goToSection(f.path.split('.')[0]), 100); } }, titleOf(f.path)), ': ', h('code', {}, snip(f.text))))))));
 }
 
+// The course glossary (docs/glossary.md, which the build copies into the kit): one "### Term"
+// heading per entry. The page filters it as you type.
+let glossaryCache = null;
+async function viewGlossary(q) {
+  state.doc = null; state.id = null; renderSidebar();
+  const input = h('input', { type: 'search', value: q, placeholder: 'Filter terms, such as "stack" or "XREF"', 'aria-label': 'Filter the glossary', class: 'search-big' });
+  const list = h('div', { class: 'glossary' });
+  main().replaceChildren(h('article', { class: 'markdown-body' }, h('h1', {}, 'Glossary'),
+    h('p', {}, 'Short, practical definitions of the terms the course uses, each with the chapter that teaches it.'), input, list));
+  if (glossaryCache == null) {
+    try {
+      const res = await fetch('/api/glossary');
+      if (!res.ok) throw new Error(res.status === 404 ? 'The glossary file is missing. Rebuild the kit to copy it.' : res.statusText);
+      glossaryCache = parseGlossary(await res.text());
+    } catch (e) { list.replaceChildren(h('p', { class: 'warn' }, e.message)); return; }
+  }
+  const draw = () => {
+    const needle = input.value.trim().toLowerCase();
+    const hits = glossaryCache.filter(g => !needle || g.term.toLowerCase().includes(needle) || g.body.toLowerCase().includes(needle));
+    list.replaceChildren(h('p', { class: 'muted' }, hits.length + ' of ' + glossaryCache.length + ' terms'),
+      ...hits.map(g => h('div', { class: 'gloss-entry' }, h('h3', {}, g.term), h('div', { html: Markdown.render(g.body.replace(/\]\((?!https?:)(\.\.\/)*([\w-]+\/)*/g, '](https://github.com/sputhuffup-debug/reverselearning/blob/main/docs/$2')) }))));
+  };
+  input.addEventListener('input', draw);
+  draw();
+  input.focus();
+}
+function parseGlossary(md) {
+  const out = [];
+  let cur = null;
+  for (const line of md.replace(/\r/g, '').split('\n')) {
+    const m = line.match(/^###\s+(.+)$/);
+    if (m) { cur = { term: m[1].trim(), body: '' }; out.push(cur); }
+    else if (/^#{1,2}\s/.test(line)) cur = null;
+    else if (cur) cur.body += line + '\n';
+  }
+  return out;
+}
+
 function viewSettings() {
   state.doc = null; state.id = null; renderSidebar();
   const s = { analyst: Settings.get('analyst', ''), theme: Settings.get('theme', 'auto'), chapter: String(reached()) };
@@ -686,6 +726,7 @@ async function route() {
     } else if (hash === '#/tools') { saveSoon.flush(); viewTools(); }
     else if (hash.startsWith('#/search')) { saveSoon.flush(); const q = decodeURIComponent((hash.split('q=')[1] || '')); await viewSearch(q); }
     else if (hash === '#/settings') { saveSoon.flush(); viewSettings(); }
+    else if (hash.startsWith('#/glossary')) { saveSoon.flush(); await viewGlossary(decodeURIComponent(hash.split('q=')[1] || '')); }
     else if (hash.startsWith('#sec-')) { /* in-page link */ }
     else { saveSoon.flush(); viewHome(); }
   } catch (e) {

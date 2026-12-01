@@ -2,13 +2,14 @@
 
 The course in order. Each chapter teaches one topic end to end: the background it needs, then hands-on exercises on practice programs in `lab/`. Each one states how long it takes, ends with questions to check yourself, extra credit and a **Key takeaways** study guide, and builds on the chapters before it. The last chapter of each group ends with a blind **checkpoint**: a program you solve without its source.
 
-Start with [Chapter 1](01-setting-up-the-lab.md). The programs for a chapter are in `lab/chNN/`; build them with `make chNN` from `Devkit.cmd` (or `make` for all of them). Spoilers, answer checks and extra-credit hints are in `lab/solutions/chNN/`.
+New to C? Start with [Chapter 0](00-a-c-refresher.md), a short refresher on the C that decompilers show. Otherwise start with [Chapter 1](01-setting-up-the-lab.md), which sets up the lab and ends with your first reverse-engineered program. The programs for a chapter are in `lab/chNN/`; build them with `make chNN` from `Devkit.cmd` (or `make` for all of them). Spoilers, answer checks and extra-credit hints are in `lab/solutions/chNN/`.
 
 ## Part 1: Getting started
 
 | Chapter | What you learn |
 | --- | --- |
-| [1. Setting up the lab](01-setting-up-the-lab.md) | The VM, the portable kit and its launchers, building the practice programs |
+| [0. A C refresher](00-a-c-refresher.md) (optional) | Types, functions, `if`, loops, arrays, strings, pointers and structs as a decompiler shows them; what a compiler does |
+| [1. Setting up the lab](01-setting-up-the-lab.md) | Safety, the VM, the portable kit and its launchers, building the practice programs, and a first password found in Ghidra |
 | [2. How to approach an unknown program](02-approaching-an-unknown-program.md) | Triage, hypotheses, naming and notes; a worked triage and the first checkpoint |
 
 ## Part 2: Foundations
@@ -64,4 +65,7 @@ Parts 7 (Programs and Windows: C++, the PE format, DLLs, 32-bit code, the debugg
 ## Also useful
 
 - [Ghidra reference](../ghidra-reference.md) and [x64dbg reference](../x64dbg-reference.md): every tool feature the course teaches, with the chapter that covers it.
+- [Glossary](../glossary.md): short definitions of every term the course uses, with the chapter that teaches it. Also searchable in the Note Atlas.
+- [Compiler idioms](../idioms.md): instruction patterns you will see again and again, and what they usually mean.
+- [Troubleshooting](../troubleshooting.md): decision trees for when a tool or build misbehaves.
 - [Analysis notes template](../templates/analysis-notes.md): copy it for each program you analyze, or keep the same notes in the kit's [Note Atlas](../../atlas/README.md) (`Atlas.cmd`), which also has the course's calculators.
