@@ -132,7 +132,7 @@ Does it say "ERROR: debugger not found"?
 - The debugger pauses a new program before its own code runs, at a "System breakpoint" or "Entry breakpoint". Press F9 to run on.
 - A console program opens its own console window. When it asks for input, type in that window, not in x64dbg. It may be behind x64dbg's window.
 
-**Arguments with spaces.** Pass a program and its arguments after the launcher's name: `x64dbg.cmd bin\ch18\args.exe "two words"`. Quote any argument with a space in it.
+**Arguments with spaces.** Pass a program and its arguments after the launcher's name: `x64dbg.cmd bin\ch18\ex5.exe "two words"`. Quote any argument with a space in it.
 
 ## The Devkit shell opens in the wrong folder or `make` fails
 
