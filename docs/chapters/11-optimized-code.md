@@ -6,13 +6,13 @@ In this chapter you read programs you already solved, rebuilt with `-O2`. You le
 
 Almost every program you will meet outside this course is a release build. Installers, games, drivers and Windows itself are compiled with optimization, so `-O0` code is the exception. If you can only read `-O0` code, you can only read code built for debugging.
 
-You also learn to match functions between an `-O0` and an `-O2` build with Ghidra's Version Tracking. And you see when a tail call hides a step from x64dbg's call stack.
+Then you build one small program at three levels and compare them, to see why no listing is "the" answer. You also learn to match functions between an `-O0` and an `-O2` build with Ghidra's Version Tracking. And you see when a tail call hides a step from x64dbg's call stack.
 
-**Time:** about 2 hours 15 minutes (1 hour reading, 1 hour 15 minutes hands-on). **Before this chapter:** [Chapter 10](10-the-stack-and-calling-convention.md). **Programs:** `lab/ch11`, built with `make ch11`.
+**Time:** about 2 hours 55 minutes (1 hour 10 minutes reading, 1 hour 45 minutes hands-on). **Before this chapter:** [Chapter 10](10-the-stack-and-calling-convention.md). **Programs:** `lab/ch11`, built with `make ch11`.
 
 ## The programs
 
-The `lab/ch11` folder holds no sources of its own. Its Makefile builds programs from earlier chapters again, with `-O2`:
+The `lab/ch11` folder holds one source of its own, `levels.c`. Its Makefile builds programs from earlier chapters again with `-O2`, and builds `levels.c` at three levels:
 
 | Program | Source | Built with | What it is |
 | --- | --- | --- | --- |
@@ -20,17 +20,18 @@ The `lab/ch11` folder holds no sources of its own. Its Makefile builds programs 
 | `ex2o2.exe` | [ex2\_serial.c](../../lab/ch07/ex2_serial.c) | `-O2` | Chapter 7's serial from a name |
 | `ex3o2.exe` | [ex3\_crackme.c](../../lab/ch09/ex3_crackme.c) | `-O2` | Chapter 9's hidden key and debugger check |
 | `ex4o2.exe` | [ex4\_chain.c](../../lab/ch10/ex4_chain.c) | `-O2` | Chapter 10's access code, checked through a chain of calls |
+| `lv0.exe`, `lv1.exe`, `lv2.exe` | [levels.c](../../lab/ch11/levels.c) | `-O0`, `-O1`, `-O2` | A small calculation with a helper and a loop, for [Exercise 11.4](#exercise-114-compare-optimization-levels-30-min) |
 
-You know what each of them does, so every difference from the earlier builds comes from the optimizer. The exercises use `ex2o2` and `ex4o2`; `ex1o2` and `ex3o2` are for the extra credit.
+You know what each of the first four does, so every difference from the earlier builds comes from the optimizer. Exercises 11.1 to 11.3 use `ex2o2` and `ex4o2`, Exercise 11.4 uses the `lv` builds, and `ex1o2` and `ex3o2` are for the extra credit.
 
 **Compile** with `make`. Open `RE-Portable\Devkit.cmd`; its shell starts in the repo's `lab` folder. Then run:
 
 ```bash
 make ch07 ch10   # rebuilds bin/ch07/ and bin/ch10/ if you cleaned them
-make ch11        # builds bin/ch11/ex1o2.exe ... ex4o2.exe
+make ch11        # builds bin/ch11/ex1o2.exe ... ex4o2.exe, and lv0.exe, lv1.exe, lv2.exe
 ```
 
-Every program gets the usual `-O0 -s -Wall`. For these four, the Chapter 11 Makefile adds `-O2` after it, and the last `-O` option wins. `make` prints each `gcc` command it runs, so you can check that the programs got `-O2`.
+Every program gets the usual `-O0 -s -Wall`. For the first four, the Chapter 11 Makefile adds `-O2` after it, and the last `-O` option wins. The `lv` builds get `-O0`, `-O1` or `-O2` the same way. `make` prints each `gcc` command it runs, so you can check that the programs got `-O2`.
 
 Import `ex2o2` and `ex4o2` into your Ghidra project and analyze them with the default options. Keep `ex2.exe` from Chapter 7 and `ex4.exe` from Chapter 10 in the same project, analyzed and renamed.
 
@@ -534,6 +535,78 @@ Two details are worth noting. The `-O0` test `jns` and the `-O2` test `js` jump 
 
 **Common mistakes.** The functions may sit in a different order than in the `-O0` build, so match them by what they do, not by address. If a `jmp` target shows as a `LAB_` label instead of a function, Ghidra did not create a function there. Check whether the target is the start of a function you already know.
 
+## Why compiler output varies
+
+**Understand.** This chapter shows one compiler at two levels. Many more things change the machine code built from the same source:
+
+| What changes | Example of its effect |
+| --- | --- |
+| Compiler and version | GCC, Clang and MSVC pick different instructions; GCC 13 and GCC 14 may differ too |
+| Target architecture | x64, 32-bit x86 and ARM have different registers, so every listing differs |
+| Optimization level | `-O0`, `-O1`, `-O2`, `-O3` and `-Os` each turn on different changes |
+| Build configuration | Debug or release, stripped or not, extra flags such as `-march` or `-fno-inline` |
+| Calling convention | Windows x64 passes the first argument in RCX; Linux x64 uses RDI |
+| Source changes | One added line can change which helpers are inlined or which registers are used |
+
+So no listing is "the" assembly for a piece of C. The listings in this course are representative, not guaranteed. What stays the same is the behaviour: the same input gives the same output.
+
+This is why reverse engineering is not translating assembly back into C line by line. The original lines may be merged, reordered or gone. You recover what the code does: its inputs, its checks, its calculations and its outputs. Your pseudo-code can be correct even if it looks nothing like the original source.
+
+**Observe.** One small function at three levels, from MinGW GCC 13:
+
+```c
+int area(int w) {
+    int h = 3;
+    return w * h;
+}
+```
+
+```
+-O0                                   -O1 and -O2
+push rbp                              lea eax, [rcx+rcx*2]
+mov  rbp, rsp                         ret
+sub  rsp, 0x10
+mov  dword ptr [rbp+0x10], ecx        ; w saved in its home slot
+mov  dword ptr [rbp-0x4], 0x3         ; h = 3, a local in the frame
+mov  eax, dword ptr [rbp+0x10]        ; EAX = w
+imul eax, dword ptr [rbp-0x4]         ; EAX = w * h
+add  rsp, 0x10
+pop  rbp
+ret
+```
+
+Step by step, for `w` = 7: at `-O0`, the frame slot `[rbp-0x4]` holds 3, EAX becomes 7, then `imul` makes EAX 21. At `-O1`, RCX holds 7 and `lea` computes 7 + 7 × 2 = 21 in one step. The local `h` is gone: the compiler knew it was always 3. The multiply became a `lea`. Both return 21 in EAX.
+
+Here `-O1` and `-O2` give the same two lines. For a larger function they often differ.
+
+## Exercise 11.4: Compare optimization levels (30 min)
+
+**Practice.** [levels.c](../../lab/ch11/levels.c) is a new, short program. `make ch11` builds it three times: `lv0.exe` at `-O0`, `lv1.exe` at `-O1` and `lv2.exe` at `-O2`. The Makefile sets `CFLAGS_lv0 = -O0`, `CFLAGS_lv1 = -O1` and `CFLAGS_lv2 = -O2`. They go after the default `-O0`, and GCC uses the last `-O` it sees.
+
+Read the source first. It has a helper function, `square`, called from a loop in `sum_squares`. It has a calculation with constants, `hours * 60 * 60`, a local `copy` that only repeats `n`, and the expression `copy * 10 / 2`.
+
+1. **Predict first.** Before you look at any listing, write down for each build: does `square` still exist as a function? Does the program compute `hours * 60 * 60` when it runs, or does the number 86400 appear? Where does `copy` live? How is `copy * 10 / 2` done?
+2. Run all three with the same input, such as `10`. In the Devkit shell: `echo 10 | bin/ch11/lv0.exe`, then the same for `lv1` and `lv2`. Compare the output and the exit codes.
+3. Dump each build's code into a text file: `objdump -d -M intel bin/ch11/lv0.exe > lv0.txt`, and the same for `lv1` and `lv2`. The programs are stripped, so objdump shows no names. Find `main` in Ghidra first (step 4), from the "Out of range." string, and search the text file for its address.
+4. Import `lv0`, `lv1` and `lv2` into Ghidra. Compare `main` in the Listing and in the decompiler for each.
+5. Check your predictions and answer these questions in your notes:
+   - Which instructions changed? Pick one source line and list its instructions in each build.
+   - Did any variables disappear? Look for frame slots such as `[rbp-0x8]` at `-O0`, and for the same values at `-O1` and `-O2`.
+   - Was a function inlined? Count the `call` instructions in `main` and the functions Ghidra lists.
+   - Was a calculation simplified? Look for `0x15180` (86400), and for how the program multiplies by 5.
+   - Does the decompiler still show the same structure: the range check, the loop and the three `printf` calls?
+   - What behaviour stayed the same?
+
+**Write down:** a table with one row per question and one column per build, and one sentence on what stayed the same.
+
+**Why this step matters.** You will rarely know which compiler, version or flags built a program. Seeing one source change shape three times teaches you to look for behaviour, not for a particular listing.
+
+**What to look at.** At `-O0`, every local gets a frame slot and each helper is a separate function you reach by `call`. At `-O1` and `-O2`, look for constants that the compiler worked out, loops that run in registers, and a range check written as one compare. The [worked examples](#worked-example-an-inlined-helper) above show the shapes. Your own GCC version decides the exact lines, so describe what you see.
+
+**Common mistakes.** Expecting `-O0` to do no simplifying at all. GCC folds some constant arithmetic even at `-O0`, so check before you assume. Comparing the wrong functions: the MinGW runtime adds many functions that are the same in all three builds. Start from `main` in each.
+
+**Apply.** The [optimization ladder](#1-the-optimization-ladder-for-ex2-) and [Which functions survive in ex4?](#2-which-functions-survive-in-ex4-) challenges under Beyond this chapter ask the same questions about a program you have already solved, without the step-by-step help.
+
 ## Quick reference
 
 Add this row to your cheat sheet.
@@ -555,6 +628,10 @@ Add this row to your cheat sheet.
 7. A function ends with `jmp` to another function instead of `call` and `ret`. What is that called, and what does it mean for the call stack in x64dbg?
 8. Why can `return f(x) + 1;` never become a tail call?
 9. In Version Tracking, why do you accept the data matches before you run Data Reference Match?
+10. Name four things besides the optimization level that change the machine code built from the same source.
+11. A classmate's listing of the same function differs from yours. Is one of you wrong?
+12. At `-O0`, `int h = 3; return w * h;` keeps `h` in a frame slot. Where is `h` at `-O2`?
+13. Why is reverse engineering not translating assembly back into C line by line?
 
 <details><summary>Answers</summary>
 
@@ -567,6 +644,10 @@ Add this row to your cheat sheet.
 7. A tail call. The middle function leaves no return address behind, so it is missing from the call stack.
 8. The add happens after `f` returns, so the function still has work to do. A `jmp` would return straight to the caller and skip it.
 9. Reference correlators only use matches you have accepted. Without accepted data, Data Reference Match has nothing to build on.
+10. Any four of: the compiler and its version, the target architecture, the build configuration (debug or release, flags, stripping), the calling convention, and changes to the source.
+11. Not necessarily. A different compiler, version or flags gives different code. Check that both do the same thing for the same input.
+12. Nowhere. The compiler knows it is always 3 and folds it into the multiply, for example `lea eax, [rcx+rcx*2]`.
+13. Lines can be merged, reordered, inlined or removed, so there is no one-to-one match. You recover what the code does, not the exact source.
 
 </details>
 
@@ -685,6 +766,7 @@ Try each exercise for at least 15 minutes before you look here. Addresses and ex
 | 11.1 | Search `main` for `shl` and `sub`, or `imul` | `make_serial` was inlined into `main`; `h * 31` is done as `(h << 5) - h` or with `imul`; the keygen still works |
 | 11.2 | Reference correlators only use matches you have accepted | Exact bytes match the runtime functions; Data Reference Match pairs `main` through its strings; `make_serial` has no partner because it no longer exists in `ex2o2` |
 | 11.3 | Look at the last instruction of each small function | `rotl` was inlined as `rol`; `check_access` and `check_zone` end in `jmp`; arguments 5 and 6 are at `[rbp+0x30]` and `[rbp+0x38]` in `ex4`, and `[rsp+0x28]` and `[rsp+0x30]` in `ex4o2`; the multiply implements `% 100000000` in both builds |
+| 11.4 | Count the `call` instructions in each `main`, and search for `0x15180` | Representative for MinGW GCC 13; your version may differ. `lv0` keeps `square` and `sum_squares` as functions, gives every local a frame slot, and computes `hours * 60 * 60` at runtime (GCC already turns it into `imul ..., 0xe10`, which is 3600, and `copy * 10 / 2` into a shift and an add, even at `-O0`). In `lv1` and `lv2` both helpers are inlined into `main`, `copy`, `hours` and `seconds` have no storage, 86400 (`0x15180`) is a constant, `* 5` is an `imul` or `lea`, the loop runs in registers with its test at the bottom, and the range check is one `cmp` against 99 after subtracting 1. `lv1` and `lv2` differ only in small choices. The decompiler shows the same range check, loop and three `printf` calls for all three. The output and exit code are the same for every input |
 
 ## Key takeaways
 
@@ -699,6 +781,7 @@ A study guide for this chapter. Read it before you move on, and come back to it 
 - **Arithmetic tricks.** `lea` and shifts often do multiplies. A large "magic" constant followed by a shift is a division by a constant, and a multiply back and a `sub` after it make a `%`.
 - **Reshaped loops.** A rotated loop has one test before it and one at the bottom, a `do`-`while` inside an `if`. Counters can become pointers, and a run of near-identical blocks is an unrolled loop.
 - **Tail calls.** `return g(x);` can become `jmp g`. The middle function leaves no return address, so x64dbg's call stack skips it.
+- **Output varies, behaviour doesn't.** Compiler, version, target, optimization level, build configuration, calling convention and source changes all change the code. No listing is "the" answer, so recover what the code does, not the original lines.
 - **Anchors first.** Start from string references, calls to known library functions and distinctive constants. Then work outward one register at a time, asking where each value came from.
 
 ### What's useful
@@ -708,6 +791,7 @@ A study guide for this chapter. Read it before you move on, and come back to it 
 - **Signed or unsigned.** `movsx`, `sar` instead of `shr`, and a `sar ..., 0x1f` with a `sub` mark a signed division.
 - **Spot a tail call.** A tail call is a `jmp` to the start of another function, usually at the end of a block. In Ghidra its target is a function name, not a `LAB_` label.
 - **Version Tracking.** Tools → Run Tool → Version Tracking pairs functions between two builds and carries your names across. Run Exact Function Bytes Match, then Exact Data Match, accept the data matches, then run Data Reference Match.
+- **Compare builds.** `make ch11` builds `levels.c` as `lv0`, `lv1` and `lv2`. Dump each with `objdump -d -M intel` and compare `main`: count the calls, look for frame slots and for constants the compiler worked out.
 - **Two programs in one CodeBrowser.** File → Open puts each program in its own tab above the Listing. The decompiler follows the tab you clicked last, so check the tab name.
 - **Step through a tail call.** F7 and F8 both follow a `jmp`. Use F7 at a `call` you want to follow, because F8 runs the whole chain at once.
 

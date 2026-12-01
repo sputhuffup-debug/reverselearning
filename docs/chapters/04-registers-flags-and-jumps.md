@@ -1,10 +1,10 @@
 # Chapter 4: Registers, flags and jumps
 
-This chapter covers the CPU's own storage: the general-purpose registers, their smaller parts, the instruction pointer, and the flags that decide every branch. You will run tiny assembly functions to watch a register change piece by piece and to see which flags a compare sets.
+This chapter covers the CPU's own storage: the general-purpose registers, their smaller parts, the instruction pointer, and the flags that decide every branch. You will see how a few lines of C become register work, run tiny assembly functions to watch a register change piece by piece, and predict which way a compare and jump will go before you check it.
 
 Almost every check a reverser cares about ends in a compare and a conditional jump. In [Chapter 8](08-first-steps-in-x64dbg.md) you will read RCX, RDX and RAX at a `call` in x64dbg and flip ZF to change a branch. Knowing which flag each jump reads, and whether it compares signed or unsigned values, is what makes that work.
 
-**Time:** about 1.25 hours (15 minutes reading, 1 hour hands-on). **Before this chapter:** [Chapter 3](03-numbers-bytes-and-text.md). **Programs:** `bin/ch02/sample.exe` from Chapter 2, and small programs you write in `~/scratch`.
+**Time:** about 1.5 hours (20 minutes reading, 70 minutes hands-on). **Before this chapter:** [Chapter 3](03-numbers-bytes-and-text.md). **Programs:** `bin/ch02/sample.exe` from Chapter 2, and small programs you write in `~/scratch`.
 
 The exercises run in the Devkit shell. Two of them use a few lines of assembly in a `.s` file, which `gcc` assembles and links with a small C program. You don't need to know assembly yet: each file is given in full, and you change only the line the step names.
 
@@ -70,6 +70,37 @@ Each register can also be used in smaller pieces. Writing to a piece uses the lo
 The R8 to R15 pieces end in D (dword), W (word) and B (byte). Intel's manuals also call the byte piece R8L. Only the first four registers have a high-byte piece like AH.
 
 Compiled code uses the 32-bit pieces all the time, because `int` is 32 bits. So an `int` argument arrives in ECX, not RCX, and an `int` result comes back in EAX.
+
+## From C to registers
+
+Here is a first look at how C becomes register work. Take three lines of C:
+
+```c
+int a = 5;
+int b = 10;
+int result = a + b;
+```
+
+A compiler that keeps all three variables in registers could turn them into this:
+
+```
+mov  eax, 5        ; a lives in EAX
+mov  ecx, 10       ; b lives in ECX
+add  eax, ecx      ; EAX = EAX + ECX: result, in the same register as a
+```
+
+Read the comma as "gets": `mov eax, 5` means EAX gets 5. Here are the two registers after each line. A `?` is whatever the register held before.
+
+| After | RAX | RCX |
+| --- | --- | --- |
+| (start) | `?` | `?` |
+| `mov eax, 5` | `0x0000000000000005` | `?` |
+| `mov ecx, 10` | `0x0000000000000005` | `0x000000000000000A` |
+| `add eax, ecx` | `0x000000000000000F` | `0x000000000000000A` |
+
+Three things to notice. The variables have no names any more, only registers. `result` reuses `a`'s register, because `a` is not needed after the add. And each `mov` to a 32-bit piece clears the top half of the full register, as the next section explains.
+
+This listing is representative, not guaranteed. Real output varies with the compiler, its version, the optimization level and the target. At `-O0`, GCC keeps each variable in memory on the stack and loads it into a register to work on it. At `-O2`, it adds 5 and 10 itself and writes `mov eax, 15`. [Chapter 5](05-reading-assembly.md) compares C with real compiler output, step by step.
 
 ## Writing a piece: what happens to the rest
 
@@ -183,6 +214,18 @@ A branch in compiled code is almost always two instructions: one that sets the f
 - `cmp a, b` subtracts b from a, sets the flags, and throws the result away. Neither operand changes.
 - `test a, b` ANDs a and b, sets the flags, and throws the result away. `test eax, eax` is the usual way to ask "is EAX zero?" ZF is 1 only if EAX is zero.
 
+**Understand.** The two instructions talk only through the flags:
+
+```
+cmp  eax, 5        computes EAX - 5, keeps only the flags
+       |
+       v
+   ZF  SF  CF  OF  (in RFLAGS)
+       |
+       v
+je   success       reads ZF: jumps if ZF = 1, falls through if ZF = 0
+```
+
 A conditional jump goes to its target if its condition holds. Otherwise it **falls through** to the next instruction. After `cmp a, b`, the common jumps mean:
 
 | Jump | Also written | Jumps if | Flags it reads | Kind |
@@ -209,9 +252,61 @@ The signed or unsigned choice comes from the C types. Suppose EAX is `0xFFFFFFFF
 
 So the jump tells you the type: `jl` or `jg` after a compare means the variables are signed, like `int`. `jb` or `ja` means unsigned, like `unsigned int`, `size_t` or a pointer.
 
+**Observe.** Here is one compare and jump, run twice: once with EAX = 5 and once with EAX = 4.
+
+```
+        cmp  eax, 5
+        je   success
+        ...              ; fall-through: the "not equal" code
+success:
+        ...              ; the "equal" code
+```
+
+| Step | EAX = 5 | EAX = 4 |
+| --- | --- | --- |
+| `cmp eax, 5` computes | 5 − 5 = 0 | 4 − 5 = −1, which is `0xFFFFFFFF` |
+| ZF | 1: the result is zero | 0 |
+| SF | 0 | 1: the top bit is set |
+| CF | 0: no borrow | 1: 4 is below 5, so the unsigned subtraction borrowed |
+| OF | 0 | 0: −1 fits as a signed number |
+| EAX afterwards | 5: `cmp` changes no register | 4 |
+| `je success` reads ZF | ZF = 1: jumps to `success` | ZF = 0: falls through |
+
+With EAX = 4, other jumps would go too: `jne` (ZF = 0), `jl` (SF ≠ OF) and `jb` (CF = 1). All three agree that 4 is less than 5, because both values are small and positive. They disagree only when a value has its top bit set.
+
+**Practice.** Exercise 4.2 gives you values and a jump; you predict the flags and whether it jumps. **Apply.** Exercise 4.5 asks the same questions about two real jumps in `sample`, with no table to guide you.
+
 Compilers often reverse the condition: they jump past the "then" block when the `if` is false. [Chapter 15](15-branches-loops-and-switches.md) shows how `if`, loops and `switch` turn into these jumps.
 
-## Exercise 4.2: Watch the flags (20 min)
+## Exercise 4.2: Predict the jump (10 min)
+
+This is a paper exercise. Each row gives register values, a compare and a jump. For each row, write down the flags the jump reads, then "taken" or "not taken". Predict every row before you check any.
+
+| Row | Values | Instructions | Jump |
+| --- | --- | --- | --- |
+| a | EAX = 7 | `cmp eax, 7` | `jne` |
+| b | EAX = 3 | `cmp eax, 10` | `jl` |
+| c | EAX = 10 | `cmp eax, 10` | `jg` |
+| d | EAX = 10 | `cmp eax, 10` | `jge` |
+| e | EAX = 0 | `test eax, eax` | `je` |
+| f | ECX = 200 | `cmp ecx, 100` | `jbe` |
+| g | EAX = `0xFFFFFFFF`, EBX = 2 | `cmp eax, ebx` | `jl` |
+| h | EAX = `0xFFFFFFFF`, EBX = 2 | `cmp eax, ebx` | `jb` |
+| i | EAX = `0x80000000` | `cmp eax, 1` | `jg` |
+| j | EAX = `0x80000000` | `cmp eax, 1` | `ja` |
+| k | EAX = `0xFFFFFFFE`, EDX = `0xFFFFFFFF` | `cmp eax, edx` | `jl`, then `jb` |
+
+1. Work out each row on paper. For the signed jumps, read the values as signed numbers first; for the unsigned ones, as unsigned. Use the tables above for which flags each jump reads.
+2. Check each row with the Note Atlas's **Flags and jumps** tool on the **Tools** page: enter the two values and the instruction, and read the jump list.
+3. Rows g and h use the same values. Say in one sentence why the answers differ. Then explain why both jumps in row k agree.
+
+**What you should see.** Six of the eleven rows jump; in row k, both jumps do. The answers are in the [Answer key](#answer-key).
+
+**If it doesn't match.** Most wrong answers come from reading `0xFFFFFFFF` or `0x80000000` the wrong way. As a signed `int`, `0xFFFFFFFF` is -1 and `0x80000000` is the most negative value; as unsigned, both are huge. Go back to "Signed and unsigned numbers" in [Chapter 3](03-numbers-bytes-and-text.md#signed-and-unsigned-numbers).
+
+**Why it matters.** In a debugger you see the register values at a jump. Predicting the jump from them, before you press a key, is how you check that you understand the code.
+
+## Exercise 4.3: Watch the flags (20 min)
 
 The assembly function `flags_after_cmp(a, b)` runs `cmp ecx, edx` on its two `int` arguments. Then it copies RFLAGS into RAX with `pushfq` and `pop rax`, and returns it. The C program picks out CF (bit 0), ZF (bit 6), SF (bit 7) and OF (bit 11).
 
@@ -265,7 +360,7 @@ The assembly function `flags_after_cmp(a, b)` runs `cmp ecx, edx` on its two `in
 
 **Why it matters.** `-1` compared with `1` is "less" for `jl` but "above" for `jb`. When you meet a jump in a listing, this is how you work out which inputs take it.
 
-## Exercise 4.3: Signed or unsigned? (15 min)
+## Exercise 4.4: Signed or unsigned? (15 min)
 
 You will compile the same `if` with signed and unsigned arguments, and read the jump the compiler chose.
 
@@ -327,7 +422,7 @@ With a wrong password, `strcmp` returns a nonzero value, so `test` sets ZF to 0 
 
 Flipping a flag changes one run only. To make the change permanent, you patch the jump itself, as in Exercise 9.3 in [Chapter 9](09-capstone-solve-and-patch-ex3.md). Setting RAX to 0 after `IsDebuggerPresent` works the same way: it changes what `test eax, eax` sees.
 
-## Exercise 4.4: The branches in sample (15 min)
+## Exercise 4.5: The branches in sample (15 min)
 
 `sample` from Chapter 2 has this shape twice. You will find both checks without a debugger and work out each jump from the flags.
 
@@ -337,7 +432,7 @@ Flipping a flag changes one run only. To make the change permanent, you patch th
    objdump -d -M intel bin/ch02/sample.exe > ~/scratch/sample.dis
    ```
 
-2. `objdump` adds a comment with the address that each `lea rdx,[rip+...]` loads. Search for the addresses of `channel` and `stable` that you wrote down in [Exercise 3.3](03-numbers-bytes-and-text.md#exercise-33-strings-in-samples-read-only-data-15-min). Replace the addresses below with yours:
+2. `objdump` adds a comment with the address that each `lea rdx,[rip+...]` loads. Search for the addresses of `channel` and `stable` that you wrote down in [Exercise 3.4](03-numbers-bytes-and-text.md#exercise-34-strings-in-samples-read-only-data-15-min). Replace the addresses below with yours:
 
    ```bash
    grep -A4 "# 0x140009038" ~/scratch/sample.dis
@@ -372,8 +467,8 @@ The second search shows the same five lines for `stable`, ending in a `jne`. Bot
 
 Two new things in the Note Atlas (`Atlas.cmd`) go with this chapter:
 
-- On the **Tools** page: **Sub-registers** shows what writing EAX, AX, AH or AL does to RAX (Exercise 4.1). **Flags and jumps** shows the flags `cmp`, `test`, `sub` or `add` sets for two values, and which jumps are taken (Exercises 4.2 and 4.3). **RFLAGS decoder** splits an RFLAGS value from x64dbg into its flags. The conditional jump table is at the bottom of the page.
-- In a program's notes: the **Branches** part. Record each jump that decides something, with what happens on each side; choosing the jump fills in its condition. Record the two branches you find in Exercise 4.4 there.
+- On the **Tools** page: **Sub-registers** shows what writing EAX, AX, AH or AL does to RAX (Exercise 4.1). **Flags and jumps** shows the flags `cmp`, `test`, `sub` or `add` sets for two values, and which jumps are taken (Exercises 4.2 to 4.4). **RFLAGS decoder** splits an RFLAGS value from x64dbg into its flags. The conditional jump table is at the bottom of the page.
+- In a program's notes: the **Branches** part. Record each jump that decides something, with what happens on each side; choosing the jump fills in its condition. Record the two branches you find in Exercise 4.5 there.
 
 ## Check yourself
 
@@ -386,6 +481,8 @@ Two new things in the Note Atlas (`Atlas.cmd`) go with this chapter:
 7. EAX is `0xFFFFFFFE` and the code runs `cmp eax, 3`. Does `jg` jump? Does `ja` jump?
 8. You are paused on a `je` in x64dbg, and ZF is 0. What happens when you press F8, and what changes if you set ZF to 1 first?
 9. EAX is 5, and the code runs `inc eax` right after an instruction that set CF to 1. What is CF after the `inc`?
+10. After `mov eax, 5`, `mov ecx, 10` and `add eax, ecx`, the code runs `sub ecx, eax`. What are ECX and RCX, in hex?
+11. EAX is 4 and the code runs `cmp eax, 5`. Which of `je`, `jne`, `jl` and `jb` jump?
 
 <details><summary>Answers</summary>
 
@@ -398,6 +495,8 @@ Two new things in the Note Atlas (`Atlas.cmd`) go with this chapter:
 7. As signed, EAX is -2, which is not greater than 3, so `jg` doesn't jump. As unsigned, it is 4,294,967,294, which is above 3, so `ja` jumps.
 8. With ZF = 0, `je` doesn't jump and execution falls through to the next instruction. With ZF set to 1, `je` jumps to its target.
 9. Still 1. `inc` and `dec` leave CF unchanged; EAX becomes 6, ZF and SF are 0.
+10. ECX = 10 − 15 = −5, which is `0xFFFFFFFB`. Writing ECX zeroes the top half, so RCX is `0x00000000FFFFFFFB`.
+11. `jne`, `jl` and `jb`. The result is −1, so ZF = 0, SF = 1, OF = 0 and CF = 1; only `je` falls through.
 
 </details>
 
@@ -413,7 +512,7 @@ These optional challenges go further and get harder in turn. Hints and expected 
 
 ### 2. A jump in assembly (★★)
 
-**Goal:** write two assembly functions, `below_signed(a, b)` and `below_unsigned(a, b)`, that return 1 in EAX when a < b and 0 otherwise. Use `cmp` and one conditional jump each. Call both from C with the six pairs from Exercise 4.2.
+**Goal:** write two assembly functions, `below_signed(a, b)` and `below_unsigned(a, b)`, that return 1 in EAX when a < b and 0 otherwise. Use `cmp` and one conditional jump each. Call both from C with the six pairs from Exercise 4.3.
 
 **Hand in:** the two functions and a table of their results. Mark the rows where they disagree.
 
@@ -430,12 +529,13 @@ Try each exercise before you look here.
 | Exercise | Answer |
 | --- | --- |
 | 4.1 | `0x00000000aabbccdd`, `0x1122334455661234`, `0x11223344556677ff`, `0x1122334455660088` |
-| 4.2 | See the output below. `jl` and `jb` disagree on `-1, 1` (`jl` jumps, `jb` doesn't: as unsigned, -1 is 4,294,967,295) and on `1, -1` (`jb` jumps, `jl` doesn't: 1 is below 4,294,967,295). On `-2147483648, 1` the result overflows, so SF is 0 but OF is 1; SF ≠ OF, so `jl` still jumps correctly |
-| 4.3 | `less_signed` uses `jge` and `less_unsigned` uses `jae`: each jumps to the `return 0` code when a < b is false. `is_zero` compares with 0 and uses `jne`, which jumps past `return 1` when x is not zero. With `a <= b`, MinGW GCC 13 swaps the operands: `cmp DWORD PTR [rbp+0x18],eax` computes b − a, and `jb` jumps to `return 0` when b < a, that is, when a > b. Another version may keep `cmp eax, b` and use `ja`; both mean the same |
-| 4.4 | The first check (`channel`) ends in `je` to the code after "Unknown key."; the second (`stable`) ends in `jne` to the "Config rejected." code. With `channel=beta`, the first `strcmp` returns 0, so ZF = 1 and `je` jumps past "Unknown key.". The second returns nonzero, so ZF = 0 and `jne` jumps to "Config rejected.". Set ZF to 1 at the second jump (the `jne`) and it falls through to "Config OK" |
+| 4.2 | a: ZF = 1, not taken. b: 3 < 10 (SF = 1, OF = 0), taken. c: ZF = 1, so `jg` is not taken. d: SF = OF = 0, taken. e: ZF = 1, taken. f: 200 is above 100 (CF = 0, ZF = 0), not taken. g: as signed, -1 < 2 (SF = 1, OF = 0), taken. h: as unsigned, 4,294,967,295 is not below 2 (CF = 0), not taken. i: `0x80000000` is the most negative `int`, not greater than 1 (SF = 0, OF = 1), not taken. j: as unsigned, 2,147,483,648 is above 1 (CF = 0, ZF = 0), taken. k: both taken: SF = 1, OF = 0 and CF = 1. g and h differ because `0xFFFFFFFF` is -1 signed but the largest value unsigned. In k both values have the top bit set, and -2 < -1 just as 4,294,967,294 < 4,294,967,295 |
+| 4.3 | See the output below. `jl` and `jb` disagree on `-1, 1` (`jl` jumps, `jb` doesn't: as unsigned, -1 is 4,294,967,295) and on `1, -1` (`jb` jumps, `jl` doesn't: 1 is below 4,294,967,295). On `-2147483648, 1` the result overflows, so SF is 0 but OF is 1; SF ≠ OF, so `jl` still jumps correctly |
+| 4.4 | `less_signed` uses `jge` and `less_unsigned` uses `jae`: each jumps to the `return 0` code when a < b is false. `is_zero` compares with 0 and uses `jne`, which jumps past `return 1` when x is not zero. With `a <= b`, MinGW GCC 13 swaps the operands: `cmp DWORD PTR [rbp+0x18],eax` computes b − a, and `jb` jumps to `return 0` when b < a, that is, when a > b. Another version may keep `cmp eax, b` and use `ja`; both mean the same |
+| 4.5 | The first check (`channel`) ends in `je` to the code after "Unknown key."; the second (`stable`) ends in `jne` to the "Config rejected." code. With `channel=beta`, the first `strcmp` returns 0, so ZF = 1 and `je` jumps past "Unknown key.". The second returns nonzero, so ZF = 0 and `jne` jumps to "Config rejected.". Set ZF to 1 at the second jump (the `jne`) and it falls through to "Config OK" |
 | Beyond | See [lab/solutions/ch04/extra-credit.md](../../lab/solutions/ch04/extra-credit.md) |
 
-Exercise 4.2's output:
+Exercise 4.3's output:
 
 ```
 cmp           5,           5:  CF=0 ZF=1 SF=0 OF=0
@@ -452,17 +552,19 @@ A study guide for this chapter. Read it before you move on, and come back to it 
 
 ### What's important
 
+- **C variables become registers.** A compiler keeps a variable in a register while it works on it, and names vanish. Real output varies with the compiler, its version and the optimization level.
 - **Registers have no type.** x86-64 has 16 general-purpose registers of 64 bits. The instruction that uses one decides whether it holds a number, a character or an address.
 - **Arguments and results.** In Windows x64 code, RCX, RDX, R8 and R9 hold the first four arguments, and RAX holds the return value. An `int` uses the 32-bit pieces, such as ECX and EAX.
 - **Volatile and nonvolatile.** Any call may change a volatile register, such as RAX, RCX or RDX. A function that uses a nonvolatile one, such as RBX or RSI, saves and restores it.
 - **Writing a piece.** Writing a 32-bit register zeroes the top half of the full register. Writing an 8-bit or 16-bit piece leaves the other bits unchanged.
 - **RIP, RSP and RBP.** RIP holds the address of the next instruction. RSP points at the top of the stack, and RBP is the frame pointer in `-O0` code.
 - **The four flags.** ZF is set when the result is zero, SF when its top bit is set, CF on unsigned overflow and OF on signed overflow.
-- **A branch is two instructions.** `cmp` or `test` sets the flags and throws its result away. A conditional jump then reads the flags and jumps or falls through.
+- **A branch is two instructions.** `cmp` or `test` sets the flags and throws its result away, and no register changes. A conditional jump then reads the flags and jumps or falls through.
 - **The jump tells you the type.** "Less" and "greater" (`jl`, `jg`) compare signed values. "Below" and "above" (`jb`, `ja`) compare unsigned ones.
 
 ### What's useful
 
+- **Predict before you step.** From the register values at a `cmp`, work out the flags and say which way the jump goes. Then check it, in the Note Atlas or in the debugger.
 - **`test eax, eax`.** The usual way to ask "is EAX zero?" ZF is 1 only if EAX is zero, so `je` jumps when it is zero and `jne` when it is not.
 - **The check shape.** At `-O0` a check is often `call`, then `test eax, eax`, then `je` or `jne`. Work out each jump from the flags before you start a debugger.
 - **Flip a flag in x64dbg.** Pause on the jump and double-click ZF to take the other branch. It changes one run only; patching the jump makes it permanent.

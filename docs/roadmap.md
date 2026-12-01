@@ -36,7 +36,8 @@ By the end of the course a student can:
 
 | Part | Chapter | Practice programs (`lab/chNN/`) | Skills |
 | --- | --- | --- | --- |
-| **1. Getting started** | 1 Setting up the lab (done) | | VM, the kit, launchers, logs, `make` |
+| **1. Getting started** | 0 A C refresher (done, optional) | `types`, `password`, `control`, `words`, `pointers` | The C a decompiler shows: types, functions, `if`, loops, arrays, strings, pointers, structs; what a compiler does |
+| | 1 Setting up the lab (done) | `first` | Safety, VM, the kit, launchers, logs, `make`, a first password found in Ghidra |
 | | 2 How to approach an unknown program (done, checkpoint) | `sample` | Triage, hypotheses, naming, notes |
 | **2. Foundations** | 3 Numbers, bytes and text (done) | | Hex, sizes, little-endian, two's complement, text, XOR |
 | | 4 Registers, flags and jumps (done) | | The x86-64 registers, RIP, RFLAGS, conditional jumps |

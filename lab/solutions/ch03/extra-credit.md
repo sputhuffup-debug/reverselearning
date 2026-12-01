@@ -61,7 +61,7 @@ int main(int argc, char **argv) {
 }
 ```
 
-`./xorhide.exe "hidden green" 0x5A` prints the array from Exercise 3.4.
+`./xorhide.exe "hidden green" 0x5A` prints the array from Exercise 3.5.
 
 ## 3. A key that changes (★★)
 

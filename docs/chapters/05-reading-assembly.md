@@ -23,13 +23,13 @@ Some tools and websites use **AT&T syntax** instead, which puts the source first
 
 ## Exercise 5.1: Two syntaxes, one instruction (5 min)
 
-1. Save `sample`'s disassembly in Intel syntax, if you haven't already in [Exercise 4.4](04-registers-flags-and-jumps.md#exercise-44-the-branches-in-sample-15-min):
+1. Save `sample`'s disassembly in Intel syntax, if you haven't already in [Exercise 4.5](04-registers-flags-and-jumps.md#exercise-45-the-branches-in-sample-15-min):
 
    ```bash
    objdump -d -M intel bin/ch02/sample.exe > ~/scratch/sample.dis
    ```
 
-2. Print the instruction that loads the address of "Config line: ", in both syntaxes. Use the address of the first byte of `.rdata` from [Exercise 3.3](03-numbers-bytes-and-text.md#exercise-33-strings-in-samples-read-only-data-15-min) in place of `0x140009000`:
+2. Print the instruction that loads the address of "Config line: ", in both syntaxes. Use the address of the first byte of `.rdata` from [Exercise 3.4](03-numbers-bytes-and-text.md#exercise-34-strings-in-samples-read-only-data-15-min) in place of `0x140009000`:
 
    ```bash
    grep "# 0x140009000" ~/scratch/sample.dis
@@ -158,7 +158,7 @@ Before `idiv`, `cdq` sign-extends EAX into EDX; before `div`, the code zeroes ED
 
 The full list of conditional jumps and their flags is in [Chapter 4](04-registers-flags-and-jumps.md#cmp-test-and-conditional-jumps). Padding between functions is often `nop` or `int3` bytes; they never run.
 
-## Exercise 5.2: Memory operands in your own code (20 min)
+## Exercise 5.3: Memory operands in your own code (20 min)
 
 You will compile small functions whose C you know, and match each one to its instructions.
 
@@ -293,7 +293,7 @@ Notice that the source says `== 0` but the jump is `JNZ`. The compiler jumps pas
 
 [Chapter 15](15-branches-loops-and-switches.md) adds the shapes of loops and `switch` statements.
 
-## Exercise 5.3: Read sample's main back to C (30 min)
+## Exercise 5.5: Read sample's main back to C (30 min)
 
 You know `sample`'s source from Chapter 2. Now you will read its `main` in assembly and match every part to the C, using the patterns above. The program is stripped, so `objdump` shows no names; you find `main` from a string it uses.
 
@@ -319,11 +319,11 @@ You know `sample`'s source from Chapter 2. Now you will read its `main` in assem
 
 **Why it matters.** This is the skill behind every later chapter: find a function from a string, then read it check by check. With the source beside you, you can confirm each guess.
 
-## Exercise 5.4: Plan a patch (10 min)
+## Exercise 5.6: Plan a patch (10 min)
 
 Question 8 in [Check yourself](#check-yourself) patches the worked example. Do the same for `sample`, on paper.
 
-1. In your listing from Exercise 5.3, find the jump that sends a wrong value to "Config rejected.".
+1. In your listing from Exercise 5.5, find the jump that sends a wrong value to "Config rejected.".
 2. Write down its address and its two bytes of machine code, from the middle column of `sample.dis`.
 3. Say what bytes you would put there so that every value is accepted, and why the result is still the same length.
 4. Would that patch also accept a wrong key, such as `mode=stable`? Explain with the other jumps.
@@ -336,8 +336,8 @@ Question 8 in [Check yourself](#check-yourself) patches the worked example. Do t
 
 The Note Atlas (`Atlas.cmd`) gains three things with this chapter:
 
-- **Listings**, in a program's notes: paste a listing beside the C you read back from it, with notes. Exercise 5.3's `main` belongs there.
-- **Patch plans**, in a program's notes: the bytes now and the new bytes of each patch. A row turns red if the lengths differ. Record Exercise 5.4's plan there.
+- **Listings**, in a program's notes: paste a listing beside the C you read back from it, with notes. Exercise 5.5's `main` belongs there.
+- **Patch plans**, in a program's notes: the bytes now and the new bytes of each patch. A row turns red if the lengths differ. Record Exercise 5.6's plan there.
 - On the **Tools** page: **RIP-relative target** works out where `[rip+disp]` points, and **Jump decoder and patches** decodes a conditional jump's bytes and lists the patches of the same length.
 
 ## Check yourself
@@ -372,7 +372,7 @@ These optional challenges go further and get harder in turn. Hints and expected 
 
 ### 1. The compiler's own assembly (★)
 
-**Goal:** run `gcc -O0 -S -masm=intel ops.c` to get `ops.s`, the assembly GCC wrote before assembling it. Compare `set_slot` in `ops.s` with the `objdump` output from Exercise 5.2.
+**Goal:** run `gcc -O0 -S -masm=intel ops.c` to get `ops.s`, the assembly GCC wrote before assembling it. Compare `set_slot` in `ops.s` with the `objdump` output from Exercise 5.3.
 
 **Hand in:** two things `ops.s` shows that `objdump` doesn't, and two things `objdump` shows that `ops.s` doesn't.
 
@@ -395,12 +395,12 @@ Try each exercise before you look here. Addresses come from a MinGW GCC 13 build
 | Exercise | Answer |
 | --- | --- |
 | 5.1 | In Intel syntax, `rax` (first) is the destination. In AT&T syntax, `%rax` (last) is the destination |
-| 5.2 | `set_slot`: `cdqe` widens `i`, `lea rdx,[rax*4+0x0]` computes `i * 4`, `add rax,rdx` adds it to `a`, and `mov DWORD PTR [rax],0x7` stores: the address is `a + i*4`. `get_price`: `mov rax,QWORD PTR [rax+0x8]`; `price` is at offset 8 because `id` and `count` take 4 bytes each. `times12`: `add eax,eax`, `add eax,edx` (x × 3), then `shl eax,0x2` (× 4). `load_signed`: `movsx eax,al` extends the sign. `load_unsigned`: `movzx` only. `eighth`: `shr eax,0x3`, because x is unsigned |
-| 5.3 | See the annotated listing below |
-| 5.4 | The `jne` after the second `strcmp` (`75 16` at `0x1400015bb` in the GCC 13 build). Replace both bytes with `90 90` (two NOPs), which keeps the length. A wrong key is still refused: the `je` after the first `strcmp` still sends it to "Unknown key." |
+| 5.3 | `set_slot`: `cdqe` widens `i`, `lea rdx,[rax*4+0x0]` computes `i * 4`, `add rax,rdx` adds it to `a`, and `mov DWORD PTR [rax],0x7` stores: the address is `a + i*4`. `get_price`: `mov rax,QWORD PTR [rax+0x8]`; `price` is at offset 8 because `id` and `count` take 4 bytes each. `times12`: `add eax,eax`, `add eax,edx` (x × 3), then `shl eax,0x2` (× 4). `load_signed`: `movsx eax,al` extends the sign. `load_unsigned`: `movzx` only. `eighth`: `shr eax,0x3`, because x is unsigned |
+| 5.5 | See the annotated listing below |
+| 5.6 | The `jne` after the second `strcmp` (`75 16` at `0x1400015bb` in the GCC 13 build). Replace both bytes with `90 90` (two NOPs), which keeps the length. A wrong key is still refused: the `je` after the first `strcmp` still sends it to "Unknown key." |
 | Beyond | See [lab/solutions/ch05/extra-credit.md](../../lab/solutions/ch05/extra-credit.md) |
 
-Exercise 5.3, `sample`'s `main` with the C it comes from:
+Exercise 5.5, `sample`'s `main` with the C it comes from:
 
 ```
 1400014d4: push   rbp                               ; prologue

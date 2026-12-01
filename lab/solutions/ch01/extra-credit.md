@@ -15,5 +15,5 @@ Challenges 1 and 2 (move the kit, build somewhere else) give nothing away, so th
 **Expected results**
 
 - All three routes end in the same function: the one that holds the `strcmp` call and both messages. Its address is the same each time, something like `FUN_140001450`. The exact number depends on your toolchain version.
-- `strcmp` has one reference from your code. MinGW's startup code may add one or two more references to other imports, but not to `strcmp`.
+- Show References to `strcmp` lists one call, in that function. If you see more, double-click each: only one is next to the two messages.
 - Your note says which route was fastest. For a program that prints a clear message, the string route usually wins. Chapter 7 compares them on bigger programs.

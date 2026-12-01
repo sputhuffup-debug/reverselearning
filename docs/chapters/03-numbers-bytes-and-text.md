@@ -1,10 +1,10 @@
 # Chapter 3: Numbers, bytes and text
 
-This chapter shows how numbers, text and raw bytes look inside a program, and how to read them in a hex dump. You will convert between hex, binary and decimal, and read multi-byte values in little-endian order. You will also tell signed from unsigned values and undo a simple XOR.
+This chapter shows how numbers, text and raw bytes look inside a program, and how to read them in a hex dump. You will convert between hex, binary and decimal, and read multi-byte values in little-endian order. You will tell signed from unsigned values, follow a pointer by hand through a dump, and undo a simple XOR.
 
 Every later chapter uses this. Addresses, constants, x64dbg's dump pane and the XOR that hides the key in [Chapter 9](09-capstone-solve-and-patch-ex3.md)'s `ex3` are all hex and bytes. Reading them without a calculator makes every other step faster.
 
-**Time:** about 1.5 hours (25 minutes reading, 1 hour hands-on). **Before this chapter:** [Chapter 2](02-approaching-an-unknown-program.md). **Programs:** `bin/ch02/sample.exe` from Chapter 2, and small programs you write in `~/scratch`.
+**Time:** about 1.75 hours (35 minutes reading, 70 minutes hands-on). **Before this chapter:** [Chapter 2](02-approaching-an-unknown-program.md). **Programs:** `bin/ch02/sample.exe` from Chapter 2, and small programs you write in `~/scratch`.
 
 All the exercises run in the Devkit shell (`RE-Portable\Devkit.cmd`), which starts in the repo's `lab` folder. The exercises never change the files in `lab/`; anything you write goes in `~/scratch`, as in Chapter 2.
 
@@ -199,6 +199,115 @@ Contents of section .data:
 
 Gaps of zeros between values are normal too. `small` takes 2 bytes, and then the compiler leaves zeros so that `big` starts at an address divisible by 8. You will see this padding in every struct in [Chapter 19](19-structs-arrays-and-pointers.md).
 
+## Addresses and pointers
+
+In Exercise 3.2, the 8 bytes of `where` were an address. A variable that holds an address is a **pointer**, and reading one by hand is a skill you will use in every debugger session. This section draws it out. If C's `&` and `*` are new to you, [Chapter 0](00-a-c-refresher.md) introduces them.
+
+**Understand.** Memory is a long row of bytes, and each byte has a number: its **address**. A variable's address is the address of its first byte. A **pointer** is a variable whose value is an address. It is 8 bytes on 64-bit Windows, whatever it points at, and it is stored little-endian like any other qword.
+
+Take these two lines of C, inside a function:
+
+```c
+int health = 100;
+int *ptr = &health;     /* & gives the address of health */
+```
+
+Here is how they might sit in memory. The addresses are made up for the picture. Real ones differ on every run, as [Chapter 6](06-a-program-in-memory.md) explains.
+
+```
+ address     bytes                        variable
+           +----+----+----+----+
+ 14FE2C    | 64 | 00 | 00 | 00 |          health = 0x00000064 = 100
+           +----+----+----+----+
+             ^
+             |  ptr holds 0x14FE2C, the address of health's first byte
+             |
+           +----+----+----+----+----+----+----+----+
+ 14FE30    | 2C | FE | 14 | 00 | 00 | 00 | 00 | 00 |   ptr = 0x000000000014FE2C
+           +----+----+----+----+----+----+----+----+
+```
+
+`health` takes 4 bytes, because it is an `int`. 100 is `0x64`, so its bytes are `64 00 00 00`, lowest byte first. `ptr` takes 8 bytes. Reversed, they read `0x000000000014FE2C`: the address of `health`.
+
+**Dereferencing** a pointer means going to the address it holds and reading or writing the value there. In C it is the `*` operator: `*ptr` is 100, and `*ptr = 50;` changes `health` to 50. The pointer's type says how many bytes to read at that address:
+
+| Pointer type | `*p` reads | `p + 1` adds to the address |
+| --- | --- | --- |
+| `char *` | 1 byte | 1 |
+| `short *` | 2 bytes | 2 |
+| `int *` | 4 bytes | 4 |
+| `long long *`, `double *` | 8 bytes | 8 |
+| any pointer to a pointer, such as `char **` | 8 bytes (another address) | 8 |
+
+The last column is **pointer arithmetic**. Adding 1 to a pointer moves it to the next element, so the address grows by the size of the type it points at. If `ptr` is `0x14FE2C`, then `ptr + 1` is `0x14FE30`, not `0x14FE2D`.
+
+**Arrays** are values of one type stored back to back, with no gaps. `int scores[3] = {10, 20, 30};` is 12 bytes:
+
+```
+ address   14FE10       14FE14       14FE18
+           0A 00 00 00  14 00 00 00  1E 00 00 00
+           scores[0]    scores[1]    scores[2]
+```
+
+Element `i` is at the array's address plus `i` × the element size. In C, `scores[i]` and `*(scores + i)` mean the same thing, which is why pointer arithmetic scales.
+
+A **struct** works the same way with fields of different types. Each field sits at a fixed offset from the struct's address, so `p->field` reads at `p` plus that offset. [Chapter 19](19-structs-arrays-and-pointers.md) recovers structs from code.
+
+**Observe.** Here is a dump of the same memory, as x64dbg's dump pane would show it. Follow `ptr` to `health` step by step:
+
+```
+000000000014FE20  00 00 00 00 00 00 00 00 00 00 00 00 64 00 00 00  ............d...
+000000000014FE30  2C FE 14 00 00 00 00 00 00 00 00 00 00 00 00 00  ,...............
+```
+
+1. You know `ptr` is at `0x14FE30` and is a pointer, so read 8 bytes there: `2C FE 14 00 00 00 00 00`.
+2. Reverse them: `00 00 00 00 00 14 FE 2C`. `ptr` holds the address `0x14FE2C`.
+3. Find `0x14FE2C` in the dump. Its line starts at `0x14FE20`, so it is byte `0xC` (12) of that line.
+4. `ptr` is an `int *`, so read 4 bytes there: `64 00 00 00`.
+5. Reverse them: `0x00000064`, which is 100. That is `*ptr`, the value of `health`.
+
+The dump has no names or types. You knew `ptr`'s address and type from the code that uses it. In later chapters, a `qword ptr` load followed by a load through the result tells you the same thing.
+
+**Practice.** Exercise 3.3 gives you a dump with several pointers to follow on paper. **Apply.** Its last step, and the `where` pointer in Exercise 3.2, have no step-by-step help. In [Chapter 8](08-first-steps-in-x64dbg.md) you follow pointers the same way in x64dbg's dump.
+
+## Exercise 3.3: Follow a pointer by hand (15 min)
+
+This is a paper exercise: no Ghidra, no debugger. The dump below shows 64 bytes of a function's local variables, at illustrative addresses. The comments under it give each variable's address and type, which you would normally learn from the code.
+
+```
+000000000014FE00  1C FE 14 00 00 00 00 00 30 FE 14 00 00 00 00 00  ........0.......
+000000000014FE10  0A 00 00 00 14 00 00 00 1E 00 00 00 39 05 00 00  ............9...
+000000000014FE20  14 FE 14 00 00 00 00 00 00 FE 14 00 00 00 00 00  ................
+000000000014FE30  41 64 61 00 FF FF FF FF 00 00 00 00 00 00 00 00  Ada.............
+```
+
+| Variable | Address | Type |
+| --- | --- | --- |
+| `p` | `0x14FE00` | `int *` |
+| `name` | `0x14FE08` | `char *` |
+| `scores` | `0x14FE10` | `int[3]` |
+| `q` | `0x14FE20` | `int *` |
+| `pp` | `0x14FE28` | `int **` |
+
+For each step, write your prediction down before you work it out. Then check each multi-byte value with the shell, for example `echo $((0x539))`, or with the Note Atlas's **Byte order** tool.
+
+1. What address does `p` hold? Find it in the dump, and say what `*p` is, in hex and in decimal.
+2. What address does `name` hold? Read bytes from there up to the terminating zero. What string does `name` point at?
+3. What is `scores[2]`? Give its address as `scores` + `i` × size, then its value.
+4. What address does `q` hold, and which element of `scores` is that? What are `*q` and `*(q + 1)`?
+5. Suppose `p` were a `char *` instead, holding the same address. What would `*p` read, as a number and as a character?
+6. Follow `pp` all the way: what are `pp`, `*pp` and `**pp`? Work this one out without help.
+
+**What you should see.** Every pointer in this dump is an address inside the same 64 bytes, starting `0x14FE`. Each multi-byte answer comes from reversing bytes, as in the walkthrough above. The answers are in the [Answer key](#answer-key).
+
+**If it doesn't match.**
+
+- If you get an address such as `0x1CFE1400`, you read the bytes without reversing them, or took only 4 of the 8.
+- If `*p` comes out as a huge number, you read 8 bytes. An `int *` reads 4.
+- If `q + 1` lands at `0x14FE15`, you added 1 byte. Pointer arithmetic adds the size of an `int`.
+
+**Why it matters.** In x64dbg you often stop on an instruction that reads through a register, such as `mov eax, dword ptr [rcx]`. Following RCX in the dump and reversing the bytes, exactly as here, shows you the value the program is about to use.
+
 ## Text in a dump
 
 Text is stored as numbers too. **ASCII** gives each common character a number from 0 to 127, one byte each. Some to know:
@@ -222,7 +331,7 @@ Three strings sit next to each other. `Door code: ` ends with the `00` at `0x140
 
 Windows also uses **wide strings** (`wchar_t`, used by API functions whose names end in `W`). Each character takes 2 bytes, so plain English text looks like `44 00 6F 00 6F 00 72 00` (`D.o.o.r.`) and ends with `00 00`. Ghidra's Defined Strings lists both kinds. [Chapter 18](18-wide-strings-and-command-line-arguments.md) covers wide strings in detail.
 
-## Exercise 3.3: Strings in sample's read-only data (15 min)
+## Exercise 3.4: Strings in sample's read-only data (15 min)
 
 You found `sample`'s strings with `strings` in Chapter 2. Now you will see them as bytes, with their addresses and terminating zeros.
 
@@ -285,7 +394,7 @@ print(bytes(b ^ 0x5A for b in data))   # b'Hi!'
 
 If you know one original byte, you can also find the key: `key = stored ^ original`. [Chapter 9](09-capstone-solve-and-patch-ex3.md)'s `ex3` hides its key this way, and Exercise 9.1 asks you to undo it.
 
-## Exercise 3.4: Hide a string, then find it again (15 min)
+## Exercise 3.5: Hide a string, then find it again (15 min)
 
 You will build a program that hides two words with XOR, check that a strings search misses them, and recover them from the bytes.
 
@@ -333,9 +442,9 @@ You will build a program that hides two words with XOR, check that a strings sea
 The Note Atlas's **Tools** page (`Atlas.cmd`) has a calculator for each idea in this chapter. Work each exercise by hand first, then use them to check yourself:
 
 - **Number converter:** one number as hex, unsigned and signed decimal, binary, and the bytes it takes in memory, at 8, 16, 32 or 64 bits.
-- **Byte order:** bytes copied from a dump, read as a little-endian (and big-endian) value.
+- **Byte order:** bytes copied from a dump, read as a little-endian (and big-endian) value, such as the pointers in Exercise 3.3.
 - **Text and bytes:** the ASCII and UTF-16LE bytes of a string, and the text in a run of bytes.
-- **XOR:** data XORed with a repeating key, as in Exercise 3.4.
+- **XOR:** data XORed with a repeating key, as in Exercise 3.5.
 
 ## Check yourself
 
@@ -348,6 +457,9 @@ The Note Atlas's **Tools** page (`Atlas.cmd`) has a calculator for each idea in 
 7. What is `0x37 ^ 0x37`? What is `0x41 ^ 0x20`?
 8. A program stores the byte `0x3C` and you know the original was `'a'` (`0x61`). What was the XOR key?
 9. `objdump -s` shows the bytes `00a00040 01000000` at the address of a `const char *` global. What does the global hold?
+10. An `int *p` holds `0x14FE40`. What address is `p + 2`? What would it be if `p` were a `char *`?
+11. A dump shows `48 FE 14 00 00 00 00 00` at the address of a `short *s`. At `0x14FE48` the bytes are `FE FF 07 00`. What is `*s`?
+12. What is the difference between `ptr` and `*ptr` for `int *ptr = &health;`?
 
 <details><summary>Answers</summary>
 
@@ -360,6 +472,9 @@ The Note Atlas's **Tools** page (`Atlas.cmd`) has a calculator for each idea in 
 7. `0x37 ^ 0x37` is `0`. `0x41 ^ 0x20` is `0x61`: `'A'` becomes `'a'`, because ASCII upper and lower case differ only in the `0x20` bit.
 8. `0x3C ^ 0x61` = `0x5D`.
 9. The address `0x14000A000`. Reversed, the bytes are `00 00 00 01 40 00 A0 00`. It is the address of the string the pointer points at, probably the start of `.rdata`.
+10. `0x14FE48`: each step adds the size of an `int`, so `p + 2` adds 8. For a `char *` it would be `0x14FE42`.
+11. `s` holds `0x14FE48`. A `short *` reads 2 bytes, `FE FF`, which reversed is `0xFFFE`: -2 as a signed `short`.
+12. `ptr` is the address of `health`, an 8-byte value. `*ptr` is the value stored at that address, the `int` 100.
 
 </details>
 
@@ -393,8 +508,9 @@ Try each exercise before you look here. Addresses depend on your compiler, so th
 | --- | --- |
 | 3.1 | `182`, `b6`, `42`, `0xCAFE00FF`, `97`, `61`. 97 is `0x61`, the letter `a` |
 | 3.2 | Output: `char 1, short 2, int 4, long 4, long long 8, pointer 8`, then `minus_one: -1 4294967295 ffffffff`, `b: -2 4294967294 fffffffe`, `c widened: -128 ffffff80` and `d widened: 128 80`. `magic` is `78 56 34 12`, `minus_one` is `ff ff ff ff`, `small` (-5) is `fb ff` followed by padding, `big` is `88 77 66 55 44 33 22 11`, and `where` holds the 8-byte address of `"here"` in `.rdata` (`0x140009000` in the GCC 13 build, read from `00 90 00 40 01 00 00 00`). Step 5 prints `fffffffe` and `2` |
-| 3.3 | "Config line: " ends with the `00` 13 bytes in (offset `+0xd` from the start of `.rdata`). The next bytes, `0d 0a 00`, are `"\r\n"`, the set of characters `strcspn` cuts at. In the GCC 13 build, `channel` starts at `0x140009038` and `stable` at `0x14000904d`. Your build may place them at other addresses |
-| 3.4 | The key from Step 4 is `0x68 ^ 0x32 = 0x5A`. The first three bytes decode to `0x68 0x69 0x64`, `hid`. The program prints `hidden green` |
+| 3.3 | 1. `p` holds `0x14FE1C`; `*p` is `39 05 00 00`, `0x539`, which is 1337. 2. `name` holds `0x14FE30`, where `41 64 61 00` is the string `"Ada"`. 3. `scores[2]` is at `0x14FE10 + 2 × 4 = 0x14FE18` and holds `0x1E`, 30. 4. `q` holds `0x14FE14`, the address of `scores[1]`; `*q` is 20 and `*(q + 1)` is `scores[2]`, 30. 5. A `char *` reads one byte, `0x39`: 57, the character `'9'`. 6. `pp` holds `0x14FE00`, the address of `p`; `*pp` is `p` itself, `0x14FE1C`; `**pp` is 1337 |
+| 3.4 | "Config line: " ends with the `00` 13 bytes in (offset `+0xd` from the start of `.rdata`). The next bytes, `0d 0a 00`, are `"\r\n"`, the set of characters `strcspn` cuts at. In the GCC 13 build, `channel` starts at `0x140009038` and `stable` at `0x14000904d`. Your build may place them at other addresses |
+| 3.5 | The key from Step 4 is `0x68 ^ 0x32 = 0x5A`. The first three bytes decode to `0x68 0x69 0x64`, `hid`. The program prints `hidden green` |
 | Beyond | See [lab/solutions/ch03/extra-credit.md](../../lab/solutions/ch03/extra-credit.md) |
 
 ## Key takeaways
@@ -406,6 +522,7 @@ A study guide for this chapter. Read it before you move on, and come back to it 
 - **Hex shows the bytes.** One hex digit is four bits, so one byte is always two hex digits. That is why addresses, dumps and machine code are all shown in hex.
 - **Sizes and their names.** A byte is 1, a word 2, a dword 4 and a qword 8 bytes. On 64-bit Windows, `long` is 4 bytes like `int`, and every pointer is 8.
 - **Little-endian.** x86-64 stores the lowest byte first. To read a value from a dump, take its bytes in order and reverse them.
+- **A pointer is an address.** It is an 8-byte value, stored little-endian. Dereferencing it reads as many bytes at that address as the pointed-to type takes, and adding 1 moves it by that size.
 - **The dump has no types.** It can't tell you where one value ends and the next starts. The code that reads the memory decides, for example with a `dword ptr` operand.
 - **Two's complement.** To negate, flip every bit and add 1. A large hex value that starts with `F`, such as `0xFFFFFFFB`, is often a small negative number.
 - **Signed or unsigned is chosen by the code.** The CPU doesn't store which one a value is. The instruction that uses it decides, such as `jl` for signed and `jb` for unsigned.
@@ -418,13 +535,15 @@ A study guide for this chapter. Read it before you move on, and come back to it 
 - **Values to know on sight.** `0xFF` is 255, `0x1000` is a 4096-byte page, `0xFFFFFFFF` is -1 as an `int`, and `0x140000000` is the usual 64-bit image base.
 - **Raw section bytes.** `objdump -s -j .rdata program.exe` dumps a section in memory order, and `hexdump -C` shows any bytes in the same layout.
 - **ASCII landmarks.** `0` to `9` are `30` to `39`, `A` is `41`, `a` is `61`, space is `20`, and `0D 0A` is `"\r\n"`. Upper and lower case differ only in the `0x20` bit.
+- **Follow a pointer by hand.** Read its 8 bytes, reverse them, find that address in the dump, then read as many bytes as the type says and reverse those.
+- **Arrays and fields are sums.** Element `i` is at the array's address + `i` × the element size, and a struct field is at the struct's address + its offset.
 - **Spot a pointer.** An 8-byte value near `0x140000000` is likely an address inside the program. Follow it to see what it points at, such as a string.
 - **Hidden text clues.** An expected string missing from `strings`, a short run of odd printable bytes in `.rdata`, and a loop with an XOR in the code.
 - **Note Atlas Tools page.** The **Number converter**, **Byte order**, **Text and bytes** and **XOR** calculators check what you work out by hand.
 
 ### The context
 
-This chapter builds on the strings and dumps you met in triage in [Chapter 2](02-approaching-an-unknown-program.md), and it is the first of the background chapters. Every later chapter reads hex, bytes and strings, so doing it without a calculator makes every other step faster. [Chapter 4](04-registers-flags-and-jumps.md) uses signed and unsigned values to explain the flags and jumps, and [Chapter 5](05-reading-assembly.md) finds the code that loads the string addresses from Exercise 3.3. [Chapter 9](09-capstone-solve-and-patch-ex3.md) asks you to undo an XOR, [Chapter 18](18-wide-strings-and-command-line-arguments.md) covers wide strings, and [Chapter 19](19-structs-arrays-and-pointers.md) builds structs and arrays from these sizes.
+This chapter builds on the strings and dumps you met in triage in [Chapter 2](02-approaching-an-unknown-program.md), and it is the first of the background chapters. Every later chapter reads hex, bytes and strings, so doing it without a calculator makes every other step faster. [Chapter 4](04-registers-flags-and-jumps.md) uses signed and unsigned values to explain the flags and jumps, and [Chapter 5](05-reading-assembly.md) finds the code that loads the string addresses from Exercise 3.4. [Chapter 8](08-first-steps-in-x64dbg.md) follows pointers in x64dbg's dump, [Chapter 9](09-capstone-solve-and-patch-ex3.md) asks you to undo an XOR, [Chapter 18](18-wide-strings-and-command-line-arguments.md) covers wide strings, and [Chapter 19](19-structs-arrays-and-pointers.md) builds structs and arrays from these sizes.
 
 **If you remember one thing:** the same bytes can mean many values, and the code that uses them decides which one is right.
 

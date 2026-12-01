@@ -1,26 +1,28 @@
 # Chapter 9: Capstone: solve and patch ex3
 
-In `ex3.exe`, searching for strings won't turn up the key, and the program refuses to run under a debugger. You will use Ghidra to understand it, x64dbg to get past its defenses, and then save a patched copy that accepts any key. A checkpoint program then tests everything from Chapters 7 to 9 without help.
+In `ex3.exe`, searching for strings won't turn up the key, and the program refuses to run under a debugger. You will use Ghidra to understand it, x64dbg to get past its defenses, and then save a patched copy that accepts any key. Then `ex4.exe` gives you leads that point the wrong way, and you keep a log of each guess as you test and revise it. A checkpoint program then tests everything from Chapters 7 to 9 without help.
 
 Real protections follow the same pattern on a larger scale: hide the data, detect the analyst, and decide with one branch. You beat each layer with a technique you practiced in Chapters 7 and 8.
 
-**Time:** about 2 hours 20 minutes (15 minutes reading, 2 hours 5 minutes hands-on, including the 45-minute checkpoint). **Before this chapter:** [Chapter 7](07-first-steps-in-ghidra.md) and [Chapter 8](08-first-steps-in-x64dbg.md). **Programs:** `lab/ch09`, built with `make ch09`.
+**Time:** about 3 hours (20 minutes reading, 2 hours 40 minutes hands-on, including the 45-minute checkpoint). **Before this chapter:** [Chapter 7](07-first-steps-in-ghidra.md) and [Chapter 8](08-first-steps-in-x64dbg.md). **Programs:** `lab/ch09`, built with `make ch09`.
 
-## Build ex3 and the checkpoint
+## Build the programs
 
 [**ex3\_crackme.c**](../../lab/ch09/ex3_crackme.c): a key that is only decoded at runtime, plus a debugger check. Don't read it before the answer key.
+
+[**ex4\_decoy.c**](../../lab/ch09/ex4_decoy.c): a password check with misleading leads, for [Exercise 9.4](#exercise-94-the-decoy-when-the-first-guess-is-wrong-35-min). Don't read it before you have solved it.
 
 From the Devkit shell, in the repo's `lab` folder:
 
 ```bash
-make ch09     # builds bin/ch09/ex3.exe and checkpoint.exe
+make ch09     # builds bin/ch09/ex3.exe, ex4.exe and checkpoint.exe
 ```
 
 `checkpoint.exe` is for the [Checkpoint](#checkpoint) at the end of the chapter. Its source is in `lab/solutions`, so don't open it.
 
 Run `ex3` once with a wrong key so you know what failure looks like. Start a fresh copy of the [notes template](../templates/analysis-notes.md) for it.
 
-**What you should see.** `make ch09` prints a `gcc` command line for each program. `ex3` asks for a license key and prints "Bad license key." for a wrong one.
+**What you should see.** `make ch09` prints a `gcc` command line for each program. `ex3` asks for a license key and prints "Bad license key." for a wrong one. `ex4` asks for a password and prints "Access denied." for a wrong one.
 
 ## Exercise 9.1: Static analysis in Ghidra (25 min)
 
@@ -143,7 +145,7 @@ Short jumps are 2 bytes: `74` is `je`, `75` is `jne` and `EB` is `jmp`; `90` is 
 
 ## Exercise 9.4: The decoy: when the first guess is wrong (35 min)
 
-So far each first lead was right: the string led to the check, and the check held the answer. Real programs are not always that kind. Some leads point the wrong way by accident, such as old code or a debug message. Some point the wrong way on purpose. `ex4.exe` has several leads like that.
+So far each first lead was right: the string led to the check, and the check held the answer. Real programs are not always that helpful. Some leads point the wrong way by accident, such as old code or a debug message. Some point the wrong way on purpose. `ex4.exe` has several leads like that.
 
 **Understand.** A wrong first guess is normal. The mistake is to keep it without testing it. Write each guess as a five-part log entry, so you can see when the evidence stops fitting:
 
@@ -219,6 +221,11 @@ Afterwards, allow 10 minutes to check your work against [lab/solutions/ch09/chec
 6. Why is a flag flip in x64dbg not enough for the Exercise 9.3 deliverable?
 7. In the `unhide` example, why is `msg` in `.data` rather than `.rdata`?
 8. Your decoded key ends in a few odd characters. What went wrong?
+9. What are the five entries of a hypothesis log, and why keep "what the test showed" apart from "revised conclusion"?
+10. A function's log message says `[check_license]`. Should you rename the function `check_license`?
+11. Two functions reference the success message. How do you tell which one is the real success path?
+12. Every failed check prints the same message. How do you find out which check stopped your input?
+13. A string from the stored data has the right length but fails. What should you look for next?
 
 <details><summary>Answers</summary>
 
@@ -230,6 +237,11 @@ Afterwards, allow 10 minutes to check your work against [lab/solutions/ch09/chec
 6. A flip lasts one run in the debugger. A patch saved to a file lasts and runs without x64dbg.
 7. The program writes the decoded bytes back into the array, so it must be writable.
 8. You decoded more bytes than the loop does. Stop at the loop's bound.
+9. Hypothesis, evidence, test, what the test showed, and revised conclusion. The first is a fact anyone can check; the second is your reading of it, and it may be wrong.
+10. Not yet. A log message is a clue, not a fact. Read what the function does, then name it for that.
+11. Find which inputs reach each `puts`, and check the exit code. The real path is the one reached only after the checks pass, with exit code 0.
+12. Break on each check in x64dbg, or read the branch before each failure message. The output alone can't tell them apart.
+13. The instructions between loading your input and the `cmp`. The input may be transformed before the compare, so the stored data is not the answer.
 
 </details>
 
@@ -268,6 +280,7 @@ Try each exercise for at least 15 minutes before you look here. Addresses depend
 | 9.1 | Look for `^ 0x42` in the decode loop | Each of the 14 bytes is XORed with `0x42`; the key is `R3v3rs1ng_D4y1` |
 | 9.2 | `IsDebuggerPresent` returns 1 in RAX when a debugger is attached | Setting RAX to 0 after the call skips the exit; the decoded key is in the second `strcmp` argument (RDX) |
 | 9.3 | Patch the jumps, not the calls. Ask where each jump goes | The jump after `IsDebuggerPresent` (`je`/`jz`) skips the "Debugger detected" exit, so its target is the path you want: change it to an unconditional `jmp`. NOPing it, or reversing it, sends every run into the exit. The jump after `strcmp` (`jne`/`jnz`) leads to "Bad license key", so NOP it. Saving with Patch File keeps the original intact |
+| 9.4 | The compare in the function `main` calls after the length check is `cmp cl, al`; read CL and AL | The password is `b4ckTr4k`. `OpenSesame2024` only picks a log line in the function tagged `[verify_password]`, which passes any printable input. `self_test` also prints "Access granted." but only for `--self-test`, with exit code 2. After a length check of 8, each input byte XOR `0x06` must equal `d2emRt2m`, so `d2emRt2m` itself fails. A model log is in [lab/solutions/ch09/decoy.md](../../lab/solutions/ch09/decoy.md) |
 
 ## Cheat sheet
 
@@ -300,21 +313,26 @@ A study guide for this chapter. Read it before you move on, and come back to it 
 - **Anti-debugging is code.** A check such as `IsDebuggerPresent` leaves its answer in a register. Find it and you control the answer.
 - **Static and dynamic agree.** Decode the key by reading the code in Ghidra, then confirm it in memory in x64dbg. Two methods that agree give you confidence.
 - **Patches last, flips don't.** A flag flip lasts one run in the debugger. A patch saved to a file runs without x64dbg, and it tests your theory: one changed jump changes the behavior.
+- **Test every guess.** Strings, function names and log messages are clues, not facts. Write each guess with its evidence and the cheapest test, then revise it when the test disagrees.
+- **Facts apart from conclusions.** Log what the test showed separately from what you concluded. A refuted guess is a result: it rules something out.
 - **NOP or jmp.** First ask where you want execution to go. NOP the jump if the path you want is the fall-through; make it an unconditional `jmp` if the path you want is its target.
 
 ### What's useful
 
-- **Build the programs.** From the Devkit shell, `make ch09` builds `bin/ch09/ex3.exe` and `checkpoint.exe`.
+- **Build the programs.** From the Devkit shell, `make ch09` builds `bin/ch09/ex3.exe`, `ex4.exe` and `checkpoint.exe`.
 - **Check the imports.** In the Symbol Tree, open Imports and look for anything unusual. An API such as `IsDebuggerPresent` suggests anti-debugging.
 - **Set RAX after the call.** Break on the instruction after the call before you change RAX. Set it on the `call` and the call overwrites it.
 - **Hide debugger (PEB).** Debug → Advanced → Hide debugger (PEB) hides x64dbg from this kind of check. Try it after you have done the bypass by hand.
 - **Short jump bytes.** `74` is `je`, `75` is `jne`, `EB` is `jmp` and `90` is `nop`. Changing `74` to `EB` keeps the size the same.
 - **Save a patch.** In x64dbg, File → Patch file (Ctrl+P) → Patch File, under a new name. Never overwrite the original.
+- **Hypothesis log.** Five entries per guess: hypothesis, evidence, test, what the test showed, revised conclusion. Keep it in the Note Atlas's Hypotheses part (`Atlas.cmd`) or the notes template.
+- **Testing a lead.** Run it with the guess, show the references to the string to see what the code does with it, and break on the compare in x64dbg to see both values.
+- **Same message, many checks.** When several checks print the same failure, the output can't say which one failed. Read the branches or break on each check.
 - **Report offsets.** Subtract the base from each x64dbg address, so your write-up matches Ghidra's addresses minus `0x140000000`.
 
 ### The context
 
-This capstone puts together the static work of [Chapter 7](07-first-steps-in-ghidra.md) and the dynamic work of [Chapter 8](08-first-steps-in-x64dbg.md), with XOR from [Chapter 3](03-numbers-bytes-and-text.md) and conditional jumps from [Chapter 4](04-registers-flags-and-jumps.md). The checkpoint then tests the [Chapter 2](02-approaching-an-unknown-program.md) method on its own. Hiding data, detecting the analyst and deciding with one branch is the shape of many real protections, only larger. [Chapter 10](10-the-stack-and-calling-convention.md) explains the stack and calls you stepped over, [Chapter 11](11-optimized-code.md) shows the same programs at `-O2`, and [Chapter 23](23-ghidra-scripting.md) decodes hidden data with Ghidra scripts.
+This capstone puts together the static work of [Chapter 7](07-first-steps-in-ghidra.md) and the dynamic work of [Chapter 8](08-first-steps-in-x64dbg.md), with XOR from [Chapter 3](03-numbers-bytes-and-text.md) and conditional jumps from [Chapter 4](04-registers-flags-and-jumps.md). The decoy exercise and the checkpoint then test the [Chapter 2](02-approaching-an-unknown-program.md) method on their own, including what to do when a guess fails. Hiding data, detecting the analyst and deciding with one branch is the shape of many real protections, only larger. [Chapter 10](10-the-stack-and-calling-convention.md) explains the stack and calls you stepped over, [Chapter 11](11-optimized-code.md) shows the same programs at `-O2`, and [Chapter 23](23-ghidra-scripting.md) decodes hidden data with Ghidra scripts.
 
 **If you remember one thing:** every protection ends in a branch on a value, so find the value and you decide the branch.
 

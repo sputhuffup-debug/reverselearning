@@ -186,14 +186,14 @@ A section's bytes sit at one place in the `.exe` file and at another address in 
    objdump -h bin/ch02/sample.exe | grep -A1 rdata
    ```
 
-3. Work out the address of `channel` in memory: address = section VMA + (file offset − section file offset). Compare it with the address you found in [Exercise 3.3](03-numbers-bytes-and-text.md#exercise-33-strings-in-samples-read-only-data-15-min).
+3. Work out the address of `channel` in memory: address = section VMA + (file offset − section file offset). Compare it with the address you found in [Exercise 3.4](03-numbers-bytes-and-text.md#exercise-34-strings-in-samples-read-only-data-15-min).
 4. Look at the bytes at that file offset with `hexdump`. Use your offset in place of `0x7438`:
 
    ```bash
    hexdump -C -s 0x7438 -n 16 bin/ch02/sample.exe
    ```
 
-5. Do the sum the other way for code: the `jne` you planned to patch in [Exercise 5.4](05-reading-assembly.md#exercise-54-plan-a-patch-10-min). Find `.text`'s VMA and file offset, work out the jump's file offset, and check its two bytes with `hexdump -C -s ... -n 2`.
+5. Do the sum the other way for code: the `jne` you planned to patch in [Exercise 5.6](05-reading-assembly.md#exercise-56-plan-a-patch-10-min). Find `.text`'s VMA and file offset, work out the jump's file offset, and check its two bytes with `hexdump -C -s ... -n 2`.
 
 **What you should see.** From a MinGW GCC 13 build (the kit's build has other numbers, such as `.rdata` at `0x14000a000` and file offset `0x8400`):
 
@@ -225,7 +225,7 @@ Some calls go through a small **stub** in `.text` instead, a single `jmp qword p
 
 ## Exercise 6.3: Follow a call into the IAT (15 min)
 
-In Exercise 5.3, `sample`'s `main` called `puts` through an address in `.text`. You will follow it to the IAT and see what the slot holds before the loader runs.
+In Exercise 5.5, `sample`'s `main` called `puts` through an address in `.text`. You will follow it to the IAT and see what the slot holds before the loader runs.
 
 1. Take the address of a `call` to `puts` from your annotated listing, such as `0x140007b90`, and print the instruction there:
 
@@ -379,7 +379,7 @@ These optional challenges go further and get harder in turn. Hints and expected 
 
 ### 3. Patch a copy of sample (★★★)
 
-**Goal:** copy `sample.exe` to `~/scratch/sample_patched.exe` and make the patch you planned in [Exercise 5.4](05-reading-assembly.md#exercise-54-plan-a-patch-10-min), at the file offset from Exercise 6.2. Use `printf` and `dd` to write the two bytes.
+**Goal:** copy `sample.exe` to `~/scratch/sample_patched.exe` and make the patch you planned in [Exercise 5.6](05-reading-assembly.md#exercise-56-plan-a-patch-10-min), at the file offset from Exercise 6.2. Use `printf` and `dd` to write the two bytes.
 
 **Hand in:** your commands, `hexdump` of the two bytes before and after, and the output of `echo channel=beta | ./sample_patched.exe`.
 
