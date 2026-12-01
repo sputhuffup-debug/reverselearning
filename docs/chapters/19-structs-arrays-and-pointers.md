@@ -6,6 +6,14 @@ Real programs keep almost everything in records: file headers, packets, settings
 
 **Time:** about 3.5 hours (1.5 reading, 2 hands-on). **Before this chapter:** [Chapter 18](18-wide-strings-and-command-line-arguments.md). **Programs:** `lab/ch19`, built with `make ch19`.
 
+## Why am I learning this?
+
+In a stripped program, a function that checks an order may show only `*(short *)(param_1 + 4)` in the decompiler. The field names are gone, and so are the types. You can't say what the check does until you know what lives at offset 4.
+
+This chapter teaches you to rebuild a record from the offsets and access sizes the code uses. Once Ghidra knows the type, every function that touches it reads as `it->stock` instead of raw arithmetic. The same skill lets you tell an array from a struct and follow a linked list. Later chapters use it for C++ objects, PE headers and file formats.
+
+**New terms:** [alignment](../glossary.md#alignment), [padding](../glossary.md#padding), [stride](../glossary.md#stride), [LLP64](../glossary.md#llp64), [pointer to pointer](../glossary.md#pointer-to-pointer), [linked list](../glossary.md#linked-list), [tagged union](../glossary.md#tagged-union), [Data Type Manager](../glossary.md#data-type-manager), [Structure Editor](../glossary.md#structure-editor), [Auto Create Structure](../glossary.md#auto-create-structure)
+
 By the end of this chapter you can:
 
 1. Work out a struct's field offsets, sizes and padding from the code that uses it.

@@ -6,6 +6,14 @@ Then comes the checkpoint: a program you haven't seen, which you solve on your o
 
 **Time:** about 1 hour 45 minutes (10 minutes reading, 1 hour 35 minutes hands-on). **Before this chapter:** [Chapter 13](13-floating-point.md), and Chapters 10 to 12. **Programs:** `lab/ch14`, built with `make ch14`.
 
+## Why am I learning this?
+
+This chapter adds few new ideas. It asks you to use Chapters 10 to 13 together, on optimized code, with no step-by-step help at the checkpoint. That is what real work looks like: no single skill solves a program, but the right mix does.
+
+You also practice two techniques you will use on large programs. Some programs build a string on the stack so that a strings search misses it, and you learn to read it from the stores. And when you can't find the check, you break on the library function it must call. Then you walk back up the call stack to the code that called it.
+
+**New terms:** [stack string](../glossary.md#stack-string), [run to user code](../glossary.md#run-to-user-code).
+
 ## The programs
 
 | Program | Source | Built with | What it is |

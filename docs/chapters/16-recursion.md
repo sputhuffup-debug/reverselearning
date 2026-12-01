@@ -8,6 +8,14 @@ Recursion turns up in parsers, tree and directory walkers, sorting, and puzzle c
 
 **Time:** about 1 hour (20 minutes reading, 40 minutes hands-on). **Before this chapter:** [Chapter 15](15-branches-loops-and-switches.md); stack frames from [Chapter 10](10-the-stack-and-calling-convention.md). **Programs:** `lab/ch16`, built with `make ch16`.
 
+## Why am I learning this?
+
+Parsers, directory walkers, sorting routines and puzzle checks often call themselves. Follow every nested call in your head and you lose your place within a few levels. Once you recognize recursion, you treat the function as a rule instead of a maze. You find where it stops, see what each self-call receives, and write the whole thing as a few lines of C.
+
+This chapter also has you work with the decompiler closed. Obfuscated code or an unusual compiler can leave you with decompiler output you can't trust. Reading a short function from its assembly alone is the fallback that always works.
+
+**New terms:** [recursion](../glossary.md#recursion), [base case](../glossary.md#base-case), [recursive case](../glossary.md#recursive-case), [call tree](../glossary.md#call-tree), [Function Call Trees](../glossary.md#function-call-trees)
+
 By the end of the chapter you can:
 
 1. Follow a recursive function and work out what it computes.

@@ -34,7 +34,7 @@ set_slot:
 **Hints**
 
 - Start from `sample.c` in `lab/ch02`, copied to `~/scratch`: keep the `fgets` and `strcspn` lines, and replace the rest with one `strcmp` and two `puts` calls.
-- Find `main` in the disassembly from the address of `"open-sesame"`, as in Exercise 5.3.
+- Find `main` in the disassembly from the address of `"open-sesame"`, as in Exercise 5.5.
 
 **Expected results**
 
@@ -66,7 +66,7 @@ The end of `main` matches the worked example line for line: `mov BYTE PTR [rbp+r
 - Start from the end: `mov eax,N` before the epilogue gives the return values.
 - Arguments are stored at `[rbp+0x10]`, `[rbp+0x18]` and so on, in the order RCX, RDX, R8, R9. Their sizes give their types.
 - A `cdqe` followed by a scale of 4 or 8 is an array index; the scale is the element size.
-- Match the jump kind to signed or unsigned types, as in Exercise 4.3.
+- Match the jump kind to signed or unsigned types, as in Exercise 4.4.
 
 **Expected results**
 

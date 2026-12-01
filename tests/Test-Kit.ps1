@@ -79,7 +79,7 @@ Write-Host "Kit layout ($Kit)"
 foreach ($f in @('ghidra\ghidraRun.bat', 'ghidra\support\analyzeHeadless.bat', 'jdk\bin\java.exe',
                  'x64dbg\x64\x64dbg.exe', 'x64dbg\x32\x32dbg.exe', 'w64devkit\bin\gcc.exe', 'w64devkit32\bin\gcc.exe',
                  'Ghidra.cmd', 'x64dbg.cmd', 'x32dbg.cmd', 'Devkit.cmd', 'Devkit32.cmd', 'data\fix-ghidra-paths.ps1',
-                 'Atlas.cmd', 'atlas\Start-Atlas.ps1', 'atlas\app\index.html', 'atlas\app\app.js', 'notes')) {
+                 'Atlas.cmd', 'atlas\Start-Atlas.ps1', 'atlas\app\index.html', 'atlas\app\app.js', 'atlas\glossary.md', 'notes')) {
     Write-Result (Test-Path -LiteralPath (Join-Path $Kit $f)) "exists: $f"
 }
 

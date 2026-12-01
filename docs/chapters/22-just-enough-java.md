@@ -6,6 +6,14 @@ Scripting is how real analysis scales. A script can check every function or deco
 
 **Time:** about 1 hour (30 minutes reading, 30 minutes hands-on). **Before this chapter:** [Chapter 21](21-bit-flags-enums-and-equates.md). Numbers, hex and XOR come from [Chapter 3](03-numbers-bytes-and-text.md), and record layouts from [Chapter 19](19-structs-arrays-and-pointers.md).
 
+## Why am I learning this?
+
+In Chapter 23 you fill in Ghidra script skeletons line by line, and they are written in Java. Without Java you can't read a skeleton, and its compiler errors make no sense. With it, you can turn a task you solved by hand into a script that repeats it.
+
+Java also has traps that matter when you read program bytes. Its bytes are signed, so a byte of `0xC3` prints as -61. Its text comparisons need `.equals`, not `==`. Knowing these few rules saves you from hours of wrong output later.
+
+**New terms:** [class](../glossary.md#class), [method](../glossary.md#method), [object](../glossary.md#object), [null](../glossary.md#null), [exception](../glossary.md#exception), [Iterable](../glossary.md#iterable), [collection](../glossary.md#collection), [FlatProgramAPI](../glossary.md#flatprogramapi)
+
 ## Java in one paragraph
 
 Java looks like C: braces, semicolons, `if`, `for`, `while`, and the same arithmetic. The differences that matter here are classes, objects and a few stricter rules about types. Ghidra compiles your script with the kit's JDK (Java Development Kit, the compiler and runtime) each time you run it.

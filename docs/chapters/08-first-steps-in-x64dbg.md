@@ -2,15 +2,38 @@
 
 x64dbg runs the program and lets you pause it at any instruction (dynamic analysis). Ghidra tells you what the code could do; x64dbg shows what it actually does with real values. In this chapter you set breakpoints, step through code, and read registers, the stack and memory.
 
-You also change a program's behavior while it runs, and match the same address in both tools so you can switch between them. Real analysis moves back and forth like this all the time: Ghidra to read and name, the debugger to test a theory.
+You also change a program's behavior while it runs, and match the same address in both tools so you can switch between them.
 
-**Time:** about 1 hour 50 minutes (20 minutes reading, 1 hour 30 minutes hands-on). **Before this chapter:** [Chapter 7](07-first-steps-in-ghidra.md). **Programs:** `lab/ch07` (`ex1` and `ex2` again), built with `make ch07`.
+**Time:** about 1 hour 55 minutes (20 minutes reading, 1 hour 35 minutes hands-on). **Before this chapter:** [Chapter 7](07-first-steps-in-ghidra.md). **Programs:** `lab/ch07` (`ex1` and `ex2` again), built with `make ch07`.
+
+## Why am I learning this?
+
+Ghidra shows you what the code could do. It can't show you the value in a register at one moment of one run. A debugger can. You pause the program at the instruction you care about, then read the real arguments, results and memory.
+
+That speeds up your work. Instead of tracing a long calculation by hand, you stop after it and read the answer from RAX. Instead of decoding hidden data yourself, you let the program decode it and read it from memory. You can also change a register or a flag and see the effect in seconds. Real analysis moves back and forth like this all the time: Ghidra to read and name, the debugger to test a theory.
+
+**New terms:** [breakpoint](../glossary.md#breakpoint), [step over](../glossary.md#step-over), [step into](../glossary.md#step-into), [system breakpoint](../glossary.md#system-breakpoint), [volatile register](../glossary.md#volatile-register), [serial fishing](../glossary.md#serial-fishing).
 
 You need the Ghidra project from Chapter 7, with `main` and `make_serial` renamed. Keep your notes from Chapter 7 open; this chapter adds runtime values to them.
 
-## A tour of x64dbg (50 min)
+## A tour of x64dbg (55 min)
 
 1. **Open a program.** Start `x64dbg.cmd` and use File → Open on `ex1.exe`. It pauses first at a system breakpoint inside Windows. Press F9 once to reach the program's own entry point.
+
+Most of your work happens in the CPU tab. This drawing shows its default layout, paused on a breakpoint in `ex1`. It is a simplified sketch, not a screenshot; your addresses and some details will differ.
+
+![x64dbg CPU tab, simplified layout](../images/x64dbg-cpu.svg)
+
+- **1. Toolbar.** Run (F9), Pause (F12), Step into (F7), Step over (F8) and Run to return (Ctrl+F9). The circular arrow is Restart (Ctrl+F2). Hover over any button to see its name.
+- **2. Tab row.** CPU is where you work. Breakpoints lists your breakpoints, Memory Map the loaded modules and their sections, Call Stack how you got here, and Symbols each module's base address (Exercise 8.3).
+- **3. Disassembly.** The highlighted row marked RIP is the next instruction to run. A red address marks a breakpoint, set or cleared with F2.
+- **4. Info box.** Details of the selected line, such as its section and `ex1.exe:$1490`, the offset from the module's base.
+- **5. Registers and flags.** Values that changed at the last step turn red. Double-click a value to edit it.
+- **6. Arguments.** x64dbg reads the first four arguments from RCX, RDX, R8 and R9 for you. "x64 fastcall" is its name for the 64-bit Windows convention. The values only mean something while you are paused on a `call`.
+- **7. Dump.** Raw memory, in five Dump tabs. Right-click a register → Follow in Dump to fill one.
+- **8. Stack.** The top row is where RSP points. x64dbg adds a "return to" comment next to each return address.
+- **9. Command box and status bar.** "Paused" means you can read and change the state. "Running" means the program has control, and may be waiting for you to type in its console. The message beside it says why it stopped.
+
 2. **Learn the CPU tab:**
    - **Disassembly** (top left): the current instruction is highlighted and RIP points at it.
    - **Registers** (top right): RAX, RCX, RDX and the rest, plus flags like ZF. Values that just changed turn red.
@@ -52,6 +75,17 @@ Windows loads the program at a random address each run (ASLR), so x64dbg's addre
 
 - If F7 takes you into a DLL such as `ntdll.dll`, press Ctrl+F9 to run to its end, then F8 to return. Use F8 on calls you don't need to see inside.
 - If the program seems frozen, it is probably waiting for input in its own console window, which may be behind x64dbg.
+
+### Practice: find the four panes (5 min)
+
+**Practice.** Before Exercise 8.1, open `ex1.exe` and press F9 until the status bar says "Paused" at the program's entry point. For each step, write down your prediction first, then check it.
+
+1. **Disassembly and registers.** Predict: the highlighted row's address equals which register? Compare them.
+2. **Step once.** Before you press F8, predict which register must turn red. Press F8 and check. Others may change too.
+3. **Stack.** Predict: the top row's address equals which register? Compare them.
+4. **Dump.** Right-click RSP → Follow in Dump. Predict how the first 8 bytes in the dump relate to the value in the top row of the Stack pane. Check, then press Ctrl+F2 to restart.
+
+The answer key has the expected results.
 
 ## Exercise 8.1: Watch the password check in ex1 (20 min)
 
@@ -137,6 +171,7 @@ Restart the program and the base changes. Redo step 2 or use the offset method.
 5. RAX is `00000000CFB71247` after `make_serial` returns. Why are the top 8 hex digits zero?
 6. x64dbg's Symbols tab gives `ex2.exe` a base of `00007FF6A1B20000`. Which Ghidra address (default base) matches x64dbg's `00007FF6A1B21500`?
 7. You find a "base" ending in `1000`. What have you found instead?
+8. The status bar says "Running", and nothing happens for a minute. What is the likely cause?
 
 <details><summary>Answers</summary>
 
@@ -147,6 +182,7 @@ Restart the program and the base changes. Redo step 2 or use the offset method.
 5. The function returns a 32-bit value in EAX, and writing EAX clears the top half of RAX.
 6. The offset is `0x1500`, so `0x140001500`.
 7. The start of `.text`, one page above the real base. A base always ends in `0000`.
+8. The program is waiting for input in its own console window, which may be hidden behind x64dbg. Find that window and type your input.
 
 </details>
 
@@ -174,6 +210,7 @@ Try each exercise for at least 15 minutes before you look here. Addresses depend
 
 | Exercise | Hint | Answer |
 | --- | --- | --- |
+| Practice | Every pane shows the same moment in the run | The highlighted row's address is RIP, and RIP turns red after F8. The Stack's top row is at RSP. The dump's first 8 bytes are the top stack value with its bytes in reverse order (little-endian). |
 | 8.1 | At -O0, the result goes into EAX and is followed by `test eax, eax` and `jne`/`jnz` | RCX holds your input and RDX the password; flipping ZF takes the granted branch |
 | 8.2 | Break on the instruction straight after the `call` | RAX holds the serial; for "alice" it's `0xCFB71247` |
 | 8.3 | Use the base of `ex2.exe` from the Symbols tab | The instruction at base + offset in x64dbg is the one at `0x140000000` + offset in Ghidra |
@@ -196,6 +233,7 @@ A study guide for this chapter. Read it before you move on, and come back to it 
 
 - **Execution keys.** F9 runs, F8 steps over, F7 steps into, Ctrl+F9 runs until the function returns, F2 toggles a breakpoint, and Ctrl+F2 restarts.
 - **The CPU tab.** Disassembly, Registers, Dump and Stack show the current instruction, register values (red when changed), raw memory, and locals with return addresses.
+- **Around the panes.** The info box under the disassembly details the selected line, the Arguments pane under the registers reads RCX, RDX, R8 and R9 for you, and the status bar says "Paused" or "Running".
 - **String references.** Right-click in the disassembly → Search for → Current Module → String references, then double-click a result to reach the code.
 - **Follow in Dump.** Right-click a register → Follow in Dump to see what it points at. Small values such as 9 are counts or sizes, not pointers.
 - **Edit while it runs.** Double-click a register to edit it, double-click a flag to flip it, and press Space to rewrite an instruction.

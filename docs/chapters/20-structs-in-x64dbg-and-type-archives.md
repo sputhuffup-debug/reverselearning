@@ -6,6 +6,14 @@ Both skills scale up. In real work a debugger confirms what static analysis gues
 
 **Time:** about 1.5 hours (30 minutes reading, 1 hour hands-on). **Before this chapter:** [Chapter 19](19-structs-arrays-and-pointers.md). **Programs:** `lab/ch20`, built with `make ch20`; this chapter also uses `ex1` and `ex2` from `bin/ch19`.
 
+## Why am I learning this?
+
+A layout you build in Ghidra is a guess until you see real values in it. If the field you named `stock` holds the number the program prints, your layout works. Some records, such as heap nodes, exist only while the program runs. You read those in x64dbg, while the program is paused.
+
+When a second program uses the same record, you don't want to collect every offset again. Rebuilding a type by hand in each program wastes time and invites mistakes. A type archive lets you recover it once and apply it everywhere it appears.
+
+**New terms:** [type archive](../glossary.md#type-archive), [Commit to Archive](../glossary.md#commit-to-archive), [Watch view](../glossary.md#watch-view), [sized read](../glossary.md#sized-read), [out parameter](../glossary.md#out-parameter)
+
 By the end of this chapter you can:
 
 1. Save a type to a type archive (`.gdt`) and apply it in a second program.

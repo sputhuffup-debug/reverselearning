@@ -4,7 +4,15 @@ This chapter shows how Windows lays out a 64-bit program once it is loaded. It c
 
 You need this every time you switch tools. In [Chapter 8](08-first-steps-in-x64dbg.md) you line up addresses between Ghidra and x64dbg, and in [Chapter 17](17-global-data-and-strings.md) you look for globals in their sections. The command line and environment, which also live in this memory, come in [Chapter 18](18-wide-strings-and-command-line-arguments.md).
 
-**Time:** about 1.5 hours (25 minutes reading, 65 minutes hands-on). **Before this chapter:** [Chapter 5](05-reading-assembly.md). **Programs:** `bin/ch02/sample.exe` from Chapter 2, and small programs you write in `~/scratch`.
+**Time:** about 1.5 hours (30 minutes reading, 65 minutes hands-on). **Before this chapter:** [Chapter 5](05-reading-assembly.md). **Programs:** `bin/ch02/sample.exe` from Chapter 2, and small programs you write in `~/scratch`.
+
+## Why am I learning this?
+
+The same function has one address in Ghidra and another in x64dbg. Without this chapter, that mismatch stops you from moving between the tools. With it, you can convert any address in seconds, using its offset from the image base.
+
+The memory map also tells you where to look. Globals sit in sections, strings in read-only data, locals on the stack and `malloc` blocks on the heap. Calls into Windows go through the import table, so even a stripped program shows you the system functions it uses.
+
+**New terms:** [image base](../glossary.md#image-base), [section](../glossary.md#section), [import](../glossary.md#import), [IAT](../glossary.md#iat), [loader](../glossary.md#loader), [address space](../glossary.md#address-space), [DLL](../glossary.md#dll), [heap](../glossary.md#heap), [memory leak](../glossary.md#memory-leak), [ASLR](../glossary.md#aslr)
 
 ## From file to memory
 
@@ -186,14 +194,14 @@ A section's bytes sit at one place in the `.exe` file and at another address in 
    objdump -h bin/ch02/sample.exe | grep -A1 rdata
    ```
 
-3. Work out the address of `channel` in memory: address = section VMA + (file offset − section file offset). Compare it with the address you found in [Exercise 3.3](03-numbers-bytes-and-text.md#exercise-33-strings-in-samples-read-only-data-15-min).
+3. Work out the address of `channel` in memory: address = section VMA + (file offset − section file offset). Compare it with the address you found in [Exercise 3.4](03-numbers-bytes-and-text.md#exercise-34-strings-in-samples-read-only-data-15-min).
 4. Look at the bytes at that file offset with `hexdump`. Use your offset in place of `0x7438`:
 
    ```bash
    hexdump -C -s 0x7438 -n 16 bin/ch02/sample.exe
    ```
 
-5. Do the sum the other way for code: the `jne` you planned to patch in [Exercise 5.4](05-reading-assembly.md#exercise-54-plan-a-patch-10-min). Find `.text`'s VMA and file offset, work out the jump's file offset, and check its two bytes with `hexdump -C -s ... -n 2`.
+5. Do the sum the other way for code: the `jne` you planned to patch in [Exercise 5.6](05-reading-assembly.md#exercise-56-plan-a-patch-10-min). Find `.text`'s VMA and file offset, work out the jump's file offset, and check its two bytes with `hexdump -C -s ... -n 2`.
 
 **What you should see.** From a MinGW GCC 13 build (the kit's build has other numbers, such as `.rdata` at `0x14000a000` and file offset `0x8400`):
 
@@ -225,7 +233,7 @@ Some calls go through a small **stub** in `.text` instead, a single `jmp qword p
 
 ## Exercise 6.3: Follow a call into the IAT (15 min)
 
-In Exercise 5.3, `sample`'s `main` called `puts` through an address in `.text`. You will follow it to the IAT and see what the slot holds before the loader runs.
+In Exercise 5.5, `sample`'s `main` called `puts` through an address in `.text`. You will follow it to the IAT and see what the slot holds before the loader runs.
 
 1. Take the address of a `call` to `puts` from your annotated listing, such as `0x140007b90`, and print the instruction there:
 
@@ -269,6 +277,44 @@ Heap memory has no name in the program, only an address held in a pointer. The p
 The **stack** holds local variables, saved registers and return addresses. Each **thread** (one path of execution through the program) has its own stack. The course programs have one thread, so one stack.
 
 The stack **grows down**: each new item goes at a lower address than the last. The register RSP always points at the current top, which is its lowest address in use. The linker sets the stack's maximum size; MinGW's default is 2 MB. [Chapter 10](10-the-stack-and-calling-convention.md) covers it in detail.
+
+## The stack and the heap side by side
+
+Here is one function that uses both:
+
+```c
+void fill(void) {
+    int count = 3;                           /* a local: on the stack */
+    int *nums = malloc(4 * sizeof(int));     /* nums is a local; its 16 bytes are on the heap */
+    nums[0] = count;
+    free(nums);
+}
+```
+
+While `fill` runs, right after `nums[0] = count;`, memory could look like this. The addresses are illustrative; yours change on every run.
+
+```
+stack: fill's frame, near RSP
+                  +-------------------------+
+000000000014FE2C  | 03 00 00 00             |  count = 3
+                  +-------------------------+
+000000000014FE20  | 40 1A E2 C3 D4 01 00 00 |  nums = 0x000001D4C3E21A40
+                  +------------|------------+
+                               |  nums holds the block's address
+                               v
+heap: a block from malloc, with no name
+                  +-------------+-------------+-------------+-------------+
+000001D4C3E21A40  | 03 00 00 00 | ?? ?? ?? ?? | ?? ?? ?? ?? | ?? ?? ?? ?? |
+                  +-------------+-------------+-------------+-------------+
+                      nums[0]       nums[1]       nums[2]       nums[3]
+```
+
+- `count` and `nums` are both locals, so both live in `fill`'s stack frame, at fixed offsets from RBP or RSP.
+- `nums` is a pointer: its 8 bytes, read little-endian, are the address of the heap block. The block itself has no name; the only way to reach it is through `nums`.
+- `malloc` doesn't clear the block, so the 12 bytes after `nums[0]` hold whatever was there before. `calloc` would fill them with zeros.
+- When `fill` returns, its frame is released, and `count` and `nums` are gone. The heap block stays allocated until `free` releases it. A block nobody frees is a **memory leak**.
+
+In x64dbg, a stack address is close to RSP. A heap address is a value you find inside a pointer: follow the pointer in the dump, as in [Exercise 3.3](03-numbers-bytes-and-text.md#exercise-33-follow-a-pointer-by-hand-15-min), to see the block.
 
 ## DLLs
 
@@ -347,6 +393,7 @@ You will use these from [Chapter 8](08-first-steps-in-x64dbg.md) on.
 6. What does the loader write into the IAT, and why can't the linker write it?
 7. Why do two runs of the same program in x64dbg show different addresses for `main`, but the same offset?
 8. `.rdata` has VMA `0x14000a000` and file offset `0x8400`. At what file offset is the byte at address `0x14000a038`?
+9. A function stores the result of `malloc(64)` in a local pointer `buf`, then returns without calling `free`. What happens to `buf`, and to the 64 bytes?
 
 <details><summary>Answers</summary>
 
@@ -358,6 +405,7 @@ You will use these from [Chapter 8](08-first-steps-in-x64dbg.md) on.
 6. The address of each imported function in its DLL. The DLL's load address isn't known until the program runs.
 7. ASLR loads the image at a different base each time. The whole image moves as one block, so the distance from the base stays the same.
 8. `0x8400 + (0x14000a038 − 0x14000a000) = 0x8438`.
+9. `buf` lived in the function's stack frame, so it is gone when the function returns. The 64 bytes stay allocated on the heap, but nothing points at them any more: a memory leak.
 
 </details>
 
@@ -379,7 +427,7 @@ These optional challenges go further and get harder in turn. Hints and expected 
 
 ### 3. Patch a copy of sample (★★★)
 
-**Goal:** copy `sample.exe` to `~/scratch/sample_patched.exe` and make the patch you planned in [Exercise 5.4](05-reading-assembly.md#exercise-54-plan-a-patch-10-min), at the file offset from Exercise 6.2. Use `printf` and `dd` to write the two bytes.
+**Goal:** copy `sample.exe` to `~/scratch/sample_patched.exe` and make the patch you planned in [Exercise 5.6](05-reading-assembly.md#exercise-56-plan-a-patch-10-min), at the file offset from Exercise 6.2. Use `printf` and `dd` to write the two bytes.
 
 **Hand in:** your commands, `hexdump` of the two bytes before and after, and the output of `echo channel=beta | ./sample_patched.exe`.
 
@@ -406,7 +454,7 @@ A study guide for this chapter. Read it before you move on, and come back to it 
 - **Sections and permissions.** `.text` holds code (R X), `.data` initialized globals, `.rdata` constants and string literals, and `.bss` globals that start at zero. `.bss` takes no space in the file.
 - **Where variables live.** Globals and static locals are in `.data` or `.bss`, `const` data and literals in `.rdata`, locals on the stack, and `malloc` blocks on the heap.
 - **Imports and the IAT.** `.idata` lists each DLL and the functions needed from it. The loader writes each function's address into an IAT slot, and the code calls through that slot or through a stub.
-- **The heap and the stack.** Heap memory has no name, only an address held in a pointer. Each thread has its own stack, which grows down, with RSP at its top.
+- **The heap and the stack.** Heap memory has no name, only an address held in a pointer, and it lasts until `free`. Locals, including that pointer, live in the function's stack frame and vanish when it returns. Each thread has its own stack, which grows down, with RSP at its top.
 - **ASLR.** Windows loads each image at a random base. The loader fixes absolute addresses with `.reloc`, but the whole image moves as one block, so offsets don't change.
 
 ### What's useful

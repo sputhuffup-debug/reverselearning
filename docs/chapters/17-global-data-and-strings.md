@@ -6,6 +6,14 @@ This chapter shows how code reaches globals and how string loops and tables of s
 
 **Time:** about 1 hour (20 minutes reading, 40 minutes hands-on). **Before this chapter:** [Chapter 16](16-recursion.md); sections and where variables live from [Chapter 6](06-a-program-in-memory.md). **Programs:** `lab/ch17`, built with `make ch17`.
 
+## Why am I learning this?
+
+Passwords, settings, counters and lookup tables usually live in global data, not on the stack. A global stays at one address for the whole run, and Ghidra lists every instruction that reads or writes it. So one interesting global, such as a try counter or a word list, leads you to the code that uses it. A global that holds the program's current mode also lets you draw its logic as a state machine.
+
+Strings matter in the same way. A table of string pointers looks like random bytes until you recognize it. Once you name it as an array, you can see which entries the program picks and in what order.
+
+**New terms:** [state machine](../glossary.md#state-machine), [pointer table](../glossary.md#pointer-table), [string loop](../glossary.md#string-loop)
+
 By the end of the chapter you can:
 
 1. Find global variables, tables of pointers and strings, and see which code uses them.

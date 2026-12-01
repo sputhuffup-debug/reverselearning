@@ -22,6 +22,9 @@ By the end of the course a student can:
 
 ## How a chapter is built
 
+- **Written for beginners.** The learner knows basic programming but not C, assembly or RE tools. [Chapter 0](chapters/00-a-c-refresher.md) refreshes the C a decompiler shows, and Chapter 1 ends with a first guided win in Ghidra.
+- **Why am I learning this?** Each chapter opens by tying its topic to a reverse-engineering task, and lists its new terms, linked to the [glossary](glossary.md).
+- **Four stages for each new concept:** Understand (a short explanation with a picture), Observe (a fully worked example), Practice (a similar exercise; predict first, then check), Apply (a new problem without step-by-step help). Compiler output is shown as representative, never as the only right answer.
 - **Background first, then practice.** A chapter explains what it needs (the material that used to be separate primers) right before the exercises that use it. No separate reading list.
 - **Time estimate, not a timetable.** Each chapter states roughly how long its reading and exercises take. Students go at their own pace.
 - **Exercises** numbered by chapter (7.1, 7.2, ...), with "What you should see" and "If it doesn't match" notes and alternative worked examples (C, pseudo-code and assembly) that don't give away the answers.
@@ -33,7 +36,8 @@ By the end of the course a student can:
 
 | Part | Chapter | Practice programs (`lab/chNN/`) | Skills |
 | --- | --- | --- | --- |
-| **1. Getting started** | 1 Setting up the lab (done) | | VM, the kit, launchers, logs, `make` |
+| **1. Getting started** | 0 A C refresher (done, optional) | `types`, `password`, `control`, `words`, `pointers` | The C a decompiler shows: types, functions, `if`, loops, arrays, strings, pointers, structs; what a compiler does |
+| | 1 Setting up the lab (done) | `first` | Safety, VM, the kit, launchers, logs, `make`, a first password found in Ghidra |
 | | 2 How to approach an unknown program (done, checkpoint) | `sample` | Triage, hypotheses, naming, notes |
 | **2. Foundations** | 3 Numbers, bytes and text (done) | | Hex, sizes, little-endian, two's complement, text, XOR |
 | | 4 Registers, flags and jumps (done) | | The x86-64 registers, RIP, RFLAGS, conditional jumps |
@@ -135,6 +139,9 @@ A chapter is done when:
 | Kit and CI | Portable kit (64-bit and 32-bit toolchains), launchers with logs, Windows CI | Done |
 | Parts 1 to 6 | Chapters 1 to 23, six checkpoints | Done |
 | Note Atlas | The kit's note-keeping app (`Atlas.cmd`), covering Chapters 1 to 5 | Done; grows with each chapter |
+| Beginner revisions | Chapter 0 (C refresher), a first win in Chapter 1, C-to-assembly bridges and visual memory (Chapters 3 to 6), the decoy exercise (Chapter 9), compiler variation (Chapter 11), tool diagrams, glossary, idioms, troubleshooting, "Why am I learning this?" | Done |
+| Beginner testing | Rounds with beginner, intermediate and experienced testers, per [beginner-testing.md](beginner-testing.md) | Not started |
+| Real screenshots | Annotated Ghidra and x64dbg screenshots from the lab VM, per [screenshots.md](screenshots.md), to join the layout diagrams | Not started |
 | Part 7 | Chapters 24 to 29 (adds `g++` builds, already in w64devkit) | Planned |
 | Part 8 | Chapters 30 to 35; the kit adds ScyllaHide (Chapter 32) and UPX (Chapter 34) | Planned |
 

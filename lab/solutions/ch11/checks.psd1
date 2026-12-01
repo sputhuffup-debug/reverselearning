@@ -4,7 +4,8 @@
 # exit code is Exit and the output contains Expect. "{keygen}" in Input is replaced by the output of
 # the Keygen script (in this folder) run with KeygenArgs; the check is skipped if Python is missing.
 # ex1o2 to ex4o2 are the ex1, ex2, ex3 and ex4 sources of Chapters 7, 9 and 10 built at -O2, so they
-# take the same answers.
+# take the same answers. lv0, lv1 and lv2 are levels.c built at -O0, -O1 and -O2: the same input must
+# give the same output from all three.
 @{
     Checks = @(
         @{ Name = 'ex1o2 right password'; Program = 'ex1o2'; Input = @('hunter2-ghidra');    Exit = 0; Expect = 'Access granted!' }
@@ -18,5 +19,17 @@
         @{ Name = 'ex3o2 wrong key';      Program = 'ex3o2'; Input = @('R3v3rs1ng');         Exit = 0; Expect = 'Bad license key.' }
         @{ Name = 'ex4o2 right code';     Program = 'ex4o2'; Input = @('25039268');          Exit = 0; Expect = 'Door open.' }
         @{ Name = 'ex4o2 wrong code';     Program = 'ex4o2'; Input = @('25039269');          Exit = 1; Expect = 'Access refused.' }
+        @{ Name = 'lv0 n=10';        Program = 'lv0'; Input = @('10');  Exit = 0; Expect = 'Sum of squares 1..10: 385' }
+        @{ Name = 'lv0 n=100 scaled'; Program = 'lv0'; Input = @('100'); Exit = 0; Expect = 'Scaled: 500' }
+        @{ Name = 'lv0 seconds';     Program = 'lv0'; Input = @('7');   Exit = 0; Expect = 'Seconds per day: 86400' }
+        @{ Name = 'lv0 out of range'; Program = 'lv0'; Input = @('0');   Exit = 1; Expect = 'Out of range.' }
+        @{ Name = 'lv1 n=10';        Program = 'lv1'; Input = @('10');  Exit = 0; Expect = 'Sum of squares 1..10: 385' }
+        @{ Name = 'lv1 n=100 scaled'; Program = 'lv1'; Input = @('100'); Exit = 0; Expect = 'Scaled: 500' }
+        @{ Name = 'lv1 seconds';     Program = 'lv1'; Input = @('7');   Exit = 0; Expect = 'Seconds per day: 86400' }
+        @{ Name = 'lv1 out of range'; Program = 'lv1'; Input = @('0');   Exit = 1; Expect = 'Out of range.' }
+        @{ Name = 'lv2 n=10';        Program = 'lv2'; Input = @('10');  Exit = 0; Expect = 'Sum of squares 1..10: 385' }
+        @{ Name = 'lv2 n=100 scaled'; Program = 'lv2'; Input = @('100'); Exit = 0; Expect = 'Scaled: 500' }
+        @{ Name = 'lv2 seconds';     Program = 'lv2'; Input = @('7');   Exit = 0; Expect = 'Seconds per day: 86400' }
+        @{ Name = 'lv2 out of range'; Program = 'lv2'; Input = @('0');   Exit = 1; Expect = 'Out of range.' }
     )
 }

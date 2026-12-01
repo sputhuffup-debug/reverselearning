@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 560" width="900" height="560" role="img" aria-labelledby="title desc" font-family="sans-serif" xml:space="preserve">
+  <title id="title">Ghidra strings and cross-references, simplified layout</title>
+  <desc id="desc">A simplified drawing, not a screenshot. Left: the Defined Strings window filtered for Access. Right top: the Listing at the string "Access granted!" in the .rdata section, with its label, its bytes as a ds line, and an XREF annotation that names main. Right bottom: the instruction in main that uses the string, reached by double-clicking the XREF. Numbered callouts 1 to 5 match the legend in Chapter 7.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/>
+    </marker>
+    <marker id="arrowgrey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#57606a"/>
+    </marker>
+  </defs>
+  <style>
+    text { white-space: pre; }
+    .t { fill: #1f2328; }
+    .muted { fill: #57606a; }
+    .h { font-size: 12px; font-weight: bold; fill: #1f2328; }
+    .b { font-size: 12px; fill: #1f2328; }
+    .s { font-size: 11px; fill: #1f2328; }
+    .m { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 11px; fill: #1f2328; }
+    .addr { fill: #0a3069; }
+    .lbl { fill: #8250df; }
+    .str { fill: #0a7b4f; }
+    .xref { fill: #0550ae; }
+    .note { font-size: 11px; font-weight: bold; fill: #c2410c; }
+    .num { font-size: 11px; font-weight: bold; fill: #ffffff; }
+  </style>
+
+  <!-- card -->
+  <rect x="0.5" y="0.5" width="899" height="559" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="22" y="27" font-size="17" font-weight="bold" class="t">Strings and cross-references in Ghidra: simplified layout (not a screenshot)</text>
+  <text x="22" y="45" font-size="12" class="muted">From a string to the code that uses it, in ex1.exe. Addresses are examples; yours will differ.</text>
+
+  <!-- 1: Defined Strings window -->
+  <rect x="20" y="62" width="310" height="218" fill="#f6f8fa" stroke="#8c959f"/>
+  <rect x="20" y="62" width="310" height="20" fill="#dde3ea"/>
+  <circle cx="32" cy="72" r="9" fill="#c2410c"/><text x="32" y="76" text-anchor="middle" class="num">1</text>
+  <text x="46" y="76" class="h">Defined Strings</text>
+  <rect x="26" y="88" width="298" height="18" fill="#eaeef2" stroke="#d0d7de"/>
+  <text x="32" y="101" class="s" font-weight="bold">Location</text>
+  <text x="110" y="101" class="s" font-weight="bold">String Value</text>
+  <text x="256" y="101" class="s" font-weight="bold">Data Type</text>
+  <rect x="26" y="106" width="298" height="18" fill="#cfe3ff"/>
+  <text x="32" y="119" class="m addr">140004020</text>
+  <text x="110" y="119" class="m">Access granted!</text>
+  <text x="256" y="119" class="m">string</text>
+  <text x="32" y="137" class="m addr">140004030</text>
+  <text x="110" y="137" class="m">Access denied.</text>
+  <text x="256" y="137" class="m">string</text>
+  <rect x="26" y="252" width="298" height="20" fill="#ffffff" stroke="#afb8c1"/>
+  <text x="32" y="266" class="s muted">Filter:</text>
+  <text x="74" y="266" class="m">Access</text>
+  <text x="32" y="170" class="s muted">Window &#8594; Defined Strings lists every</text>
+  <text x="32" y="186" class="s muted">string Ghidra found. Type in the filter</text>
+  <text x="32" y="202" class="s muted">box at the bottom to narrow the list.</text>
+  <text x="32" y="226" class="s muted">Double-click a row to jump to the string.</text>
+
+  <!-- Listing at the string (.rdata) -->
+  <rect x="350" y="62" width="530" height="170" fill="#ffffff" stroke="#8c959f"/>
+  <rect x="350" y="62" width="530" height="20" fill="#dde3ea"/>
+  <text x="362" y="76" class="h">Listing: ex1.exe, in the .rdata section</text>
+  <rect x="352" y="94" width="526" height="38" fill="#cfe3ff"/>
+  <text x="380" y="108" class="m lbl">s_Access_granted!_140004020</text>
+  <text x="640" y="108" class="m xref">XREF[1]:  main:140001499(*)</text>
+  <text x="358" y="126" class="m"><tspan class="addr">140004020</tspan>  41 63 63    ds    <tspan class="str">"Access granted!"</tspan></text>
+  <text x="358" y="142" class="m">           65 73 73</text>
+  <text x="358" y="158" class="m muted">           &#8230;</text>
+  <text x="380" y="180" class="m lbl">s_Access_denied._140004030</text>
+  <text x="640" y="180" class="m xref">XREF[1]:  main:1400014a7(*)</text>
+  <text x="358" y="198" class="m"><tspan class="addr">140004030</tspan>  41 63 63    ds    <tspan class="str">"Access denied."</tspan></text>
+  <text x="358" y="214" class="m muted">           &#8230;</text>
+  <!-- callouts on the listing -->
+  <circle cx="366" cy="104" r="9" fill="#c2410c"/><text x="366" y="108" text-anchor="middle" class="num">2</text>
+  <circle cx="688" cy="122" r="9" fill="#c2410c"/><text x="688" y="126" text-anchor="middle" class="num">3</text>
+  <circle cx="624" cy="104" r="9" fill="#c2410c"/><text x="624" y="108" text-anchor="middle" class="num">4</text>
+
+  <!-- arrow A: Defined Strings row to the string -->
+  <path d="M324,115 C338,115 336,113 350,113" fill="none" stroke="#c2410c" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <text x="772" y="292" class="note">double-click</text>
+  <text x="772" y="307" class="note">the XREF</text>
+
+  <!-- arrow C: back -->
+  <path d="M600,330 C590,290 590,265 600,236" fill="none" stroke="#57606a" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrowgrey)"/>
+  <text x="482" y="282" class="s muted">Alt+&#8592; goes back</text>
+
+  <!-- 5: Listing in main -->
+  <rect x="350" y="332" width="530" height="128" fill="#ffffff" stroke="#8c959f"/>
+  <rect x="350" y="332" width="530" height="20" fill="#dde3ea"/>
+  <circle cx="362" cy="342" r="9" fill="#c2410c"/><text x="362" y="346" text-anchor="middle" class="num">5</text>
+  <text x="376" y="346" class="h">Listing: ex1.exe, in main (.text section)</text>
+  <text x="358" y="374" class="m"><tspan class="addr">140001495</tspan>  TEST   EAX,EAX</text>
+  <text x="358" y="390" class="m"><tspan class="addr">140001497</tspan>  JNZ    LAB_1400014a7</text>
+  <rect x="352" y="395" width="526" height="17" fill="#fff3bf"/>
+  <text x="358" y="407" class="m"><tspan class="addr">140001499</tspan>  LEA    RCX,[s_Access_granted!_140004020]</text>
+  <text x="358" y="424" class="m"><tspan class="addr">1400014a0</tspan>  CALL   puts</text>
+  <text x="358" y="440" class="m muted">           &#8230;</text>
+
+  <!-- arrow B: XREF to the code -->
+  <path d="M822,108 C874,120 870,380 846,402" fill="none" stroke="#c2410c" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- how to read an XREF -->
+  <rect x="20" y="300" width="310" height="222" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="32" y="322" class="h">Reading  XREF[1]:  main:140001499(*)</text>
+  <text x="32" y="346" class="m xref">XREF[1]</text>
+  <text x="104" y="346" class="s">one place refers to this string</text>
+  <text x="32" y="368" class="m xref">main</text>
+  <text x="104" y="368" class="s">the function that place is in</text>
+  <text x="104" y="384" class="s muted">(FUN_140001450 until you rename it)</text>
+  <text x="32" y="406" class="m xref">140001499</text>
+  <text x="104" y="406" class="s">the address of that instruction</text>
+  <text x="32" y="428" class="m xref">(*)</text>
+  <text x="104" y="428" class="s">the code takes the string's address,</text>
+  <text x="104" y="444" class="s">here with LEA</text>
+  <text x="32" y="474" class="s">More than one reference? Right-click the</text>
+  <text x="32" y="490" class="s">string &#8594; References &#8594; Show References to</text>
+  <text x="32" y="506" class="s">(Ctrl+Shift+F) lists them all in a window.</text>
+
+  <!-- footnote -->
+  <text x="350" y="490" class="s muted">Simplified: the real Listing has more columns and a block comment</text>
+  <text x="350" y="506" class="s muted">at the start of each section. Byte rows are shortened with &#8230;</text>
+</svg>

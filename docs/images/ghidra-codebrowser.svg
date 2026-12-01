@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 560" width="900" height="560" role="img" aria-labelledby="title desc" font-family="sans-serif" xml:space="preserve">
+  <title id="title">Ghidra CodeBrowser, simplified layout</title>
+  <desc id="desc">A simplified drawing, not a screenshot, of Ghidra's default CodeBrowser window with ex1.exe open. Numbered callouts: 1 menu bar and toolbar, 2 Program Trees, 3 Symbol Tree, 4 Data Type Manager, 5 Listing, 6 Decompiler, 7 Console, 8 status bar with the analysis progress bar.</desc>
+  <style>
+    text { white-space: pre; }
+    .t { fill: #1f2328; }
+    .muted { fill: #57606a; }
+    .h { font-size: 12px; font-weight: bold; fill: #1f2328; }
+    .b { font-size: 12px; fill: #1f2328; }
+    .m { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 11px; fill: #1f2328; }
+    .addr { fill: #0a3069; }
+    .lbl { fill: #8250df; }
+    .kw { fill: #0550ae; }
+    .str { fill: #0a7b4f; }
+    .num { font-size: 12px; font-weight: bold; fill: #ffffff; }
+  </style>
+
+  <!-- card -->
+  <rect x="0.5" y="0.5" width="899" height="559" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="22" y="27" font-size="17" font-weight="bold" class="t">Ghidra CodeBrowser: simplified layout (not a screenshot)</text>
+  <text x="22" y="45" font-size="12" class="muted">Default window arrangement with ex1.exe open and analyzed. Numbers match the legend in Chapter 7.</text>
+
+  <!-- window frame -->
+  <rect x="16" y="56" width="868" height="490" fill="#f6f8fa" stroke="#8c959f"/>
+
+  <!-- 1: menu bar and toolbar -->
+  <rect x="16" y="56" width="868" height="20" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="28" y="70" class="b">File    Edit    Analysis    Graph    Navigation    Search    Select    Tools    Window    Help</text>
+  <rect x="16" y="76" width="868" height="24" fill="#eaeef2" stroke="#d0d7de"/>
+  <g fill="#ffffff" stroke="#8c959f">
+    <rect x="26" y="80" width="18" height="16" rx="2"/>
+    <rect x="48" y="80" width="18" height="16" rx="2"/>
+    <rect x="76" y="80" width="16" height="16" rx="2"/>
+    <rect x="96" y="80" width="16" height="16" rx="2"/>
+    <rect x="116" y="80" width="16" height="16" rx="2"/>
+    <rect x="136" y="80" width="16" height="16" rx="2"/>
+    <rect x="164" y="80" width="16" height="16" rx="2"/>
+    <rect x="184" y="80" width="16" height="16" rx="2"/>
+    <rect x="204" y="80" width="16" height="16" rx="2"/>
+  </g>
+  <text x="30" y="93" class="b">&#8592;</text>
+  <text x="52" y="93" class="b">&#8594;</text>
+  <text x="232" y="93" font-size="11" class="muted">back and forward (Alt+&#8592; / Alt+&#8594;), then tool buttons</text>
+  <circle cx="864" cy="88" r="11" fill="#c2410c"/><text x="864" y="92" text-anchor="middle" class="num">1</text>
+
+  <!-- 2: Program Trees -->
+  <rect x="22" y="104" width="196" height="118" fill="#ffffff" stroke="#8c959f"/>
+  <rect x="22" y="104" width="196" height="20" fill="#dde3ea"/>
+  <circle cx="34" cy="114" r="9" fill="#c2410c"/><text x="34" y="118" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff">2</text>
+  <text x="48" y="118" class="h">Program Trees</text>
+  <text x="30" y="140" class="b">&#9662; ex1.exe</text>
+  <text x="46" y="155" class="b">Headers</text>
+  <text x="46" y="170" class="b">.text</text>
+  <text x="46" y="185" class="b">.rdata</text>
+  <text x="46" y="200" class="b">.idata</text>
+  <text x="46" y="215" class="b muted">&#8230;</text>
+
+  <!-- 3: Symbol Tree -->
+  <rect x="22" y="228" width="196" height="128" fill="#ffffff" stroke="#8c959f"/>
+  <rect x="22" y="228" width="196" height="20" fill="#dde3ea"/>
+  <circle cx="34" cy="238" r="9" fill="#c2410c"/><text x="34" y="242" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff">3</text>
+  <text x="48" y="242" class="h">Symbol Tree</text>
+  <text x="30" y="264" class="b">&#9656; Imports</text>
+  <text x="30" y="279" class="b">&#9656; Exports</text>
+  <text x="30" y="294" class="b">&#9656; Functions</text>
+  <text x="30" y="309" class="b">&#9656; Labels</text>
+  <text x="30" y="324" class="b">&#9656; Classes, Namespaces</text>
+  <rect x="28" y="334" width="184" height="16" fill="#ffffff" stroke="#afb8c1"/>
+  <text x="33" y="346" font-size="11" class="muted">Filter:</text>
+
+  <!-- 4: Data Type Manager -->
+  <rect x="22" y="362" width="196" height="96" fill="#ffffff" stroke="#8c959f"/>
+  <rect x="22" y="362" width="196" height="20" fill="#dde3ea"/>
+  <circle cx="34" cy="372" r="9" fill="#c2410c"/><text x="34" y="376" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff">4</text>
+  <text x="48" y="376" class="h">Data Type Manager</text>
+  <text x="30" y="398" class="b">&#9656; BuiltInTypes</text>
+  <text x="30" y="413" class="b">&#9656; ex1.exe</text>
+  <text x="30" y="428" class="b muted">&#8230;</text>
+
+  <!-- 5: Listing -->
+  <rect x="224" y="104" width="376" height="354" fill="#ffffff" stroke="#8c959f"/>
+  <rect x="224" y="104" width="376" height="20" fill="#dde3ea"/>
+  <circle cx="236" cy="114" r="9" fill="#c2410c"/><text x="236" y="118" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff">5</text>
+  <text x="250" y="118" class="h">Listing: ex1.exe</text>
+  <text x="232" y="146" class="m lbl">            FUN_140001450</text>
+  <text x="232" y="164" class="m"><tspan class="addr">140001450</tspan>   PUSH   RBP</text>
+  <text x="232" y="180" class="m"><tspan class="addr">140001451</tspan>   MOV    RBP,RSP</text>
+  <text x="232" y="196" class="m"><tspan class="addr">140001454</tspan>   SUB    RSP,0x60</text>
+  <text x="232" y="212" class="m"><tspan class="addr">140001458</tspan>   CALL   FUN_140001630</text>
+  <text x="232" y="228" class="m muted">            &#8230;</text>
+  <rect x="226" y="233" width="372" height="17" fill="#fff3bf"/>
+  <text x="232" y="245" class="m"><tspan class="addr">140001490</tspan>   CALL   strcmp</text>
+  <text x="232" y="262" class="m"><tspan class="addr">140001495</tspan>   TEST   EAX,EAX</text>
+  <text x="232" y="278" class="m"><tspan class="addr">140001497</tspan>   JNZ    LAB_1400014a7</text>
+  <text x="232" y="294" class="m"><tspan class="addr">140001499</tspan>   LEA    RCX,[s_Access_granted!_&#8230;]</text>
+  <text x="232" y="310" class="m"><tspan class="addr">1400014a0</tspan>   CALL   puts</text>
+  <text x="232" y="326" class="m muted">            &#8230;</text>
+  <text x="232" y="360" font-size="11" class="muted">One instruction per line: address, mnemonic, operands.</text>
+  <text x="232" y="376" font-size="11" class="muted">Ghidra writes the destination first (MOV RBP,RSP).</text>
+  <text x="232" y="392" font-size="11" class="muted">Byte columns are left out of this drawing.</text>
+  <text x="232" y="420" font-size="11" class="muted">Highlighted: the line the cursor is on, matched</text>
+  <text x="232" y="436" font-size="11" class="muted">in the Decompiler on the right.</text>
+
+  <!-- 6: Decompiler -->
+  <rect x="606" y="104" width="272" height="354" fill="#ffffff" stroke="#8c959f"/>
+  <rect x="606" y="104" width="272" height="20" fill="#dde3ea"/>
+  <circle cx="618" cy="114" r="9" fill="#c2410c"/><text x="618" y="118" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff">6</text>
+  <text x="632" y="118" class="h">Decompile: FUN_140001450</text>
+  <text x="614" y="146" class="m"><tspan class="kw">int</tspan> FUN_140001450(<tspan class="kw">void</tspan>)</text>
+  <text x="614" y="162" class="m">{</text>
+  <text x="614" y="178" class="m">  <tspan class="kw">int</tspan> iVar1;</text>
+  <text x="614" y="194" class="m">  <tspan class="kw">char</tspan> local_48 [64];</text>
+  <text x="614" y="212" class="m">  FUN_140001630();</text>
+  <text x="614" y="228" class="m muted">  &#8230;</text>
+  <rect x="608" y="233" width="268" height="17" fill="#fff3bf"/>
+  <text x="614" y="245" class="m">  iVar1 = strcmp(local_48,&#8230;);</text>
+  <text x="614" y="262" class="m">  <tspan class="kw">if</tspan> (iVar1 == 0) {</text>
+  <text x="614" y="278" class="m">    puts(<tspan class="str">"Access granted!"</tspan>);</text>
+  <text x="614" y="294" class="m muted">    &#8230;</text>
+  <text x="614" y="310" class="m">  }</text>
+  <text x="614" y="326" class="m">  puts(<tspan class="str">"Access denied."</tspan>);</text>
+  <text x="614" y="342" class="m muted">  &#8230;</text>
+  <text x="614" y="358" class="m">}</text>
+  <text x="614" y="392" font-size="11" class="muted">C-like pseudocode for the function</text>
+  <text x="614" y="408" font-size="11" class="muted">the cursor is in. Empty when the</text>
+  <text x="614" y="424" font-size="11" class="muted">cursor is outside any function.</text>
+
+  <!-- 7: Console -->
+  <rect x="22" y="464" width="856" height="54" fill="#ffffff" stroke="#8c959f"/>
+  <rect x="22" y="464" width="856" height="20" fill="#dde3ea"/>
+  <circle cx="34" cy="474" r="9" fill="#c2410c"/><text x="34" y="478" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff">7</text>
+  <text x="48" y="478" class="h">Console - Scripting</text>
+  <text x="30" y="506" font-size="11" class="muted">Messages from scripts and some analysis steps appear here.</text>
+
+  <!-- 8: status bar -->
+  <rect x="16" y="522" width="868" height="24" fill="#eaeef2" stroke="#d0d7de"/>
+  <text x="28" y="538" font-size="11" class="muted">status bar</text>
+  <rect x="660" y="528" width="150" height="12" fill="#ffffff" stroke="#8c959f"/>
+  <rect x="661" y="529" width="92" height="10" fill="#4c8eda"/>
+  <text x="652" y="538" font-size="11" text-anchor="end" class="muted">analysis progress</text>
+  <circle cx="836" cy="534" r="9" fill="#c2410c"/><text x="836" y="538" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff">8</text>
+</svg>

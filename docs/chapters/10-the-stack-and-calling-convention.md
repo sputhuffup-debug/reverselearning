@@ -2,9 +2,15 @@
 
 This chapter explains how functions use the stack, and how they pass arguments and results on 64-bit Windows. You learn to read a stack frame: the return address, saved registers, local variables and the shadow space. You follow arguments five and up, which travel on the stack, and you set function signatures in Ghidra so the decompiler shows the right arguments.
 
-Reading a frame tells you what a function stores and what its caller handed it. The return addresses on the stack are the history of calls that a debugger shows you. Real checks are rarely in `main`; they sit several calls deep, and this chapter teaches you to follow them there.
-
 **Time:** about 2 hours 15 minutes (55 minutes reading, 1 hour 20 minutes hands-on). **Before this chapter:** [Chapter 9](09-capstone-solve-and-patch-ex3.md). **Programs:** `lab/ch10`, built with `make ch10`.
+
+## Why am I learning this?
+
+Every function you reverse takes arguments and returns a result. Without the calling convention, a `call` is a black box: you can't tell what goes in or what comes out. With it, you read the arguments in RCX, RDX, R8, R9 and on the stack, and the result in RAX.
+
+The stack holds the rest of the story. Reading a frame tells you what a function stores and what its caller handed it. The return addresses on the stack are the history of calls that a debugger shows you. Real checks are rarely in `main`; they sit several calls deep. This chapter teaches you to follow them there, and to correct Ghidra when it guesses the arguments wrong.
+
+**New terms:** [stack](../glossary.md#stack), [stack frame](../glossary.md#stack-frame), [frame pointer](../glossary.md#frame-pointer), [calling convention](../glossary.md#calling-convention), [shadow space](../glossary.md#shadow-space), [stack argument](../glossary.md#stack-argument), [non-volatile register](../glossary.md#non-volatile-register), [stack alignment](../glossary.md#stack-alignment), [function signature](../glossary.md#function-signature), [call stack](../glossary.md#call-stack).
 
 ## The program
 

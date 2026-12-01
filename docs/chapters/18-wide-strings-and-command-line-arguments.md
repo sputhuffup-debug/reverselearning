@@ -6,6 +6,14 @@ Windows' own functions work in UTF-16, so most Windows code does too. Search suc
 
 **Time:** about 2 hours (30 minutes reading, 1.5 hours hands-on, including the 45-minute checkpoint). **Before this chapter:** [Chapter 17](17-global-data-and-strings.md); the calling convention from [Chapter 10](10-the-stack-and-calling-convention.md). **Programs:** `lab/ch18`, built with `make ch18`.
 
+## Why am I learning this?
+
+Most Windows programs keep their text as UTF-16, because Windows' own functions use it. Search such a program for 8-bit strings only, and you miss most of its messages. Its loops look different too: they read 2 bytes at a time. Once you can spot wide text, those strings and loops become readable again.
+
+Many tools also take their input on the command line rather than the keyboard. Run one without arguments and it may print nothing, or only a usage line. Knowing where `argc` and `argv` arrive lets you find each check on the arguments. Knowing where Windows keeps the command line lets you set it and read it in x64dbg.
+
+**New terms:** [UTF-16](../glossary.md#utf-16), [A and W functions](../glossary.md#a-and-w-functions), [ANSI code page](../glossary.md#ansi-code-page), [PEB](../glossary.md#peb), [process parameters](../glossary.md#process-parameters), [argc and argv](../glossary.md#argc-and-argv), [wmain](../glossary.md#wmain)
+
 By the end of the chapter you can:
 
 1. Read UTF-16 strings in both tools, and tell the A and W versions of a Windows function apart.
