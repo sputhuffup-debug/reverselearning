@@ -280,6 +280,16 @@ def checksum(name: str) -> int:
 
 **Background:** [Sub-registers](04-registers-flags-and-jumps.md#sub-registers) covers EAX, AL and the `movsx` family. [The core instructions](05-reading-assembly.md#the-core-instructions) shows `lea` doing arithmetic.
 
+## In the Note Atlas
+
+Ghidra finds every function and string in a program. The Note Atlas (`Atlas.cmd`) can take that list from Ghidra, so you don't copy RVAs by hand:
+
+1. In the CodeBrowser, open **Window → Script Manager**, click **Script Directories** in its toolbar (the Bundle Manager), then the green plus, and add the kit's `atlas\ghidra` folder. [Chapter 23](23-ghidra-scripting.md) explains the Script Manager properly; here you only run one script.
+2. Type `Atlas` in the Script Manager's filter, select **ExportToAtlas.java**, and run it (the green arrow). It asks where to save; save next to the program, for example as `ex1.atlas.json`. The console prints how many functions, strings and references it wrote.
+3. In the Atlas, open the program's notes and click **Import from Ghidra…** under Functions or Strings. Tick the strings that matter: the functions that use them come along, linked to them as references (XREFs). Tick "Also import every other function" only if you want the whole list.
+
+The import never changes what you wrote: a function already in your notes keeps your name, purpose and confidence. Do Exercises 7.1 and 7.2 by hand first; the import is for the programs after that. The **Connections** tab then draws your strings, functions and the links between them.
+
 ## Check yourself
 
 1. The programs are stripped, yet `puts` and `strcmp` still show by name. Why?

@@ -28,7 +28,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$AtlasVersion = '2.0.0'
+$AtlasVersion = '2.1.0'
 $SchemaVersion = 2      # the notes format; the app migrates older files when it opens them
 $AppDir = Join-Path $PSScriptRoot 'app'
 if (-not $Notes) { $Notes = Join-Path (Split-Path $PSScriptRoot -Parent) 'notes' }
@@ -81,7 +81,7 @@ function ConvertTo-JsonText {
 }
 
 function Initialize-NoteFolder {
-    foreach ($d in @($Notes, (Join-Path $Notes 'programs'), (Join-Path $Notes 'deleted'), (Join-Path $Notes 'attachments'))) {
+    foreach ($d in @($Notes, (Join-Path $Notes 'programs'), (Join-Path $Notes 'deleted'), (Join-Path $Notes 'attachments'), (Join-Path $Notes 'snapshots'))) {
         if (-not (Test-Path -LiteralPath $d)) { New-Item -ItemType Directory $d | Out-Null }
     }
 }
@@ -162,6 +162,38 @@ function Invoke-Api {
         $count = @(Get-ChildItem -LiteralPath (Join-Path $Notes 'programs') -Filter '*.json').Count
         return Send-Json $Context 200 @{ app = 'Note Atlas'; version = $AtlasVersion; schema = $SchemaVersion; notes = $Notes; programs = $count
                                         powershell = $PSVersionTable.PSVersion.ToString() }
+    }
+    if ($parts.Count -ge 2 -and $parts[0] -eq 'snapshots') {
+        # Session snapshots: notes\snapshots\<program id>\<time>.json, to compare how an analysis changed.
+        # Each is written once and never overwritten or deleted.
+        $pid_ = $parts[1]
+        if ($pid_ -notmatch $IdPattern) { return Send-Error $Context 400 'bad program id' }
+        $dir = Join-Path (Join-Path $Notes 'snapshots') $pid_
+        if ($parts.Count -eq 2 -and $Method -eq 'GET') {
+            $items = @()
+            if (Test-Path -LiteralPath $dir) {
+                $items = @(Get-ChildItem -LiteralPath $dir -Filter '*.json' -File | Sort-Object Name | ForEach-Object { @{ name = $_.BaseName; size = $_.Length } })
+            }
+            return Send-Response $Context 200 (ConvertTo-Json -InputObject @($items) -Compress)
+        }
+        if ($parts.Count -eq 2 -and $Method -eq 'POST') {
+            try { $body = Read-Body $req } catch { return Send-Error $Context 413 'too large' }
+            if ($null -eq (ConvertFrom-JsonText $body) -or $body.TrimStart()[0] -ne '{') { return Send-Error $Context 400 'not a JSON object' }
+            if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory $dir | Out-Null }
+            $name = Get-Date -Format 'yyyyMMdd-HHmmss'
+            $n = 2
+            while (Test-Path -LiteralPath (Join-Path $dir "$name.json")) { $name = (Get-Date -Format 'yyyyMMdd-HHmmss') + "-$n"; $n++ }
+            [IO.File]::WriteAllText((Join-Path $dir "$name.json"), $body, $Utf8)
+            Write-Log "Snapshot $name of $pid_."
+            return Send-Json $Context 200 @{ name = $name }
+        }
+        if ($parts.Count -eq 3 -and $Method -eq 'GET') {
+            if ($parts[2] -notmatch '^\d{8}-\d{6}(-\d+)?$') { return Send-Error $Context 400 'bad snapshot name' }
+            $file = Join-Path $dir ($parts[2] + '.json')
+            if (-not (Test-Path -LiteralPath $file)) { return Send-Error $Context 404 'no such snapshot' }
+            return Send-Response $Context 200 ([IO.File]::ReadAllText($file, $Utf8))
+        }
+        return Send-Error $Context 405 'GET or POST'
     }
     if ($parts.Count -ge 2 -and $parts[0] -eq 'attachments') {
         # Evidence attachments: notes\attachments\<program id>\<name>. Saved once, never overwritten or deleted.

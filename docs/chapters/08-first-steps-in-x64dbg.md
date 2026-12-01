@@ -162,6 +162,15 @@ Restart the program and the base changes. Redo step 2 or use the offset method.
 - Use the base of `ex2.exe`, not of `ntdll.dll` or `kernel32.dll`. A base always ends in `0000`; one ending in `1000` is the start of `.text`.
 - If the instructions differ, check that both tools have the same `.exe`. A rebuild with `make` makes a new file.
 
+## In the Note Atlas
+
+Two things in the Note Atlas (`Atlas.cmd`) help with Exercise 8.3:
+
+- In a program's **Target**, enter **x64dbg base (this run)**: the `.exe`'s base from x64dbg's Symbols tab. Every RVA in your notes then shows its x64dbg address too, the Address map gains an x64dbg column, and you can paste an x64dbg address into any RVA field: the Atlas subtracts the base. Restart the program and the base changes, so update this one field; your notes stay the same.
+- On the **Tools** page, **Ghidra and x64dbg addresses** converts between a Ghidra address, an x64dbg address and the RVA, and explains the sum. Work Exercise 8.3 step 4 by hand first, then check it there.
+
+When a debugger session changes your mind, take a snapshot first (**Sessions** tab, "Take a snapshot now"), then edit. Comparing it with now later shows what the session taught you: confidence raised, a purpose rewritten, a hypothesis refuted.
+
 ## Check yourself
 
 1. You flip ZF while paused on `test eax, eax`, press F9, and still see "Access denied.". Why?

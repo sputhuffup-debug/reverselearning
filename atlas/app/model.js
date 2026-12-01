@@ -13,7 +13,7 @@
 
 const SCHEMA = 2;
 const CONFIDENCE = ['hypothesis', 'supported', 'verified'];
-const RELS = [['related', 'related to'], ['supports', 'supports'], ['contradicts', 'contradicts'], ['xref', 'referenced by / references']];
+const RELS = [['related', 'related to'], ['supports', 'supports'], ['contradicts', 'contradicts'], ['xref', 'referenced by / references'], ['calls', 'calls / called by']];
 const EVIDENCE_TYPES = ['static (Ghidra)', 'dynamic (x64dbg)', 'runtime behavior', 'file inspection', 'other'];
 
 function uid() {

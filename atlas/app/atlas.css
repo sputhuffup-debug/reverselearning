@@ -271,3 +271,29 @@ details.flow-edit summary { cursor: pointer; font-size: 14px; color: var(--link)
 .markdown-body table.journal-kv { display: table; width: 100%; }
 .journal-kv th { width: 140px; }
 [data-uid].flash, .card.flash { background: var(--flash) !important; }
+
+/* --- Atlas Phase 3: investigation graph, sessions --- */
+.igraph-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 6px; padding: 4px; background: var(--bg); }
+svg.igraph { font-family: var(--sans); display: block; }
+.igraph-head { fill: var(--muted); font-size: 12px; font-weight: 600; text-anchor: middle; text-transform: uppercase; letter-spacing: .04em; }
+.igraph-node { cursor: pointer; }
+.igraph-node rect { fill: var(--bg-subtle); stroke: var(--border); stroke-width: 1.2; }
+.igraph-node:hover rect, .igraph-node:focus rect { stroke: var(--accent); stroke-width: 2; }
+.igraph-node text { fill: var(--fg); font-size: 12px; }
+.igraph-node.t-functions rect { stroke: var(--accent); }
+.igraph-node.t-evidence rect { fill: var(--s-analysis); }
+.igraph-node.t-hypotheses rect { fill: var(--s-triage); }
+.igraph-node.conf-verified rect { stroke: var(--ok); stroke-width: 2; }
+.igraph-edge { fill: none; stroke: var(--muted); stroke-width: 1.4; opacity: .8; }
+.igraph-edge.rel-supports { stroke: var(--ok); }
+.igraph-edge.rel-contradicts { stroke: var(--danger); }
+.igraph-edge.rel-xref, .igraph-edge.rel-calls { stroke: var(--accent); }
+.igraph-edge.rel-inside, .igraph-edge.rel-same-address { stroke-dasharray: 4 3; }
+.diff-group { border-left: 3px solid var(--border); padding-left: 12px; margin: 12px 0; }
+.diff-group h3 { margin: 4px 0; font-size: 1.05em; }
+.diff-group ul { margin: 2px 0 6px; }
+.diff .added { color: var(--ok); font-weight: 600; }
+.diff .removed { color: var(--danger); font-weight: 600; }
+.diff .changed { color: var(--warn); font-weight: 600; }
+.diff .from { color: var(--muted); text-decoration: line-through; }
+.diff li.important { background: var(--flash); border-radius: 4px; }
