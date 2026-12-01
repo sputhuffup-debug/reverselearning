@@ -159,7 +159,7 @@ So far each first lead was right: the string led to the check, and the check hel
 
 This is the [Form hypotheses](02-approaching-an-unknown-program.md#form-hypotheses) method from Chapter 2, with the result split in two. "What the test showed" is a fact. "Revised conclusion" is what you think it means. Keep them apart, so a later reader can check your reasoning.
 
-In the Note Atlas (`Atlas.cmd`), use the program's **Hypotheses** part. Put the guess, evidence and test in their columns, and add "showed: ..." to the end of the Test cell. Set Result to confirmed or refuted, and enter the revised guess as the next row. The [notes template](../templates/analysis-notes.md) works the same way on paper.
+In the Note Atlas (`Atlas.cmd`), use the program's **Hypotheses** part. It has a column for each of the five entries: Hypothesis, Evidence, Test, What the test showed, and Revised conclusion. Set Result to confirmed or refuted, and when the revised conclusion is a new guess, start the next row with it. The [notes template](../templates/analysis-notes.md) works the same way on paper.
 
 **Observe.** A small example program, not `ex4`, prints "Denied." for a wrong code. Its only key-like string is `GUEST-0000`. Here is a reverser's log for it:
 
