@@ -6,6 +6,22 @@ If you know some Python or JavaScript, most of C will look familiar. The parts t
 
 **Time:** about 2 hours (1 hour reading, 40 minutes paper exercises, 20 minutes hands-on after Chapter 1). **Before this chapter:** basic programming in any language: variables, `if`, loops and functions. **Programs:** `lab/ch00`, built with `make ch00` after [Chapter 1](01-setting-up-the-lab.md).
 
+## Why am I learning this?
+
+A program on disk holds machine code: bytes the CPU runs. Nobody reads that directly. Ghidra turns it into assembly, and its decompiler turns the assembly back into C-like code. C is the language closest to what the machine does, so decompilers produce C, whatever language the program was written in.
+
+```
+  your source (C)  ->  compiler  ->  machine code in an .exe
+                                              |
+                                              v
+                    decompiler output  <-  Ghidra
+                    (C-like, names lost)
+```
+
+Without C, decompiled output is a wall of symbols. With it, you can read a password check, follow a pointer to its data, and spot a struct from its offsets. You don't need to write large C programs. You need to read small pieces quickly and know what each piece means for the bytes in memory.
+
+**New terms:** [C string](../glossary.md#c-string), [pointer](../glossary.md#pointer), [pointer arithmetic](../glossary.md#pointer-arithmetic), [struct](../glossary.md#struct), [compiler](../glossary.md#compiler), [optimization](../glossary.md#optimization), [stripped program](../glossary.md#stripped-program), [decompiler](../glossary.md#decompiler)
+
 ## How to use this chapter
 
 This chapter comes before the lab is set up, so you can read it and do every exercise on paper without the kit.
@@ -26,20 +42,6 @@ If you try the programs with a C compiler outside the kit, some numbers can diff
 - Draw a pointer and the variable it points at, and say how far `p + 1` moves.
 - Read a struct and the `->` operator.
 - Explain what a compiler does to source, and why decompiled code has names like `param_1`, `iVar1` and `local_c`.
-
-## Why a reverse engineer reads C
-
-A program on disk holds machine code: bytes the CPU runs. Nobody reads that directly. Ghidra turns it into assembly, and its decompiler turns the assembly back into C-like code. C is the language closest to what the machine does, so it is what decompilers produce, whatever language the program was written in.
-
-```
-  your source (C)  ->  compiler  ->  machine code in an .exe
-                                              |
-                                              v
-                    decompiler output  <-  Ghidra
-                    (C-like, names lost)
-```
-
-You don't need to write large C programs. You need to read small pieces of it quickly and know what each piece means for the bytes in memory.
 
 ## Variables and types
 

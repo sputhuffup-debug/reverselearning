@@ -6,6 +6,14 @@ File formats, network protocols and Windows APIs are full of flag words and pack
 
 **Time:** about 2 hours (30 minutes reading, 1.5 hours hands-on). **Before this chapter:** [Chapter 20](20-structs-in-x64dbg-and-type-archives.md). **Programs:** `lab/ch21`, built with `make ch21`.
 
+## Why am I learning this?
+
+A file header's flags word or a Windows API's options argument packs many yes-or-no settings into one integer. The compiled code shows only lines such as `and eax, 0xfffffffb` or `shr eax, 12`. Without the patterns, those lines are noise. With them, you can say which options a check needs and which bits a function changes.
+
+Enums are the same problem in another form. A user's role or a device's state becomes a small number in the code. Naming those numbers in Ghidra turns `case 2:` into `case BLUE:`, and the rest of the function reads more easily.
+
+**New terms:** [bit flag](../glossary.md#bit-flag), [mask](../glossary.md#mask), [packed field](../glossary.md#packed-field), [enum](../glossary.md#enum), [equate](../glossary.md#equate), [magic constant](../glossary.md#magic-constant)
+
 By the end of this chapter you can:
 
 1. Read bit flags, packed fields and enums, and name them in Ghidra with enums and equates.

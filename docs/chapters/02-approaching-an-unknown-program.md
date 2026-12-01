@@ -8,6 +8,14 @@ Every later chapter uses the same method, up to the final capstone on a program 
 
 A few terms come up before [Chapter 6](06-a-program-in-memory.md) explains them in full. A **section** is a named block of the file, such as `.text` for code or `.rdata` for read-only data. **Imports** are the functions a program asks Windows to load for it from DLLs. The **IAT** (import address table) is where the loader writes their addresses.
 
+## Why am I learning this?
+
+A program with no source and no documentation can swallow hours if you start reading code at random. Triage tells you what the file is and what it talks about, in minutes. Hypotheses turn those clues into guesses you can test with one run. Notes keep what you know apart from what you guess.
+
+With this method you can face any unknown program, from a crackme to the final capstone, and always know your next step. Another person can also check your work.
+
+**New terms:** [triage](../glossary.md#triage), [Portable Executable](../glossary.md#portable-executable), [PE32+](../glossary.md#pe32), [hypothesis](../glossary.md#hypothesis), [static analysis](../glossary.md#static-analysis), [dynamic analysis](../glossary.md#dynamic-analysis), [packing](../glossary.md#packing), [entropy](../glossary.md#entropy), [baseline](../glossary.md#baseline)
+
 ## The method in one page
 
 Each step answers one question and feeds the next.

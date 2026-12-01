@@ -6,6 +6,14 @@ Real reverse engineering starts the same way. You need a disposable machine, too
 
 **Time:** about 1 hour 25 minutes (15 minutes reading, 1 hour 10 minutes hands-on). **Before this chapter:** nothing. If your C is rusty, [Chapter 0: A C refresher](00-a-c-refresher.md) is an optional warm-up. **Programs:** `lab/ch01`, built with `make ch01`. Exercise 1.5 also builds `lab/ch00` and `lab/ch02`.
 
+## Why am I learning this?
+
+Every exercise in this course runs in the lab you build here. Without it you can't run a practice program, open it in Ghidra or roll back a mistake. A VM with snapshots lets you run unfamiliar programs safely. The kit's launchers start each tool the same way every time, and their logs tell you what went wrong.
+
+The chapter ends with a real result: you find a hidden password with Ghidra. That route, from a message to the code that prints it, is the first move on almost every program you will meet.
+
+**New terms:** [virtual machine](../glossary.md#virtual-machine), [snapshot](../glossary.md#snapshot), [crackme](../glossary.md#crackme), [launcher](../glossary.md#launcher), [XREF](../glossary.md#xref), [decompiler](../glossary.md#decompiler)
+
 ## What you will be able to do
 
 By the end of this chapter you can:

@@ -6,6 +6,14 @@ You need this every time you switch tools. In [Chapter 8](08-first-steps-in-x64d
 
 **Time:** about 1.5 hours (30 minutes reading, 65 minutes hands-on). **Before this chapter:** [Chapter 5](05-reading-assembly.md). **Programs:** `bin/ch02/sample.exe` from Chapter 2, and small programs you write in `~/scratch`.
 
+## Why am I learning this?
+
+The same function has one address in Ghidra and another in x64dbg. Without this chapter, that mismatch stops you from moving between the tools. With it, you can convert any address in seconds, using its offset from the image base.
+
+The memory map also tells you where to look. Globals sit in sections, strings in read-only data, locals on the stack and `malloc` blocks on the heap. Calls into Windows go through the import table, so even a stripped program shows you the system functions it uses.
+
+**New terms:** [image base](../glossary.md#image-base), [section](../glossary.md#section), [import](../glossary.md#import), [IAT](../glossary.md#iat), [loader](../glossary.md#loader), [address space](../glossary.md#address-space), [DLL](../glossary.md#dll), [heap](../glossary.md#heap), [memory leak](../glossary.md#memory-leak), [ASLR](../glossary.md#aslr)
+
 ## From file to memory
 
 A Windows program is stored in the **PE** (Portable Executable) format. The `.exe` file holds code, data and a header that tells Windows how to load them. The **loader** is the part of Windows that reads that header, maps the file into memory and starts it.

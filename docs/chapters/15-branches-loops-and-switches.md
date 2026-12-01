@@ -2,11 +2,15 @@
 
 This chapter teaches the shapes C control flow takes in machine code. It covers `if` and `if`-`else`, `&&` and `||`, the three kinds of loop, and `switch`. A `switch` compiles either to a chain of compares or to a jump table. You practice on two small programs: a vault menu built on a `switch`, and a door code built and checked by three loops.
 
-Why shapes? The decompiler's output is a guess, and sometimes a wrong one. If you can see "a loop that runs at least once" in the raw Listing, you can check the guess and work without it.
-
-Menus, command parsers and protocol handlers are built on `switch`, and loops do the real work of decoding, hashing and comparing.
-
 **Time:** about 3.5 hours (1 hour reading, 2.5 hours hands-on). **Before this chapter:** [Chapter 14](14-capstone-the-boarding-pass.md); the jumps and flags from [Chapter 4](04-registers-flags-and-jumps.md) are used throughout. **Programs:** `lab/ch15`, built with `make ch15`.
+
+## Why am I learning this?
+
+Every decision a program makes is a branch. Menus, command parsers and protocol handlers are built on `switch`, and loops do the real work of decoding, hashing and comparing.
+
+Why learn the shapes? The decompiler's output is a guess, and sometimes a wrong one. If you can see "a loop that runs at least once" in the raw Listing, you can check the guess and work without it. And if you can read a jump table, you can list every command a program accepts.
+
+**New terms:** [short-circuiting](../glossary.md#short-circuiting), [compare chain](../glossary.md#compare-chain), [jump table](../glossary.md#jump-table), [bounds check](../glossary.md#bounds-check), [back edge](../glossary.md#back-edge), [conditional breakpoint](../glossary.md#conditional-breakpoint), [graph view](../glossary.md#graph-view).
 
 By the end of the chapter you can:
 

@@ -2,6 +2,10 @@
 
 This chapter closes the first block of the course. Since Chapter 7 you have found things by hand: strings, references, calls, arrays and structs. Now you write Ghidra scripts in Java that do the same work for you. Every script automates a task you first solve by hand, so you always know what the right output looks like.
 
+**Time:** about 6.5 hours (1.5 reading and the tour, 5 hands-on). **Before this chapter:** [Chapter 22](22-just-enough-java.md), and [Chapter 9](09-capstone-solve-and-patch-ex3.md) for `ex3`. **Programs:** `lab/ch23`, built with `make ch23`. Exercises 23.1 to 23.3 also use `ex1` from `lab/ch07` and `ex3` from `lab/ch09`, built with `make ch07` and `make ch09`.
+
+## Why am I learning this?
+
 Real programs are big. Chapter 7's `ex1` has about a hundred functions, and a real application has thousands. Clicking through each one is slow, and you will miss some. A script fixes three problems at once:
 
 - **Scale.** A script checks every function, every call or every byte in a second. Decoding 20 messages by hand takes an hour; the capstone's script does it instantly.
@@ -10,7 +14,7 @@ Real programs are big. Chapter 7's `ex1` has about a hundred functions, and a re
 
 A script never replaces understanding. It only does what you tell it, so you must know the answer's shape first. That is why every exercise here starts by hand.
 
-**Time:** about 6.5 hours (1.5 reading and the tour, 5 hands-on). **Before this chapter:** [Chapter 22](22-just-enough-java.md), and [Chapter 9](09-capstone-solve-and-patch-ex3.md) for `ex3`. **Programs:** `lab/ch23`, built with `make ch23`. Exercises 23.1 to 23.3 also use `ex1` from `lab/ch07` and `ex3` from `lab/ch09`, built with `make ch07` and `make ch09`.
+**New terms:** [Ghidra script](../glossary.md#ghidra-script), [Script Manager](../glossary.md#script-manager), [thunk](../glossary.md#thunk), [reference type](../glossary.md#reference-type), [scalar](../glossary.md#scalar)
 
 **What you will be able to do**
 

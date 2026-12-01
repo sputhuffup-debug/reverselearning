@@ -4,9 +4,15 @@ Most of a small program is not its author's code. MinGW links in startup code, w
 
 In this chapter you learn to tell the startup and library code from the program's own code, both with symbol names and without them.
 
-In a real stripped program, most functions are library code. Recognizing them quickly keeps you from reversing `printf` by mistake. And finding `main` from the entry point works even when the program has no useful strings.
-
 **Time:** about 45 minutes (15 minutes reading, 30 minutes hands-on). **Before this chapter:** [Chapter 11](11-optimized-code.md). **Programs:** `lab/ch12`, built with `make ch12`.
+
+## Why am I learning this?
+
+In a real stripped program, most functions are library code, and none of them has a name. If you can't tell them from the program's own code, you can spend an hour reversing `printf` by mistake. Recognizing library code quickly lets you skip it and spend your time on the few functions that matter.
+
+Strings won't always lead you in, either. Some programs hide every message or build it at runtime. Once you know the startup chain, you can find `main` from the entry point, with no names and no useful strings.
+
+**New terms:** [symbol table](../glossary.md#symbol-table), [stripped binary](../glossary.md#stripped-binary), [startup code](../glossary.md#startup-code), [library code](../glossary.md#library-code), [Function ID](../glossary.md#function-id), [analyzer](../glossary.md#analyzer).
 
 ## The program
 

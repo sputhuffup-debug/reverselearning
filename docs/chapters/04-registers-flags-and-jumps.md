@@ -8,6 +8,14 @@ Almost every check a reverser cares about ends in a compare and a conditional ju
 
 The exercises run in the Devkit shell. Two of them use a few lines of assembly in a `.s` file, which `gcc` assembles and links with a small C program. You don't need to know assembly yet: each file is given in full, and you change only the line the step names.
 
+## Why am I learning this?
+
+Compiled code does its work in registers. The variable names are gone, so registers are where you follow arguments, calculations and return values. In a debugger, RCX and RDX at a `call` show what a function receives, and RAX shows what it returns.
+
+Every check a program makes, such as a password compare, ends in flags and a conditional jump. Once you know which flag each jump reads, you can predict a branch before you run it, and change it in a debugger.
+
+**New terms:** [register](../glossary.md#register), [sub-register](../glossary.md#sub-register), [volatile register](../glossary.md#volatile-register), [RIP](../glossary.md#rip), [RSP](../glossary.md#rsp), [RBP](../glossary.md#rbp), [RFLAGS](../glossary.md#rflags), [zero flag](../glossary.md#zero-flag), [conditional jump](../glossary.md#conditional-jump), [fall through](../glossary.md#fall-through)
+
 ## What a register is
 
 A **register** is a small storage slot inside the CPU. An x86-64 CPU has 16 general-purpose registers of 64 bits (8 bytes) each. Instructions work on registers far faster than on memory, so compiled code loads values into registers, works on them, and stores the results back.

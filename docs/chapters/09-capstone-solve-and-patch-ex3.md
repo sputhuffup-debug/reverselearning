@@ -2,9 +2,15 @@
 
 In `ex3.exe`, searching for strings won't turn up the key, and the program refuses to run under a debugger. You will use Ghidra to understand it, x64dbg to get past its defenses, and then save a patched copy that accepts any key. Then `ex4.exe` gives you leads that point the wrong way, and you keep a log of each guess as you test and revise it. A checkpoint program then tests everything from Chapters 7 to 9 without help.
 
-Real protections follow the same pattern on a larger scale: hide the data, detect the analyst, and decide with one branch. You beat each layer with a technique you practiced in Chapters 7 and 8.
-
 **Time:** about 3 hours (20 minutes reading, 2 hours 40 minutes hands-on, including the 45-minute checkpoint). **Before this chapter:** [Chapter 7](07-first-steps-in-ghidra.md) and [Chapter 8](08-first-steps-in-x64dbg.md). **Programs:** `lab/ch09`, built with `make ch09`.
+
+## Why am I learning this?
+
+This chapter adds few new ideas. It asks you to combine the ones you have. Real protections follow the same pattern as `ex3` on a larger scale: hide the data, detect the analyst, and decide with one branch. No single tool beats all three layers. Ghidra reveals the decoder, x64dbg gets you past the debugger check, and a patch makes your change last. Each layer falls to a technique you practiced in Chapters 7 and 8.
+
+You also build the habit that turns a guess into a result. Leads can be wrong, by accident or on purpose. A log of each hypothesis and its test keeps you from building on a false one, and that matters more as programs get bigger.
+
+**New terms:** [anti-debugging](../glossary.md#anti-debugging), [patch](../glossary.md#patch), [NOP](../glossary.md#nop), [hypothesis log](../glossary.md#hypothesis-log).
 
 ## Build the programs
 

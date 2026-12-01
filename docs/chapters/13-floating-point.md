@@ -2,9 +2,15 @@
 
 `float` and `double` values live in their own registers, XMM0 to XMM15, and use their own instructions. In this chapter you learn to read floating-point code. That means the XMM registers, the scalar instructions, how `double` arguments travel, and the jumps after a `comisd`.
 
-Prices, physics, sensor readings and game logic all use floating point. The instructions look unfamiliar, but the method doesn't change: find where each value comes from, and read the compare that decides the branch.
-
 **Time:** about 1 hour 15 minutes (35 minutes reading, 40 minutes hands-on). **Before this chapter:** [Chapter 12](12-library-code-and-stripped-builds.md); the calling convention from [Chapter 10](10-the-stack-and-calling-convention.md) and the `-O2` reading skills from [Chapter 11](11-optimized-code.md) are used throughout. **Programs:** `lab/ch13`, built with `make ch13`.
+
+## Why am I learning this?
+
+Prices, physics, sensor readings and game logic all use floating point. A `double` never passes through RAX or the integer compares you know. If you only watch the general-purpose registers, you miss the argument, the result and the decision.
+
+The instructions look unfamiliar, but the method doesn't change: find where each value comes from, and read the compare that decides the branch. This chapter shows you where to look. You read the XMM registers in x64dbg and decode a constant from its 8 bytes. You also read the jump after a floating-point compare the right way.
+
+**New terms:** [floating point](../glossary.md#floating-point), [XMM register](../glossary.md#xmm-register), [scalar instruction](../glossary.md#scalar-instruction), [packed instruction](../glossary.md#packed-instruction), [truncation](../glossary.md#truncation), [NaN](../glossary.md#nan), [variadic function](../glossary.md#variadic-function).
 
 ## The program
 

@@ -4,11 +4,17 @@ Until now every program was built with `-O0`, so the code followed the source li
 
 In this chapter you read programs you already solved, rebuilt with `-O2`. You learn what the optimizer does to them: inlined functions, values kept in registers, rewritten arithmetic, reshaped loops and tail calls.
 
-Almost every program you will meet outside this course is a release build. Installers, games, drivers and Windows itself are compiled with optimization, so `-O0` code is the exception. If you can only read `-O0` code, you can only read code built for debugging.
-
 Then you build one small program at three levels and compare them, to see why no listing is "the" answer. You also learn to match functions between an `-O0` and an `-O2` build with Ghidra's Version Tracking. And you see when a tail call hides a step from x64dbg's call stack.
 
 **Time:** about 2 hours 55 minutes (1 hour 10 minutes reading, 1 hour 45 minutes hands-on). **Before this chapter:** [Chapter 10](10-the-stack-and-calling-convention.md). **Programs:** `lab/ch11`, built with `make ch11`.
+
+## Why am I learning this?
+
+Almost every program you will meet outside this course is a release build. Installers, games, drivers and Windows itself are compiled with optimization, so `-O0` code is the exception. If you can only read `-O0` code, you can only read code built for debugging.
+
+Optimization also explains why decompiled output can look nothing like the source. A function you expect may be gone, a division may show up as a multiply, and a loop may be turned inside out. Once you know these changes by sight, you can see the source's shape through them instead of puzzling over each instruction.
+
+**New terms:** [optimization level](../glossary.md#optimization-level), [inlining](../glossary.md#inlining), [tail call](../glossary.md#tail-call), [loop rotation](../glossary.md#loop-rotation), [loop unrolling](../glossary.md#loop-unrolling), [magic number](../glossary.md#magic-number), [Version Tracking](../glossary.md#version-tracking), [correlator](../glossary.md#correlator).
 
 ## The programs
 

@@ -6,6 +6,14 @@ The decompiler does most of this for you, but not always correctly, and x64dbg s
 
 **Time:** about 2.25 hours (35 minutes reading, 100 minutes hands-on). **Before this chapter:** [Chapter 4](04-registers-flags-and-jumps.md). **Programs:** `bin/ch02/sample.exe` from Chapter 2, and small programs you write in `~/scratch`.
 
+## Why am I learning this?
+
+The decompiler makes guesses, and x64dbg shows only assembly. When the pseudocode looks wrong, or you are stepping through a program, the instructions are the ground truth. Reading them lets you check the decompiler, see exactly where a value comes from, and plan a patch to a single jump.
+
+Assembly also shows how a function call works: where the arguments go, how the CPU finds its way back, and where the result lands. Your work in x64dbg in Chapter 8, and the stack in Chapter 10, both build on that.
+
+**New terms:** [disassembly](../glossary.md#disassembly), [mnemonic](../glossary.md#mnemonic), [operand](../glossary.md#operand), [Intel syntax](../glossary.md#intel-syntax), [memory operand](../glossary.md#memory-operand), [LEA](../glossary.md#lea), [RIP-relative addressing](../glossary.md#rip-relative-addressing), [return address](../glossary.md#return-address), [shadow space](../glossary.md#shadow-space), [prologue](../glossary.md#prologue)
+
 ## Intel syntax
 
 **Assembly** is the human-readable form of machine code: one line per instruction. Each line has a **mnemonic**, the instruction's name, followed by its **operands**, the values it works on. Ghidra and x64dbg both use **Intel syntax**, where the destination comes first:

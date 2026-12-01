@@ -8,6 +8,14 @@ Every later chapter uses this. Addresses, constants, x64dbg's dump pane and the 
 
 All the exercises run in the Devkit shell (`RE-Portable\Devkit.cmd`), which starts in the repo's `lab` folder. The exercises never change the files in `lab/`; anything you write goes in `~/scratch`, as in Chapter 2.
 
+## Why am I learning this?
+
+Reverse engineering tools show you bytes, not variables. A hex dump, a debugger's memory pane and a string table are all rows of hex. Without this chapter, a value such as `FF FF FF FF` or `2C FE 14 00` means nothing. With it, you can read a number, a negative value, an address or a piece of text straight from the bytes.
+
+This is also how you follow a pointer through memory, and how you recover text that a program hides with XOR. Both come up in almost every debugger session.
+
+**New terms:** [hexadecimal](../glossary.md#hexadecimal), [hex dump](../glossary.md#hex-dump), [little-endian](../glossary.md#endianness), [two's complement](../glossary.md#twos-complement), [sign extension](../glossary.md#sign-extension), [dword](../glossary.md#dword), [dereference](../glossary.md#dereference), [ASCII](../glossary.md#ascii), [wide string](../glossary.md#wide-string), [XOR](../glossary.md#xor)
+
 ## Three ways to write a number
 
 A number is the same value however you write it. Only the notation changes.

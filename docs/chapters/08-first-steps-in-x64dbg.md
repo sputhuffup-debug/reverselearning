@@ -2,9 +2,17 @@
 
 x64dbg runs the program and lets you pause it at any instruction (dynamic analysis). Ghidra tells you what the code could do; x64dbg shows what it actually does with real values. In this chapter you set breakpoints, step through code, and read registers, the stack and memory.
 
-You also change a program's behavior while it runs, and match the same address in both tools so you can switch between them. Real analysis moves back and forth like this all the time: Ghidra to read and name, the debugger to test a theory.
+You also change a program's behavior while it runs, and match the same address in both tools so you can switch between them.
 
 **Time:** about 1 hour 55 minutes (20 minutes reading, 1 hour 35 minutes hands-on). **Before this chapter:** [Chapter 7](07-first-steps-in-ghidra.md). **Programs:** `lab/ch07` (`ex1` and `ex2` again), built with `make ch07`.
+
+## Why am I learning this?
+
+Ghidra shows you what the code could do. It can't show you the value in a register at one moment of one run. A debugger can. You pause the program at the instruction you care about, then read the real arguments, results and memory.
+
+That speeds up your work. Instead of tracing a long calculation by hand, you stop after it and read the answer from RAX. Instead of decoding hidden data yourself, you let the program decode it and read it from memory. You can also change a register or a flag and see the effect in seconds. Real analysis moves back and forth like this all the time: Ghidra to read and name, the debugger to test a theory.
+
+**New terms:** [breakpoint](../glossary.md#breakpoint), [step over](../glossary.md#step-over), [step into](../glossary.md#step-into), [system breakpoint](../glossary.md#system-breakpoint), [volatile register](../glossary.md#volatile-register), [serial fishing](../glossary.md#serial-fishing).
 
 You need the Ghidra project from Chapter 7, with `main` and `make_serial` renamed. Keep your notes from Chapter 7 open; this chapter adds runtime values to them.
 

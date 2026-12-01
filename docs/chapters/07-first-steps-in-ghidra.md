@@ -6,6 +6,14 @@ You then read decompiled code and rename and retype it until it reads like sourc
 
 **Time:** about 2 hours 15 minutes (25 minutes reading, 1 hour 50 minutes hands-on). **Before this chapter:** [Chapter 2](02-approaching-an-unknown-program.md) for the method and the notes template, and Chapters [3](03-numbers-bytes-and-text.md) to [6](06-a-program-in-memory.md) for numbers, registers, assembly and memory. **Programs:** `lab/ch07`, built with `make ch07`.
 
+## Why am I learning this?
+
+Ghidra is where most of your time on a program goes. It shows the whole program at once, without running it. Strings and cross-references take you from a message to the code that decides it. The decompiler turns that code into C-like pseudocode you can read.
+
+Without these moves, a stripped program is thousands of unnamed functions. With them, you can find the one check that matters, rename it until it reads like source, and rebuild an algorithm well enough to write a keygen.
+
+**New terms:** [decompiler](../glossary.md#decompiler), [pseudocode](../glossary.md#pseudocode), [XREF](../glossary.md#xref), [CodeBrowser](../glossary.md#codebrowser), [Listing](../glossary.md#listing), [Defined Strings](../glossary.md#defined-strings), [Function Graph](../glossary.md#function-graph), [keygen](../glossary.md#keygen)
+
 ## What you need
 
 - The portable kit from [Chapter 1](01-setting-up-the-lab.md): Ghidra, its JDK, x64dbg, and the w64devkit GCC toolchain with `make`.
