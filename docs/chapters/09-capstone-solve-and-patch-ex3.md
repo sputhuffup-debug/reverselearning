@@ -141,6 +141,59 @@ Short jumps are 2 bytes: `74` is `je`, `75` is `jne` and `EB` is `jmp`; `90` is 
 - If the patched copy always prints "Debugger detected", that patch sent execution the wrong way. Check where the original jump went, then apply the rule above.
 - For the write-up, subtract the base from each x64dbg address. The offsets then match Ghidra's addresses minus `0x140000000`.
 
+## Exercise 9.4: The decoy: when the first guess is wrong (35 min)
+
+So far each first lead was right: the string led to the check, and the check held the answer. Real programs are not always that kind. Some leads point the wrong way by accident, such as old code or a debug message. Some point the wrong way on purpose. `ex4.exe` has several leads like that.
+
+**Understand.** A wrong first guess is normal. The mistake is to keep it without testing it. Write each guess as a five-part log entry, so you can see when the evidence stops fitting:
+
+| Entry | What you write |
+| --- | --- |
+| Hypothesis | The guess, precise enough to test |
+| Evidence | What made you think it: a string, a reference, a name, a run |
+| Test | The cheapest run or check that could prove it wrong |
+| What the test showed | The output, exit code, register or reference you saw |
+| Revised conclusion | Confirmed, refuted or changed, and the next guess it leads to |
+
+This is the [Form hypotheses](02-approaching-an-unknown-program.md#form-hypotheses) method from Chapter 2, with the result split in two. "What the test showed" is a fact. "Revised conclusion" is what you think it means. Keep them apart, so a later reader can check your reasoning.
+
+In the Note Atlas (`Atlas.cmd`), use the program's **Hypotheses** part. Put the guess, evidence and test in their columns, and add "showed: ..." to the end of the Test cell. Set Result to confirmed or refuted, and enter the revised guess as the next row. The [notes template](../templates/analysis-notes.md) works the same way on paper.
+
+**Observe.** A small example program, not `ex4`, prints "Denied." for a wrong code. Its only key-like string is `GUEST-0000`. Here is a reverser's log for it:
+
+| | H1 | H2 |
+| --- | --- | --- |
+| Hypothesis | The code is `GUEST-0000` | Any 6-character code that starts with `Z` passes |
+| Evidence | The only key-like string; one function uses it | H1's test: the function compares the length with 6 and the first byte with `0x5A` |
+| Test | Run it with `GUEST-0000`. Then show the string's references (Ctrl+Shift+F) | Run it with `Zabcde` and with `Yabcde` |
+| What the test showed | "Denied.", exit 1. The one reference loads the string into RDX for a `printf("[auth] checking %s")`. A breakpoint on `cmp rax, 0x6` shows RAX = `0xA`, the length of `GUEST-0000` | `Zabcde`: "Welcome.", exit 0. `Yabcde`: "Denied.", exit 1 |
+| Revised conclusion | Refuted. The string is only printed. The decision is a length check and a first-byte check. Leads to H2 | Confirmed. Any code that fits the two checks passes |
+
+Two things made H1 fail fast. The test was cheap: one run. And the reference check asked what the code does with the string, not only where it is.
+
+**Practice.** Solve `bin/ch09/ex4.exe`. It asks for a password and prints "Access granted." for the right one. Don't open `ex4_decoy.c` or the solutions folder. Keep a log entry for every guess, including the ones that fail. Before each test, write in the Test cell what you expect to see.
+
+1. Triage it as in Chapter 2. Run it with a wrong password and note the output and exit code (`echo $?`). List the strings that look like passwords, and the messages.
+2. Write H1 from the strongest lead you have. Test it by running the program with it. Then check the evidence with Ghidra: show the references to the string and read what the code does with it.
+3. Show the references to "Access granted." How many functions use it? For each one, ask which inputs reach that `puts`. A run that prints the success message is not a pass unless the exit code agrees.
+4. Find the function that decides. Count the paths in `main` that print "Access denied." and write down what each one checks. The same message from different checks means one wrong run can't tell you which check failed.
+5. When a run and the code disagree, break on the compare in x64dbg. Before you run to it, predict the two values it compares. Then read both registers and see which side your input became.
+6. Keep revising until a run prints "Access granted." with exit code 0.
+
+**Deliverable:** your hypothesis log, with at least three entries, and a run that shows the password working.
+
+**Why it matters.** Strings, names and log messages are clues, not facts. A program can carry an old password, a misleading log tag or a test path. Testing each guess is how you find out which clues are real.
+
+**What you should see.** Several strings look promising, and at least one of them fails. Some runs print extra `[...]` log lines; read them as data, not as the truth about the code. Every failure prints the same message, so the debugger, not the output, tells you which check stopped you.
+
+**If it doesn't match.**
+
+- If a run prints "Access granted." but the exit code is not 0, look at which function printed it and how you reached that function.
+- If the stored data looks like the answer but fails, read the instructions between the load of your input and the `cmp`. Something may change your input before the compare.
+- A function's log message may name it. Treat that name as a guess too, and rename the function only after you have read what it does.
+
+**Apply.** The [Checkpoint](#checkpoint) below has no step-by-step help. Keep the same five-part log for it.
+
 ## Checkpoint
 
 Allow about 45 minutes. Solve `bin/ch09/checkpoint.exe` on your own, without opening its source or the solutions folder. Everything it needs was covered in Chapters 7 to 9.
