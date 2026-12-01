@@ -16,20 +16,20 @@ New to C? Start with [Chapter 0](00-a-c-refresher.md), a short refresher on the 
 
 | Chapter | What you learn |
 | --- | --- |
-| [3. Numbers, bytes and text](03-numbers-bytes-and-text.md) | Hex and binary, sizes, little-endian, signed values, text in a dump, XOR |
-| [4. Registers, flags and jumps](04-registers-flags-and-jumps.md) | The x86-64 registers, RIP, RSP and RBP, RFLAGS and conditional jumps |
-| [5. Reading assembly](05-reading-assembly.md) | Intel syntax, memory operands, the core instructions, common patterns |
-| [6. A program in memory](06-a-program-in-memory.md) | Sections, imports, heap, stack, DLLs, ASLR, where each variable lives |
+| [3. Numbers, bytes and text](03-numbers-bytes-and-text.md) | Hex and binary, sizes, little-endian, signed values, addresses and pointers by hand, text in a dump, XOR |
+| [4. Registers, flags and jumps](04-registers-flags-and-jumps.md) | The x86-64 registers, from C to registers, RIP, RSP and RBP, RFLAGS, predicting conditional jumps |
+| [5. Reading assembly](05-reading-assembly.md) | Intel syntax, from C to assembly, memory operands, how a function call runs, the core instructions, common patterns |
+| [6. A program in memory](06-a-program-in-memory.md) | Sections, imports, the stack and the heap side by side, DLLs, ASLR, where each variable lives |
 | [7. First steps in Ghidra](07-first-steps-in-ghidra.md) | Projects, analysis, strings and references, the decompiler; ex1 and ex2 |
 | [8. First steps in x64dbg](08-first-steps-in-x64dbg.md) | Breakpoints, stepping, registers and memory; matching addresses with Ghidra |
-| [9. Capstone: solve and patch ex3](09-capstone-solve-and-patch-ex3.md) | Static and dynamic analysis together, defeating a debugger check, patching; checkpoint |
+| [9. Capstone: solve and patch ex3](09-capstone-solve-and-patch-ex3.md) | Static and dynamic analysis together, defeating a debugger check, patching, a decoy where the first guess is wrong; checkpoint |
 
 ## Part 3: Compiled code
 
 | Chapter | What you learn |
 | --- | --- |
 | [10. The stack and the calling convention](10-the-stack-and-calling-convention.md) | Frames, the Windows x64 calling convention, stack arguments, the call stack |
-| [11. Optimized code](11-optimized-code.md) | What `-O2` does, inlining, tail calls, Version Tracking |
+| [11. Optimized code](11-optimized-code.md) | What `-O2` does, inlining, tail calls, Version Tracking, why compiler output varies, comparing `-O0`, `-O1` and `-O2` |
 | [12. Library code and stripped builds](12-library-code-and-stripped-builds.md) | What stripping removes, MinGW's startup and runtime code, Function ID |
 | [13. Floating point](13-floating-point.md) | XMM registers, floating-point instructions and arguments |
 | [14. Capstone: the boarding pass](14-capstone-the-boarding-pass.md) | Optimized code end to end; checkpoint |
