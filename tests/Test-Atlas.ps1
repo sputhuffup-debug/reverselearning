@@ -36,7 +36,7 @@ function Get-FreePort {
     $l.Start(); $p = $l.LocalEndpoint.Port; $l.Stop(); $p
 }
 
-function Invoke-Bytes {
+function Invoke-HttpBody {
     # PUT raw bytes (an attachment).
     param([string]$Method, [string]$Path, [byte[]]$Bytes, [hashtable]$Headers = @{ 'X-Atlas' = '1' })
     $req = [Net.HttpWebRequest]::Create("http://localhost:$script:Port$Path")
@@ -156,7 +156,7 @@ try {
 
     Write-Host "Attachments"
     $png = [byte[]](0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4)
-    $r = Invoke-Bytes PUT '/api/attachments/ch02-sample/e1-shot.png' $png
+    $r = Invoke-HttpBody PUT '/api/attachments/ch02-sample/e1-shot.png' $png
     Write-Result ($r.Status -eq 200) 'PUT saves an attachment' "($($r.Status) $($r.Body))"
     $att = Join-Path $notes 'attachments\ch02-sample\e1-shot.png'
     Write-Result ((Test-Path -LiteralPath $att) -and ([IO.File]::ReadAllBytes($att).Length -eq $png.Length)) 'it is stored byte for byte in attachments\<id>\'
@@ -164,13 +164,13 @@ try {
     Write-Result ($r.Status -eq 200 -and $r.Type -match 'image/png') 'GET serves it as image/png' "($($r.Status) $($r.Type))"
     $r = Invoke-Http GET '/api/attachments/ch02-sample'
     Write-Result ($r.Status -eq 200 -and $r.Body -match 'e1-shot.png') 'GET lists a program''s attachments' "($($r.Body))"
-    $r = Invoke-Bytes PUT '/api/attachments/ch02-sample/e1-shot.png' $png
+    $r = Invoke-HttpBody PUT '/api/attachments/ch02-sample/e1-shot.png' $png
     Write-Result ($r.Status -eq 409) 'an existing attachment is never overwritten' "($($r.Status))"
     foreach ($bad in '/api/attachments/ch02-sample/evil.exe', '/api/attachments/ch02-sample/..%5c..%5cx.png', '/api/attachments/Bad..Id/x.png') {
-        $r = Invoke-Bytes PUT $bad $png
+        $r = Invoke-HttpBody PUT $bad $png
         Write-Result (@(400, 403, 404) -contains $r.Status) "PUT $bad is refused" "($($r.Status))"
     }
-    $r = Invoke-Bytes PUT '/api/attachments/ch02-sample/x.png' $png @{}
+    $r = Invoke-HttpBody PUT '/api/attachments/ch02-sample/x.png' $png @{}
     Write-Result ($r.Status -eq 403) 'an attachment without X-Atlas is refused' "($($r.Status))"
 
     Write-Host "Refused requests"
