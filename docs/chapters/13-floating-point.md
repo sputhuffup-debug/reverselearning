@@ -6,7 +6,7 @@
 
 ## Why am I learning this?
 
-Prices, physics, sensor readings and game logic all use floating point. A `double` never passes through RAX or the integer compares you know. If you only watch the general-purpose registers, you miss the argument, the result and the decision.
+Prices, physics, sensor readings and game logic all use floating point. A `double` lives in an XMM register, not RAX, and its compares set the flags in their own way. If you only watch the general-purpose registers, you miss the argument, the result and the decision.
 
 The instructions look unfamiliar, but the method doesn't change: find where each value comes from, and read the compare that decides the branch. This chapter shows you where to look. You read the XMM registers in x64dbg and decode a constant from its 8 bytes. You also read the jump after a floating-point compare the right way.
 
