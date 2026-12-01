@@ -207,8 +207,11 @@ The course's [analysis notes template](../templates/analysis-notes.md) has a pla
 The kit's **Note Atlas** (`Atlas.cmd`, from [Chapter 1](01-setting-up-the-lab.md)) holds the same parts in your browser, one page per program, saved as you type. It adds a few things a text file can't do:
 
 - **Read the file** fills in the size, the SHA-256, the kind, the sections (with permissions and entropy) and the imports from the `.exe`. **Pick strings** lists every string in the file so you tick the ones that matter. Do Steps 2 to 5 below by hand first, then compare.
-- Type an address as Ghidra shows it, such as `0x1400014d4`, and the Atlas stores the offset `0x14d4`.
-- **Address map** lists every offset in your notes in order, with its section. **Search** looks through all your programs at once.
+- Type an address as Ghidra shows it, such as `0x1400014d4`, and the Atlas stores the RVA (offset from the image base) `0x14d4`.
+- **Evidence** records keep what you saw (an instruction, a register value, an output) apart from what you think it means. Link each one to the hypothesis or function it **supports** or **contradicts**.
+- A function's **confidence** has three levels that match "known" and "guessed" above: *hypothesis* (a guess), *supported* (evidence backs it), *verified* (you tested it). **Revise** changes a conclusion and keeps the old one, with the reason.
+- The **Guide** tab walks you through this chapter's method in seven steps with checklists; turn it on when you create a program, and leave it whenever you like. The **Connections** tab shows how your strings, functions, branches, hypotheses and evidence link up.
+- **Address map** lists every RVA in your notes in order, with its section. **Search** looks through all your programs at once.
 - **Export .md** writes the notes in the template's layout, to hand in or keep beside the program.
 
 Use the Atlas or the template, whichever you prefer; the checkpoints ask for the same parts either way.

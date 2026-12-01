@@ -1,18 +1,25 @@
 // Note Atlas: the app. One page, routed by the URL's #hash:
-//   #/                      programs        #/p/<id>          a program's notes (editable)
-//   #/p/<id>/report         the notes as a Markdown report      #/p/<id>/map  every recorded address, in order
-//   #/tools                 calculators     #/search?q=...    search all notes      #/settings
+//   #/                      programs            #/p/<id>              a program's notes (editable)
+//   #/p/<id>/guide          guided analysis     #/p/<id>/connections  how the records link up
+//   #/p/<id>/map            every recorded address, in order (RVA, VA, file offset)
+//   #/p/<id>/report         the notes as a Markdown report
+//   #/tools                 calculators and predict-first practice      #/search?q=...  #/glossary  #/settings
 // Notes are saved to the server as you type (one JSON file per program).
+//
+// Atlas helps learners organize, connect, test and explain what they find in Ghidra and x64dbg;
+// it never tries to replace them. Records (functions, strings, branches, hypotheses, evidence...)
+// have ids and can link to each other (model.js). Evidence records separate what you saw from what
+// you think it means, and link to what they support or contradict.
 //
 // Growing with the course: each part of the notes and each tool names the chapter that teaches it
 // (SECTIONS below, Tools.list in tools.js). COURSE_CHAPTERS is the last chapter the app supports;
-// Settings lets a student hide what comes after the chapter they have reached. When a new field is
-// added, give it a default in blankProgram() and migrate(), so older notes files pick it up.
+// Settings lets a student hide what comes after the chapter they have reached. When a field is
+// added, give it a default in migrate() (here) or migrateModel() (model.js).
 'use strict';
 
-const COURSE_CHAPTERS = 5;
-const SCHEMA = 1;
+const COURSE_CHAPTERS = 6;
 const STATUSES = [['triage', 'Triage'], ['analysis', 'Analysis'], ['solved', 'Solved'], ['parked', 'Parked']];
+const EXPORT_FORMAT = 'note-atlas-export';
 
 const state = { info: null, doc: null, id: null, list: [], saving: false, conflict: false, offline: false, ui: {} };
 
@@ -47,6 +54,42 @@ function setOffline(v) {
   if (b) b.hidden = !v;
 }
 
+// --- contextual help from the course glossary ---------------------------------
+let glossaryCache = null;
+async function loadGlossary() {
+  if (glossaryCache) return glossaryCache;
+  const res = await fetch('/api/glossary');
+  if (!res.ok) throw new Error(res.status === 404 ? 'The glossary file is missing. Rebuild the kit to copy it.' : res.statusText);
+  glossaryCache = parseGlossary(await res.text());
+  return glossaryCache;
+}
+function parseGlossary(md) {
+  const out = [];
+  let cur = null;
+  for (const line of md.replace(/\r/g, '').split('\n')) {
+    const m = line.match(/^###\s+(.+)$/);
+    if (m) { cur = { term: m[1].trim(), body: '' }; out.push(cur); }
+    else if (/^#{1,2}\s/.test(line)) cur = null;
+    else if (cur) cur.body += line + '\n';
+  }
+  return out;
+}
+const glossaryLinks = body => body.replace(/\]\((?!https?:)(\.\.\/)*([\w-]+\/)*/g, '](https://github.com/sputhuffup-debug/reverselearning/blob/main/docs/$2');
+// A small "?" that shows the glossary entry for a term, without leaving the notes.
+function help(term) {
+  return h('button', { class: 'help', type: 'button', title: 'What is ' + term + '?', 'aria-label': 'What is ' + term + '?', onclick: async e => {
+    e.preventDefault(); e.stopPropagation();
+    let body;
+    try {
+      const g = (await loadGlossary()).find(x => x.term.toLowerCase() === term.toLowerCase());
+      body = g ? h('div', { class: 'markdown-body', html: Markdown.render(glossaryLinks(g.body)) }) : h('p', {}, 'No glossary entry for ' + term + ' yet.');
+    } catch (err) { body = h('p', { class: 'warn' }, err.message); }
+    dialog(term, [body, h('p', {}, h('a', { href: '#/glossary?q=' + encodeURIComponent(term) }, 'Open the glossary'))]);
+  } }, '?');
+}
+const HELP = { RVA: 'RVA', VA: 'VA', 'File offset': 'File offset', Confidence: 'Confidence level', Jump: 'Conditional jump', Perms: 'Section', Entropy: 'Entropy', Evidence: 'Evidence', Hypothesis: 'Hypothesis' };
+const thLabel = label => [label, HELP[label] ? help(HELP[label]) : null];
+
 // --- the notes format -----------------------------------------------------------
 // Every part of a program's notes. "table" parts are lists of rows with these columns.
 const COL = (key, label, type, extra) => Object.assign({ key, label, type: type || 'text' }, extra || {});
@@ -54,32 +97,34 @@ const SECTIONS = [
   { id: 'target', chapter: 2, title: 'Target', about: 'The file, its hash and the goal you were given.' },
   { id: 'triage', chapter: 2, title: 'Triage', about: 'What kind of file it is, what stands out, and the first run.' },
   { id: 'sections', chapter: 2, title: 'Sections', table: true, about: 'Read from the file, or copy from objdump -h. Permissions are R(ead), W(rite), (e)X(ecute).',
-    cols: [COL('name', 'Name', 'mono'), COL('va', 'Offset', 'addr'), COL('vsize', 'Size in memory', 'mono'), COL('rawSize', 'Size in file', 'mono'),
+    cols: [COL('name', 'Name', 'mono'), COL('va', 'RVA', 'addr'), COL('vsize', 'Size in memory', 'mono'), COL('rawSize', 'Size in file', 'mono'),
       COL('rawOffset', 'File offset', 'mono'), COL('perms', 'Perms', 'mono'), COL('entropy', 'Entropy', 'mono'), COL('note', 'Note')] },
   { id: 'imports', chapter: 2, title: 'Imports', table: true, filter: 'matters', about: 'Tick the imports that matter; leave the runtime noise unticked.',
     cols: [COL('matters', 'Matters', 'check'), COL('dll', 'DLL', 'mono'), COL('name', 'Function', 'mono'), COL('note', 'Why it matters')] },
-  { id: 'strings', chapter: 2, title: 'Strings', table: true, about: 'Strings that matter, with their offsets. "Pick strings" lists every string in the file.',
-    cols: [COL('offset', 'Offset', 'addr'), COL('encoding', 'Encoding', 'select', { options: ['ASCII', 'UTF-16LE'] }), COL('text', 'Text', 'mono'), COL('note', 'Note')] },
+  { id: 'strings', chapter: 2, title: 'Strings', table: true, linkable: true, about: 'Strings that matter, with their RVAs. "Pick strings" lists every string in the file. Link a string to the function that uses it (its XREF).',
+    cols: [COL('offset', 'RVA', 'addr'), COL('encoding', 'Encoding', 'select', { options: ['ASCII', 'UTF-16LE'] }), COL('text', 'Text', 'mono'), COL('note', 'Note')] },
   { id: 'runs', chapter: 2, title: 'Runs', table: true, about: 'What you typed, what it printed, and the exit code.',
     cols: [COL('input', 'Input', 'mono'), COL('output', 'Output', 'monoarea'), COL('exit', 'Exit code', 'mono'), COL('note', 'Note')] },
-  { id: 'functions', chapter: 2, title: 'Functions', table: true, about: 'Known means you checked it; guess means you haven\'t yet.',
-    cols: [COL('offset', 'Offset', 'addr'), COL('name', 'Name', 'mono'), COL('purpose', 'Purpose'), COL('confidence', 'Confidence', 'select', { options: ['guess', 'known'] }), COL('how', 'How you know')] },
-  { id: 'addresses', chapter: 2, title: 'Addresses', table: true, about: 'Interesting places in memory: data, buffers, strings, pointers, code.',
-    cols: [COL('offset', 'Offset', 'addr'), COL('kind', 'Kind', 'select', { options: ['data', 'string', 'buffer', 'pointer', 'code', 'other'] }), COL('label', 'Label', 'mono'),
+  { id: 'functions', chapter: 2, title: 'Functions', table: true, linkable: true, about: 'A purpose starts as a hypothesis, becomes supported when evidence backs it, and verified when you have tested it. When you change your mind, Revise keeps the old conclusion.',
+    cols: [COL('offset', 'RVA', 'addr'), COL('end', 'Ends at', 'addr'), COL('name', 'Name', 'mono'), COL('purpose', 'Purpose'), COL('confidence', 'Confidence', 'select', { options: CONFIDENCE }), COL('how', 'How you know')] },
+  { id: 'addresses', chapter: 2, title: 'Addresses', table: true, linkable: true, about: 'Interesting places in memory: data, buffers, strings, pointers, code.',
+    cols: [COL('offset', 'RVA', 'addr'), COL('kind', 'Kind', 'select', { options: ['data', 'string', 'buffer', 'pointer', 'code', 'other'] }), COL('label', 'Label', 'mono'),
       COL('value', 'Value or bytes', 'mono'), COL('note', 'Note')] },
-  { id: 'branches', chapter: 4, title: 'Branches', table: true, about: 'Conditional jumps that decide something. Choose the jump to fill in its condition.',
-    cols: [COL('offset', 'Offset', 'addr'), COL('jump', 'Jump', 'jcc'), COL('bytes', 'Bytes', 'mono'), COL('condition', 'Jumps if'), COL('taken', 'When it jumps'), COL('fallthrough', 'When it falls through'), COL('note', 'Note')] },
+  { id: 'evidence', chapter: 2, title: 'Evidence', about: 'What you actually saw, kept apart from what you think it means. Link each item to the function, branch or hypothesis it supports or contradicts.' },
+  { id: 'branches', chapter: 4, title: 'Branches', table: true, linkable: true, about: 'Conditional jumps that decide something. Choose the jump to fill in its condition.',
+    cols: [COL('offset', 'RVA', 'addr'), COL('jump', 'Jump', 'jcc'), COL('bytes', 'Bytes', 'mono'), COL('condition', 'Jumps if'), COL('taken', 'When it jumps'), COL('fallthrough', 'When it falls through'), COL('note', 'Note')] },
+  { id: 'flows', chapter: 4, title: 'Control-flow diagrams', about: 'Draw how the program moves between checks and outcomes. Explain it in your words; Ghidra\'s graph view shows every instruction.' },
   { id: 'listings', chapter: 5, title: 'Listings', about: 'Assembly you read, with your notes and the C it comes back to.' },
-  { id: 'patches', chapter: 5, title: 'Patch plans', table: true, about: 'A patch keeps the same length. Plan it here before you make it.',
-    cols: [COL('offset', 'Offset', 'addr'), COL('original', 'Bytes now', 'mono'), COL('replacement', 'New bytes', 'mono'), COL('effect', 'Effect'),
+  { id: 'patches', chapter: 5, title: 'Patch plans', table: true, linkable: true, about: 'A patch keeps the same length. Plan it here before you make it. From Chapter 6, the file offset of each patch is worked out from the sections.',
+    cols: [COL('offset', 'RVA', 'addr'), COL('original', 'Bytes now', 'mono'), COL('replacement', 'New bytes', 'mono'), COL('effect', 'Effect'),
       COL('status', 'Status', 'select', { options: ['planned', 'applied', 'reverted'] })] },
-  { id: 'hypotheses', chapter: 2, title: 'Hypotheses', table: true, numbered: 'H', about: 'Each guess with its evidence, the test you ran, what it showed, and your conclusion afterwards. Keep refuted guesses: they stop you testing the same idea twice.',
-    cols: [COL('text', 'Hypothesis'), COL('evidence', 'Evidence'), COL('test', 'Test'), COL('showed', 'What the test showed'),
-      COL('result', 'Result', 'select', { options: ['open', 'confirmed', 'refuted'] }), COL('revised', 'Revised conclusion')] },
+  { id: 'hypotheses', chapter: 2, title: 'Hypotheses', table: true, linkable: true, numbered: 'H', about: 'Each guess with its evidence, the test you ran, what it showed, and your conclusion afterwards. Keep refuted guesses: they stop you testing the same idea twice.',
+    cols: [COL('text', 'Hypothesis'), COL('evidence', 'Evidence (notes)'), COL('test', 'Test'), COL('showed', 'What the test showed'),
+      COL('result', 'Result', 'select', { options: ['open', 'testing', 'confirmed', 'refuted'] }), COL('revised', 'Revised conclusion')] },
   { id: 'answer', chapter: 2, title: 'Answer', about: 'The answer, and the shortest way to show it is right.' },
-  { id: 'questions', chapter: 2, title: 'Open questions', table: true, about: 'Anything you saw but didn\'t explain.',
+  { id: 'questions', chapter: 2, title: 'Open questions', table: true, linkable: true, about: 'Anything you saw but didn\'t explain.',
     cols: [COL('text', 'Question'), COL('answer', 'Answer, once you know'), COL('status', 'Status', 'select', { options: ['open', 'answered'] })] },
-  { id: 'journal', chapter: 1, title: 'Journal', about: 'Dated notes in Markdown: what you tried, what you saw.' },
+  { id: 'journal', chapter: 1, title: 'Journal', about: 'Dated notes. Use the investigation template (what you wanted to know, expected, saw, think, and do next) or a free note.' },
 ];
 const visibleSections = () => SECTIONS.filter(s => s.chapter <= reached());
 
@@ -93,16 +138,13 @@ function blankProgram(name, extra) {
 
 // Fills in anything an older notes file lacks. Never removes fields, so nothing typed is lost.
 function migrate(doc) {
-  doc.schema = doc.schema || 1;
   doc.tags = Array.isArray(doc.tags) ? doc.tags : [];
   doc.target = Object.assign({ file: '', size: '', sha256: '', date: '', analyst: '', goal: '', imageBase: '0x140000000', kind: '', machine: '', subsystem: '', entry: '', timestamp: '' }, doc.target || {});
   doc.triage = Object.assign({ kind: '', sections: '', packed: 'unsure', packedWhy: '', imports: '', strings: '', firstRun: '' }, doc.triage || {});
   doc.answer = Object.assign({ text: '', proof: '' }, doc.answer || {});
   for (const s of SECTIONS) if (s.table && !Array.isArray(doc[s.id])) doc[s.id] = [];
-  for (const x of doc.hypotheses) { if (x.showed == null) x.showed = ''; if (x.revised == null) x.revised = ''; }
-  if (!Array.isArray(doc.listings)) doc.listings = [];
-  if (!Array.isArray(doc.journal)) doc.journal = [];
-  return doc;
+  for (const k of ['listings', 'journal', 'evidence', 'flows']) if (!Array.isArray(doc[k])) doc[k] = [];
+  return migrateModel(doc);
 }
 
 // --- saving ---------------------------------------------------------------------
@@ -151,13 +193,25 @@ function showBanner(text, action, fn) {
 // --- editors ----------------------------------------------------------------------
 function autoGrow(t) { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
 
+// The hint under an RVA field: its VA, and from Chapter 6 its file offset.
+function addrHint(doc, value) {
+  const k = Addr.key(value);
+  if (k == null) return '';
+  let s = 'VA ' + Addr.va(value, doc.target.imageBase);
+  if (reached() >= 6 && doc.sections.length) {
+    const fo = AddrKinds.fileOffset(doc, k);
+    s += fo.off != null ? ' · file ' + Num.hex(fo.off) : ' · no file offset';
+  }
+  return s;
+}
+
 function editor(obj, key, type, opts) {
   opts = opts || {};
   const doc = state.doc;
   const set = v => { obj[key] = v; changed(); if (opts.onchange) opts.onchange(v); };
   if (type === 'check') return h('input', { type: 'checkbox', checked: !!obj[key], onchange: e => set(e.target.checked), 'aria-label': opts.label });
   if (type === 'select') {
-    return h('select', { onchange: e => set(e.target.value), 'aria-label': opts.label }, (opts.options || []).map(o => h('option', { value: o, selected: obj[key] === o }, o)));
+    return h('select', { onchange: e => set(e.target.value), 'aria-label': opts.label, class: opts.cls || null }, (opts.options || []).map(o => h('option', { value: o, selected: obj[key] === o }, o)));
   }
   if (type === 'jcc') {
     const names = ['', ...JCC.map(j => j.m), 'jmp'];
@@ -175,8 +229,9 @@ function editor(obj, key, type, opts) {
     spellcheck: (type === 'mono' || type === 'addr') ? 'false' : 'true', 'aria-label': opts.label });
   i.addEventListener('input', () => set(i.value));
   if (type === 'addr') {
-    const hint = h('span', { class: 'va', title: 'The address with the image base' });
-    const show = () => { hint.textContent = obj[key] ? Addr.va(obj[key], doc.target.imageBase) : ''; };
+    const hint = h('span', { class: 'va', title: 'The address with the image base (VA), and where the bytes are in the file' });
+    const show = () => { hint.textContent = doc ? addrHint(doc, obj[key]) : ''; };
+    i.placeholder = opts.placeholder || 'RVA, or paste a VA';
     i.addEventListener('change', () => { const n = Addr.normalize(i.value, doc.target.imageBase); if (n !== i.value) { i.value = n; set(n); } show(); });
     show();
     return h('span', { class: 'addr' }, i, hint);
@@ -186,6 +241,7 @@ function editor(obj, key, type, opts) {
 
 // A Markdown field: shows the rendered text, and becomes a text box when you click it.
 function mdEditor(obj, key, opts) {
+  opts = opts || {};
   const wrap = h('div', { class: 'md-field' });
   const view = () => {
     const v = obj[key] || '';
@@ -207,21 +263,101 @@ function mdEditor(obj, key, opts) {
   return wrap;
 }
 
+// --- links between records -------------------------------------------------------------
+function linkCount(id) { return connections(state.doc, id).length; }
+function linkButton(rec) {
+  const n = linkCount(rec.uid);
+  return h('button', { class: 'icon link-btn' + (n ? ' has' : ''), title: 'Connections: what this links to and what links here', 'aria-label': 'Connections (' + n + ')',
+    onclick: () => connectionsDialog(rec.uid) }, '⛓', n ? h('span', { class: 'count' }, String(n)) : null);
+}
+function recordOptions(exceptUid) {
+  const groups = new Map();
+  for (const r of allRecords(state.doc)) {
+    if (r.uid === exceptUid || r.list === 'imports' && !r.rec.matters) continue;
+    if (!groups.has(r.type)) groups.set(r.type, []);
+    groups.get(r.type).push(r);
+  }
+  return [h('option', { value: '' }, 'Choose a record…'), ...Array.from(groups, ([type, recs]) => h('optgroup', { label: type }, recs.map(r => h('option', { value: r.uid }, r.label))))];
+}
+function relName(rel, dir) {
+  if (rel === 'xref') return dir === 'in' ? 'referenced by' : 'references';
+  if (rel === 'supports') return dir === 'in' ? 'supported by' : 'supports';
+  if (rel === 'contradicts') return dir === 'in' ? 'contradicted by' : 'contradicts';
+  if (rel === 'inside') return 'inside / contains';
+  return rel === 'related' ? 'related to' : rel;
+}
+function connectionsDialog(id) {
+  const doc = state.doc;
+  const me = allRecords(doc).find(r => r.uid === id);
+  if (!me) return;
+  const body = h('div');
+  const draw = () => {
+    const cons = connections(doc, id);
+    const ev = evidenceFor(doc, id);
+    const target = h('select', { 'aria-label': 'Link to' }, recordOptions(id));
+    const rel = h('select', { 'aria-label': 'Relationship' }, RELS.map(([v, l]) => h('option', { value: v }, l)));
+    if (me.list === 'evidence') rel.value = 'supports';
+    body.replaceChildren(
+      h('p', { class: 'muted' }, me.type + (me.offset ? ' at RVA ' + me.offset : '') + '.'),
+      (ev.supports.length || ev.contradicts.length) ? h('p', {}, h('strong', {}, 'Evidence: '), ev.supports.length + ' supporting, ', h('span', { class: ev.contradicts.length ? 'warn' : '' }, ev.contradicts.length + ' contradicting'), '.') : null,
+      me.list === 'functions' && me.rec.history.length ? h('div', {}, h('h4', {}, 'Earlier conclusions'), h('ul', {}, me.rec.history.map(x => h('li', {},
+        new Date(x.time).toLocaleString() + ': "' + (x.purpose || '?') + '" (' + x.confidence + ')' + (x.reason ? '; changed because ' + x.reason : ''))))) : null,
+      cons.length ? h('table', { class: 'conn' }, h('tbody', {}, cons.map(c => h('tr', {},
+        h('td', {}, relName(c.rel, c.dir)), h('td', {}, c.other.type), h('td', {}, h('a', { href: '#', onclick: e => { e.preventDefault(); dlg.close(); goToRecord(c.other.uid); } }, c.other.label)),
+        h('td', {}, c.stored ? h('button', { class: 'icon', title: 'Remove this link', 'aria-label': 'Remove this link', onclick: () => {
+          if (c.dir === 'out') removeLink(doc, id, c.other.uid, c.rel); else removeLink(doc, c.other.uid, id, c.rel);
+          changed(); draw();
+        } }, '×') : h('span', { class: 'hint', title: 'Worked out from the RVAs' }, 'auto'))))))
+        : h('p', { class: 'muted' }, 'No connections yet.'),
+      h('div', { class: 'link-add' }, h('span', {}, 'This ' + me.type.toLowerCase()), rel, target,
+        h('button', { class: 'btn', onclick: () => { if (target.value && addLink(doc, id, target.value, rel.value)) { changed(); draw(); } } }, 'Link')));
+  };
+  const dlg = dialog('Connections: ' + me.label, body);
+  draw();
+  dlg.addEventListener('close', () => rerenderAll());
+}
+function goToRecord(id) {
+  const r = allRecords(state.doc).find(x => x.uid === id);
+  if (!r) return;
+  const sec = { journal: 'journal', flows: 'flows', listings: 'listings', evidence: 'evidence' }[r.list] || r.list;
+  if (!location.hash.match(/^#\/p\/[^/]+$/)) location.hash = '#/p/' + state.doc.id;
+  setTimeout(() => {
+    const el = document.querySelector('[data-uid="' + id + '"]') || document.getElementById('sec-' + sec);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1500);
+  }, 80);
+}
+
+// --- tables -------------------------------------------------------------------------------
 function tableSection(sec) {
-  const rows = state.doc[sec.id];
+  const doc = state.doc;
+  const rows = doc[sec.id];
   const ui = state.ui[sec.id] = state.ui[sec.id] || {};
   const body = h('tbody');
   const shown = rows.map((r, i) => [r, i]).filter(([r]) => !(sec.filter && ui.only && !r[sec.filter]));
   for (const [row, idx] of shown) {
-    const tr = h('tr', { 'data-offset': row.offset || '' },
+    const extra = [];
+    if (sec.id === 'hypotheses') {
+      const ev = evidenceFor(doc, row.uid);
+      extra.push(h('td', { class: 'ev-count' }, h('span', { class: 'ev-pro', title: 'Supporting evidence' }, '+' + ev.supports.length), ' ',
+        h('span', { class: 'ev-con', title: 'Contradicting evidence' }, '−' + ev.contradicts.length),
+        h('button', { class: 'btn-link small', onclick: () => newEvidence(row.uid, 'supports') }, 'Add evidence')));
+    }
+    const tr = h('tr', { 'data-offset': row.offset || '', 'data-uid': row.uid },
       sec.numbered ? h('td', { class: 'num' }, sec.numbered + (idx + 1)) : null,
-      sec.cols.map(c => h('td', { class: 'col-' + c.type }, editor(row, c.key, c.type, {
-        label: c.label, options: c.options,
-        onchange: c.type === 'jcc' ? v => { const j = findJcc(v); if (j && !row.condition) { row.condition = j.when + ' (' + j.flags + ', ' + j.kind + ')'; rerender(sec.id); } } : null,
+      sec.cols.map(c => h('td', { class: 'col-' + c.type + (c.key === 'confidence' ? ' conf' : '') }, editor(row, c.key, c.type, {
+        label: c.label, options: c.options, cls: c.key === 'confidence' ? 'conf-' + row.confidence : null,
+        onchange: c.type === 'jcc' ? v => { const j = findJcc(v); if (j && !row.condition) { row.condition = j.when + ' (' + j.flags + ', ' + j.kind + ')'; rerender(sec.id); } }
+          : c.key === 'confidence' ? () => rerender(sec.id) : null,
       }))),
+      extra,
       h('td', { class: 'row-actions' },
+        sec.linkable ? linkButton(row) : null,
+        sec.id === 'functions' ? h('button', { class: 'icon', title: 'Revise this conclusion (keeps the old one)', 'aria-label': 'Revise', onclick: () => reviseFunction(row) }, '↻',
+          row.history.length ? h('span', { class: 'count' }, String(row.history.length)) : null) : null,
         h('button', { class: 'icon', title: 'Move up', 'aria-label': 'Move up', disabled: idx === 0, onclick: () => { rows.splice(idx - 1, 0, rows.splice(idx, 1)[0]); changed(); rerender(sec.id); } }, '↑'),
-        h('button', { class: 'icon', title: 'Remove row', 'aria-label': 'Remove row', onclick: () => { rows.splice(idx, 1); changed(); rerender(sec.id); } }, '×')));
+        h('button', { class: 'icon', title: 'Remove row', 'aria-label': 'Remove row', onclick: () => { rows.splice(idx, 1); pruneLinks(doc); changed(); rerender(sec.id); } }, '×')));
     if (sec.id === 'patches') {
       const check = () => { const a = Num.bytes(row.original), b = Num.bytes(row.replacement); tr.classList.toggle('bad-length', !!(a && b && a.length !== b.length)); };
       tr.addEventListener('input', check);
@@ -229,7 +365,8 @@ function tableSection(sec) {
     }
     body.appendChild(tr);
   }
-  const blank = () => Object.fromEntries(sec.cols.map(c => [c.key, c.type === 'check' ? false : c.options ? c.options[0] : '']));
+  const blank = () => Object.assign(Object.fromEntries(sec.cols.map(c => [c.key, c.type === 'check' ? false : c.options ? c.options[0] : ''])), { uid: uid(), links: [] },
+    sec.id === 'functions' ? { history: [] } : {});
   const tools = h('div', { class: 'table-tools' },
     h('button', { class: 'btn', onclick: () => { rows.push(blank()); changed(); rerender(sec.id); focusLast(sec.id); } }, 'Add a row'),
     sec.filter ? h('label', { class: 'inline' }, h('input', { type: 'checkbox', checked: !!ui.only, onchange: e => { ui.only = e.target.checked; rerender(sec.id); } }), ' Only the ticked ones') : null,
@@ -237,7 +374,8 @@ function tableSection(sec) {
     sec.id === 'patches' ? h('span', { class: 'hint' }, 'A row turns red when the new bytes are a different length.') : null,
     h('span', { class: 'hint' }, rows.length + ' row' + (rows.length === 1 ? '' : 's')));
   return [h('div', { class: 'table-wrap' }, h('table', { class: 'edit' },
-    h('thead', {}, h('tr', {}, sec.numbered ? h('th', {}, '#') : null, sec.cols.map(c => h('th', {}, c.label)), h('th', {}))), body)), tools];
+    h('thead', {}, h('tr', {}, sec.numbered ? h('th', {}, '#') : null, sec.cols.map(c => h('th', {}, thLabel(c.label))),
+      sec.id === 'hypotheses' ? h('th', {}, thLabel('Evidence')) : null, h('th', {}))), body)), tools];
 }
 function focusLast(id) {
   const rows = document.querySelectorAll('#sec-' + id + ' tbody tr');
@@ -246,11 +384,101 @@ function focusLast(id) {
   if (f) f.focus();
 }
 
-function kv(obj, fields) {
-  return h('table', { class: 'kv' }, h('tbody', {}, fields.map(([key, label, type, extra]) =>
-    h('tr', {}, h('th', {}, label), h('td', {}, editor(obj, key, type || 'text', Object.assign({ label }, extra || {})))))));
+// Changing a conclusion keeps the old one, with the reason, in the function's history.
+function reviseFunction(fn) {
+  const d = { reason: '', purpose: fn.purpose, confidence: fn.confidence, how: fn.how };
+  dialog('Revise: ' + (fn.name || fn.offset || 'function'), [
+    h('p', { class: 'muted' }, 'Your current conclusion is kept in the history: "' + (fn.purpose || '?') + '" (' + fn.confidence + ').'),
+    kv(d, [['reason', 'What changed your mind?', 'area', { placeholder: 'The test or evidence that challenged it' }], ['purpose', 'New purpose', 'area'],
+      ['confidence', 'New confidence', 'select', { options: CONFIDENCE }], ['how', 'How you know now', 'area']], true)], 'Save the revision', () => {
+    fn.history.push({ time: nowIso(), purpose: fn.purpose, confidence: fn.confidence, how: fn.how, reason: d.reason });
+    Object.assign(fn, { purpose: d.purpose, confidence: d.confidence, how: d.how });
+    changed(); rerender('functions');
+  });
 }
 
+// kv() edits an object as a two-column table. scratch: the object isn't part of the notes.
+function kv(obj, fields, scratch) {
+  return h('table', { class: 'kv' }, h('tbody', {}, fields.map(([key, label, type, extra]) => {
+    const ed = scratch ? scratchEditor(obj, key, type || 'text', Object.assign({ label }, extra || {})) : editor(obj, key, type || 'text', Object.assign({ label }, extra || {}));
+    return h('tr', {}, h('th', {}, thLabel(label)), h('td', {}, ed));
+  })));
+}
+function scratchEditor(obj, key, type, opts) {
+  if (type === 'select') return h('select', { 'aria-label': opts.label, onchange: e => { obj[key] = e.target.value; } }, opts.options.map(o => h('option', { value: o, selected: obj[key] === o }, o)));
+  if (type === 'check') return h('input', { type: 'checkbox', checked: !!obj[key], 'aria-label': opts.label, onchange: e => { obj[key] = e.target.checked; } });
+  const el = type === 'area' ? h('textarea', { rows: 2, 'aria-label': opts.label, placeholder: opts.placeholder || '' }, obj[key] || '')
+    : h('input', { type: 'text', value: obj[key] || '', 'aria-label': opts.label, placeholder: opts.placeholder || '' });
+  el.addEventListener('input', () => { obj[key] = el.value; });
+  return el;
+}
+
+// --- evidence --------------------------------------------------------------------------
+function newEvidence(linkTo, rel) {
+  const e = { uid: uid(), links: [], title: '', type: EVIDENCE_TYPES[0], offset: '', observation: '', interpretation: '', time: nowIso(), attachment: null };
+  if (linkTo) e.links.push({ to: linkTo, rel: rel || 'supports' });
+  state.doc.evidence.push(e);
+  changed();
+  if (!location.hash.match(/^#\/p\/[^/]+$/)) location.hash = '#/p/' + state.doc.id;
+  rerenderAll();
+  setTimeout(() => { const el = document.querySelector('[data-uid="' + e.uid + '"] input'); if (el) { el.scrollIntoView({ block: 'center' }); el.focus(); } }, 80);
+}
+function evidenceBody() {
+  const doc = state.doc, items = doc.evidence;
+  const cards = items.map((e, i) => {
+    const links = (e.links || []).map(l => {
+      const t = allRecords(doc).find(r => r.uid === l.to);
+      if (!t) return null;
+      const relSel = h('select', { class: 'rel-' + l.rel, 'aria-label': 'Relationship', onchange: ev => { l.rel = ev.target.value; changed(); rerender('evidence'); } },
+        RELS.map(([v, lbl]) => h('option', { value: v, selected: l.rel === v }, lbl)));
+      return h('span', { class: 'link-chip' }, relSel, h('a', { href: '#', onclick: ev => { ev.preventDefault(); goToRecord(t.uid); } }, t.label),
+        h('button', { class: 'icon', title: 'Remove link', 'aria-label': 'Remove link', onclick: () => { removeLink(doc, e.uid, l.to, l.rel); changed(); rerender('evidence'); } }, '×'));
+    });
+    return h('div', { class: 'card evidence', 'data-uid': e.uid, 'data-offset': e.offset || '' },
+      h('div', { class: 'card-head' }, h('span', { class: 'ev-id' }, 'E' + (i + 1)), editor(e, 'title', 'text', { label: 'Evidence title', placeholder: 'Short description of the finding' }),
+        editor(e, 'type', 'select', { label: 'Evidence type', options: EVIDENCE_TYPES }), editor(e, 'offset', 'addr', { label: 'RVA' }),
+        linkButton(e),
+        h('button', { class: 'icon', title: 'Remove evidence', 'aria-label': 'Remove evidence', onclick: () => { items.splice(i, 1); pruneLinks(doc); changed(); rerenderAll(); } }, '×')),
+      h('div', { class: 'cols' },
+        h('div', {}, h('h4', {}, 'Observation ', h('span', { class: 'hint' }, 'what you actually saw')), editor(e, 'observation', 'monoarea', { label: 'Observation', rows: 2, placeholder: 'CMP EAX, 0x539 at 0x1523; EAX held 1337 when I typed 1337' })),
+        h('div', {}, h('h4', {}, 'Interpretation ', h('span', { class: 'hint' }, 'what it may mean')), editor(e, 'interpretation', 'area', { label: 'Interpretation', rows: 2, placeholder: 'The input is compared with 1337' }))),
+      h('div', { class: 'ev-foot' },
+        h('span', { class: 'hint' }, 'Recorded ' + new Date(e.time).toLocaleString()),
+        attachmentControl(e),
+        h('span', { class: 'links' }, links.length ? links : h('span', { class: 'hint' }, 'Not linked yet: use ⛓ to say what this supports or contradicts.'))));
+  });
+  return [...cards, h('div', { class: 'table-tools' }, h('button', { class: 'btn', onclick: () => newEvidence() }, 'Add evidence'),
+    h('span', { class: 'hint' }, 'Each item: one thing you saw, in Ghidra, x64dbg, a run or the file.'))];
+}
+
+// --- attachments (a screenshot or a saved output for an evidence item) -------------------
+const ATTACH_TYPES = { png: 'image', jpg: 'image', jpeg: 'image', gif: 'image', webp: 'image', txt: 'text', log: 'text' };
+function attachmentControl(e) {
+  const doc = state.doc;
+  if (e.attachment && e.attachment.name) {
+    const url = '/api/attachments/' + encodeURIComponent(doc.id) + '/' + encodeURIComponent(e.attachment.name);
+    return h('span', { class: 'attach' }, ATTACH_TYPES[e.attachment.name.split('.').pop().toLowerCase()] === 'image'
+      ? h('a', { href: url, target: '_blank', rel: 'noopener' }, h('img', { src: url, alt: e.attachment.original || 'attachment', class: 'thumb' }))
+      : h('a', { href: url, target: '_blank', rel: 'noopener' }, '📎 ' + (e.attachment.original || e.attachment.name)),
+      h('button', { class: 'icon', title: 'Detach (the file stays in the notes folder)', 'aria-label': 'Detach', onclick: () => { e.attachment = null; changed(); rerender('evidence'); } }, '×'));
+  }
+  return h('button', { class: 'btn-link', onclick: async () => {
+    const f = await chooseFile('.png,.jpg,.jpeg,.gif,.webp,.txt,.log');
+    if (!f) return;
+    const ext = (f.name.split('.').pop() || '').toLowerCase();
+    if (!ATTACH_TYPES[ext]) return alertBox('Attach', 'Attach a picture (.png, .jpg, .gif, .webp) or a text file (.txt, .log).');
+    if (f.size > 10 * 1024 * 1024) return alertBox('Attach', 'Attachments can be up to 10 MB.');
+    const name = e.uid + '-' + Date.now().toString(36) + '.' + ext;
+    try {
+      const res = await fetch('/api/attachments/' + encodeURIComponent(doc.id) + '/' + name, { method: 'PUT', headers: { 'X-Atlas': '1', 'Content-Type': 'application/octet-stream' }, body: f });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || res.statusText);
+      e.attachment = { name, original: f.name, size: f.size };
+      changed(); rerender('evidence');
+    } catch (err) { alertBox('Attach', 'Could not attach the file: ' + err.message); }
+  } }, 'Attach a screenshot or file…');
+}
+
+// --- other sections ------------------------------------------------------------------------
 function sectionBody(sec) {
   const d = state.doc;
   switch (sec.id) {
@@ -258,7 +486,7 @@ function sectionBody(sec) {
       kv(d.target, [['file', 'File', 'mono', { placeholder: 'bin/chNN/name.exe' }], ['size', 'Size (bytes)', 'mono'], ['sha256', 'SHA-256', 'mono'],
         ['date', 'Date'], ['analyst', 'Analyst'], ['goal', 'Goal', 'area', { placeholder: 'What you were asked to find' }],
         ['kind', 'Kind', 'mono'], ['machine', 'Machine', 'mono'], ['subsystem', 'Subsystem', 'mono'], ['imageBase', 'Image base', 'mono'],
-        ['entry', 'Entry point (offset)', 'mono'], ['timestamp', 'Build time stamp', 'mono']]),
+        ['entry', 'Entry point (RVA)', 'mono'], ['timestamp', 'Build time stamp', 'mono']]),
       h('div', { class: 'table-tools' }, h('button', { class: 'btn btn-primary', onclick: readFile }, 'Read the file…'),
         h('span', { class: 'hint' }, 'Fills in the size, hash, kind, sections and imports from the .exe. The file stays on your PC.'))];
     case 'triage': return [kv(d.triage, [
@@ -266,6 +494,8 @@ function sectionBody(sec) {
       ['sections', 'Sections', 'area', { placeholder: 'Anything unusual: names, W+X, size in file versus memory, entry point' }],
       ['packed', 'Packed?', 'select', { options: ['unsure', 'no', 'yes'] }], ['packedWhy', 'Why', 'area', { placeholder: 'Entropy, few imports, odd sections…' }],
       ['imports', 'Imports that matter', 'area'], ['strings', 'Strings that matter', 'area'], ['firstRun', 'First run', 'area', { placeholder: 'Input, output, exit code' }]])];
+    case 'evidence': return evidenceBody();
+    case 'flows': return flowsBody();
     case 'listings': return listingsBody();
     case 'answer': return [h('h4', {}, 'Answer'), mdEditor(d.answer, 'text', { placeholder: 'The answer.' }), h('h4', {}, 'How to show it is right'),
       mdEditor(d.answer, 'proof', { placeholder: 'An input and its output, or a register value at an address.' })];
@@ -276,38 +506,109 @@ function sectionBody(sec) {
 
 function listingsBody() {
   const items = state.doc.listings;
-  const out = items.map((l, i) => h('div', { class: 'card', 'data-offset': l.offset || '' },
-    h('div', { class: 'card-head' }, editor(l, 'title', 'text', { label: 'Title', placeholder: 'What this code does' }), editor(l, 'offset', 'addr', { label: 'Offset', placeholder: 'offset' }),
-      h('button', { class: 'icon', title: 'Remove listing', 'aria-label': 'Remove listing', onclick: () => { items.splice(i, 1); changed(); rerender('listings'); } }, '×')),
+  const out = items.map((l, i) => h('div', { class: 'card', 'data-offset': l.offset || '', 'data-uid': l.uid },
+    h('div', { class: 'card-head' }, editor(l, 'title', 'text', { label: 'Title', placeholder: 'What this code does' }), editor(l, 'offset', 'addr', { label: 'RVA' }),
+      linkButton(l),
+      h('button', { class: 'icon', title: 'Remove listing', 'aria-label': 'Remove listing', onclick: () => { items.splice(i, 1); pruneLinks(state.doc); changed(); rerender('listings'); } }, '×')),
     h('div', { class: 'cols' },
       h('div', {}, h('h4', {}, 'Assembly'), editor(l, 'asm', 'monoarea', { label: 'Assembly', rows: 6, placeholder: 'Paste from Ghidra, x64dbg or objdump -d -M intel' })),
       h('div', {}, h('h4', {}, 'Back to C'), editor(l, 'c', 'monoarea', { label: 'C', rows: 6, placeholder: 'if (strcmp(key, "mode") != 0) …' }))),
     h('h4', {}, 'Notes'), mdEditor(l, 'notes', { placeholder: 'Line by line: what each check does, which jump decides it.' })));
-  return [...out, h('div', { class: 'table-tools' }, h('button', { class: 'btn', onclick: () => { items.push({ title: '', offset: '', asm: '', c: '', notes: '' }); changed(); rerender('listings'); } }, 'Add a listing'))];
+  return [...out, h('div', { class: 'table-tools' }, h('button', { class: 'btn', onclick: () => { items.push({ uid: uid(), links: [], title: '', offset: '', asm: '', c: '', notes: '' }); changed(); rerender('listings'); } }, 'Add a listing'))];
 }
 
+const JOURNAL_FIELDS = [['investigation', 'Investigation', 'What was I trying to understand?'], ['expectation', 'Expectation', 'What did I think would happen?'],
+  ['observation', 'Observation', 'What actually happened?'], ['interpretation', 'Interpretation', 'What does the evidence suggest?'], ['next', 'Next step', 'What should I investigate next?']];
 function journalBody() {
   const items = state.doc.journal;
-  const list = items.slice().map((e, i) => [e, i]).reverse().map(([e, i]) => h('div', { class: 'journal-entry' },
-    h('div', { class: 'journal-time' }, new Date(e.time).toLocaleString(), h('button', { class: 'icon', title: 'Remove entry', 'aria-label': 'Remove entry', onclick: () => { items.splice(i, 1); changed(); rerender('journal'); } }, '×')),
-    mdEditor(e, 'text', {})));
-  return [h('div', { class: 'table-tools' }, h('button', { class: 'btn', onclick: () => { items.push({ time: nowIso(), text: '' }); changed(); rerender('journal'); const f = document.querySelector('#sec-journal .md-view'); if (f) f.click(); } }, 'New entry')), ...list];
+  const add = kind => {
+    items.push({ uid: uid(), links: [], time: nowIso(), kind, text: '', investigation: '', expectation: '', observation: '', interpretation: '', next: '' });
+    changed(); rerender('journal');
+    const f = document.querySelector('#sec-journal .journal-entry ' + (kind === 'free' ? '.md-view' : 'textarea'));
+    if (f) { if (kind === 'free') f.click(); else f.focus(); }
+  };
+  const list = items.slice().map((e, i) => [e, i]).reverse().map(([e, i]) => h('div', { class: 'journal-entry', 'data-uid': e.uid },
+    h('div', { class: 'journal-time' }, new Date(e.time).toLocaleString() + (e.kind === 'investigation' ? ' · investigation' : ''),
+      h('span', {}, linkButton(e), h('button', { class: 'icon', title: 'Remove entry', 'aria-label': 'Remove entry', onclick: () => { items.splice(i, 1); pruneLinks(state.doc); changed(); rerender('journal'); } }, '×'))),
+    e.kind === 'investigation'
+      ? h('table', { class: 'kv journal-kv' }, h('tbody', {}, JOURNAL_FIELDS.map(([k, label, ph]) => h('tr', {}, h('th', {}, label), h('td', {}, editor(e, k, 'area', { label, placeholder: ph }))))))
+      : mdEditor(e, 'text', {})));
+  return [h('div', { class: 'table-tools' }, h('button', { class: 'btn', onclick: () => add('investigation') }, 'New investigation entry'),
+    h('button', { class: 'btn', onclick: () => add('free') }, 'New free note'),
+    h('span', { class: 'hint' }, 'The template is optional; a free note is fine for a quick observation.')), ...list];
+}
+
+// --- control-flow diagrams ---------------------------------------------------------------
+function flowsBody() {
+  const doc = state.doc, flows = doc.flows;
+  const cards = flows.map((fl, i) => {
+    const preview = h('div', { class: 'flow-preview' });
+    const redraw = () => preview.replaceChildren(Flow.render(fl, nd => { const r = allRecords(doc).find(x => x.offset && Addr.key(x.offset) === Addr.key(nd.offset) && x.list !== 'flows'); if (r) goToRecord(r.uid); }));
+    const redrawSoon = debounce(redraw, 250);
+    const nodeOptions = (sel) => [h('option', { value: '' }, '…'), ...fl.nodes.map(n => h('option', { value: n.uid, selected: sel === n.uid }, n.label || '(no label)'))];
+    const nodeRows = fl.nodes.map((n, ni) => h('tr', {},
+      h('td', {}, inputFor(n, 'label', 'Label', () => { redrawSoon(); }, 'Read password')),
+      h('td', { class: 'col-addr' }, editor(n, 'offset', 'addr', { label: 'RVA', onchange: redrawSoon })),
+      h('td', {}, inputFor(n, 'note', 'Note', redrawSoon, 'What this block does')),
+      h('td', { class: 'row-actions' }, h('button', { class: 'icon', 'aria-label': 'Remove node', title: 'Remove node', onclick: () => {
+        fl.nodes.splice(ni, 1); fl.edges = fl.edges.filter(e => e.from !== n.uid && e.to !== n.uid); changed(); rerender('flows');
+      } }, '×'))));
+    const edgeRows = fl.edges.map((e, ei) => h('tr', {},
+      h('td', {}, h('select', { 'aria-label': 'From', onchange: ev => { e.from = ev.target.value; changed(); redraw(); } }, nodeOptions(e.from))),
+      h('td', {}, h('select', { 'aria-label': 'To', onchange: ev => { e.to = ev.target.value; changed(); redraw(); } }, nodeOptions(e.to))),
+      h('td', {}, inputFor(e, 'label', 'Label', redrawSoon, 'yes / no / jne taken')),
+      h('td', { class: 'row-actions' }, h('button', { class: 'icon', 'aria-label': 'Remove arrow', title: 'Remove arrow', onclick: () => { fl.edges.splice(ei, 1); changed(); rerender('flows'); } }, '×'))));
+    const card = h('div', { class: 'card flow-card', 'data-uid': fl.uid },
+      h('div', { class: 'card-head' }, inputFor(fl, 'title', 'Diagram title', null, 'What this diagram explains'), linkButton(fl),
+        h('button', { class: 'icon', title: 'Remove diagram', 'aria-label': 'Remove diagram', onclick: () => { flows.splice(i, 1); pruneLinks(doc); changed(); rerender('flows'); } }, '×')),
+      preview,
+      h('details', { class: 'flow-edit', open: fl.nodes.length < 2 ? true : null }, h('summary', {}, 'Edit the boxes and arrows'),
+        h('div', { class: 'cols' },
+          h('div', {}, h('h4', {}, 'Boxes'), h('table', { class: 'edit' }, h('thead', {}, h('tr', {}, h('th', {}, 'Label'), h('th', {}, thLabel('RVA')), h('th', {}, 'Note'), h('th', {}))), h('tbody', {}, nodeRows)),
+            h('button', { class: 'btn', onclick: () => { fl.nodes.push({ uid: uid(), label: '', offset: '', note: '' }); changed(); rerender('flows'); } }, 'Add a box')),
+          h('div', {}, h('h4', {}, 'Arrows'), h('table', { class: 'edit' }, h('thead', {}, h('tr', {}, h('th', {}, 'From'), h('th', {}, 'To'), h('th', {}, 'Label'), h('th', {}))), h('tbody', {}, edgeRows)),
+            h('button', { class: 'btn', disabled: fl.nodes.length < 2, onclick: () => { fl.edges.push({ from: fl.nodes[0].uid, to: fl.nodes[1].uid, label: '' }); changed(); rerender('flows'); } }, 'Add an arrow')))));
+    redraw();
+    return card;
+  });
+  const template = () => {
+    const n = ['Start', 'Read the input', 'Compare it', 'Success message', 'Failure message'].map(label => ({ uid: uid(), label, offset: '', note: '' }));
+    flows.push({ uid: uid(), links: [], title: 'How the check decides', nodes: n, edges: [
+      { from: n[0].uid, to: n[1].uid, label: '' }, { from: n[1].uid, to: n[2].uid, label: '' },
+      { from: n[2].uid, to: n[3].uid, label: 'equal' }, { from: n[2].uid, to: n[4].uid, label: 'not equal' }] });
+    changed(); rerender('flows');
+  };
+  return [...cards, h('div', { class: 'table-tools' },
+    h('button', { class: 'btn', onclick: () => { flows.push({ uid: uid(), links: [], title: '', nodes: [], edges: [] }); changed(); rerender('flows'); } }, 'New diagram'),
+    h('button', { class: 'btn', onclick: template }, 'Start from a check-and-branch template'),
+    h('span', { class: 'hint' }, 'Give a box an RVA and click it in the diagram to jump to that record.'))];
+}
+function inputFor(obj, key, label, after, placeholder) {
+  const i = h('input', { type: 'text', value: obj[key] || '', 'aria-label': label, placeholder: placeholder || '' });
+  i.addEventListener('input', () => { obj[key] = i.value; changed(); if (after) after(); });
+  return i;
 }
 
 function sectionEl(sec) {
   return h('section', { id: 'sec-' + sec.id, class: 'note-section' },
-    h('h2', {}, sec.title, h('span', { class: 'chapter-tag', title: 'Taught in Chapter ' + sec.chapter }, 'Ch ' + sec.chapter)),
+    h('h2', {}, sec.title, h('span', { class: 'chapter-tag', title: 'Taught in Chapter ' + sec.chapter }, 'Ch ' + sec.chapter),
+      sec.id === 'evidence' ? help('Evidence') : sec.id === 'flows' ? help('Control-flow graph') : null),
     h('p', { class: 'muted' }, sec.about), sectionBody(sec));
 }
 function rerender(id) {
   const sec = SECTIONS.find(s => s.id === id), old = document.getElementById('sec-' + id);
   if (sec && old) old.replaceWith(sectionEl(sec));
 }
+// Link counts appear in several parts, so a new link redraws them all.
+function rerenderAll() {
+  if (!document.querySelector('.notes')) { route(); return; }
+  for (const s of visibleSections()) rerender(s.id);
+}
 
 // --- reading a program file (Chapter 2 triage) -------------------------------------
-function chooseFile() {
+function chooseFile(accept) {
   return new Promise(resolve => {
-    const i = h('input', { type: 'file', accept: '.exe,.dll,.sys,*/*' });
+    const i = h('input', { type: 'file', accept: accept || '.exe,.dll,.sys,*/*' });
     i.addEventListener('change', () => resolve(i.files[0] || null));
     i.click();
   });
@@ -329,7 +630,7 @@ async function readFile() {
   d.sections = pe.sections.map(s => ({ name: s.name, va: hx(s.va), vsize: hx(s.vsize), rawSize: hx(s.rawSize), rawOffset: hx(s.rawPtr), perms: s.perms,
     entropy: s.entropy.toFixed(2), note: oldNotes[s.name] || (s.perms.includes('W') && s.perms.includes('X') ? 'writable and executable' : '') }));
   const have = new Set(d.imports.map(x => x.dll.toLowerCase() + '!' + x.name));
-  for (const imp of pe.imports) if (!have.has(imp.dll.toLowerCase() + '!' + imp.name)) d.imports.push({ matters: false, dll: imp.dll, name: imp.name, note: '' });
+  for (const imp of pe.imports) if (!have.has(imp.dll.toLowerCase() + '!' + imp.name)) d.imports.push({ uid: uid(), links: [], matters: false, dll: imp.dll, name: imp.name, note: '' });
   state.ui.peStrings = PE.strings(pe.bytes, pe.offToRva, 5, 4000);
   state.ui.peFile = f.name;
   changed(); render();
@@ -359,8 +660,8 @@ async function pickStrings() {
   };
   filter.addEventListener('input', draw);
   draw();
-  dialog('Strings in ' + state.ui.peFile, [h('p', { class: 'muted' }, all.length + ' strings of 5 or more characters. Tick the ones that matter.'), filter, list], 'Add the ticked strings', () => {
-    for (const i of picked) { const s = all[i]; state.doc.strings.push({ offset: s.rva >= 0 ? '0x' + s.rva.toString(16) : '', encoding: s.encoding, text: s.text, note: s.rva >= 0 ? '' : 'file offset 0x' + s.fileOffset.toString(16) }); }
+  dialog('Strings in ' + state.ui.peFile, [h('p', { class: 'muted' }, all.length + ' strings of 5 or more characters, with their RVAs. Tick the ones that matter.'), filter, list], 'Add the ticked strings', () => {
+    for (const i of picked) { const s = all[i]; state.doc.strings.push({ uid: uid(), links: [], offset: s.rva >= 0 ? '0x' + s.rva.toString(16) : '', encoding: s.encoding, text: s.text, note: s.rva >= 0 ? '' : 'file offset 0x' + s.fileOffset.toString(16) }); }
     changed(); rerender('strings');
   });
 }
@@ -379,11 +680,12 @@ function dialog(title, content, okText, onOk) {
 function alertBox(title, text) { dialog(title, h('p', {}, text)); }
 
 function newProgramDialog() {
-  const d = { name: '', chapter: '', goal: '' };
+  const d = { name: '', chapter: '', goal: '', guided: true };
   const err = h('p', { class: 'warn', hidden: true });
   dialog('New program', [
-    kv(d, [['name', 'Name', 'text', { placeholder: 'ex1, sample, checkpoint…' }], ['chapter', 'Chapter', 'text', { placeholder: 'e.g. 2' }], ['goal', 'Goal', 'area']]),
-    h('p', { class: 'muted' }, 'You can read the .exe on the next page to fill in the rest.'), err], 'Create', async () => {
+    kv(d, [['name', 'Name', 'text', { placeholder: 'ex1, sample, checkpoint…' }], ['chapter', 'Chapter', 'text', { placeholder: 'e.g. 2' }], ['goal', 'Goal', 'area'],
+      ['guided', 'Start with guided analysis', 'check']], true),
+    h('p', { class: 'muted' }, 'Guided analysis walks you through the method step by step. You can leave it at any time.'), err], 'Create', async () => {
     const name = d.name.trim();
     if (!name) { err.textContent = 'Give it a name.'; err.hidden = false; return false; }
     let id = slug((d.chapter ? 'ch' + String(d.chapter).padStart(2, '0') + '-' : '') + name), n = 2;
@@ -391,10 +693,11 @@ function newProgramDialog() {
     while (ids.has(id)) id = slug(name) + '-' + n++;
     const doc = blankProgram(name, { id, chapter: d.chapter.trim() });
     doc.target.goal = d.goal;
+    doc.guide.active = !!d.guided;
     doc.revision = 1;
     try { await api('PUT', 'programs/' + id, doc); } catch (e) { err.textContent = e.message; err.hidden = false; return false; }
     await loadList();
-    location.hash = '#/p/' + id;
+    location.hash = '#/p/' + id + (d.guided ? '/guide' : '');
   });
 }
 
@@ -423,20 +726,21 @@ function viewHome() {
   const rows = state.list.slice().sort((a, b) => String(b.updated || '').localeCompare(String(a.updated || '')));
   main().replaceChildren(h('article', { class: 'markdown-body' },
     h('h1', {}, 'Note Atlas'),
-    h('p', {}, 'Your notes for every program you analyze in the course, one page per program. They follow the method in ',
-      h('a', { href: 'https://github.com/sputhuffup-debug/reverselearning/blob/main/docs/chapters/02-approaching-an-unknown-program.md', target: '_blank', rel: 'noopener noreferrer' }, 'Chapter 2'),
-      ': target, triage, functions, hypotheses, answer and open questions. Later chapters add branches, listings and patch plans.'),
+    h('p', {}, 'Your investigation notes for every program you analyze, one workspace per program. Atlas helps you organize, connect, test and explain what you find in Ghidra and x64dbg. It follows the method in ',
+      h('a', { href: DOCS + '02-approaching-an-unknown-program.md', target: '_blank', rel: 'noopener noreferrer' }, 'Chapter 2'),
+      ': keep what you saw (evidence) apart from what you think (hypotheses), and say how you know each conclusion.'),
     h('div', { class: 'table-tools' }, h('button', { class: 'btn btn-primary', onclick: newProgramDialog }, 'New program'),
-      h('button', { class: 'btn', onclick: importJson }, 'Import notes (.json)…'), h('button', { class: 'btn', onclick: exportAll }, 'Export all notes')),
+      h('button', { class: 'btn', onclick: importJson }, 'Import notes (.json)…'), h('button', { class: 'btn', onclick: () => exportPrograms(null) }, 'Export all notes')),
     h('h2', {}, 'Programs'),
     rows.length ? h('table', {}, h('thead', {}, h('tr', {}, ['Program', 'Chapter', 'Status', 'File', 'Updated'].map(x => h('th', {}, x)))),
       h('tbody', {}, rows.map(p => h('tr', {}, h('td', {}, h('a', { href: '#/p/' + p.id }, p.name || p.id)), h('td', {}, p.chapter || ''),
         h('td', {}, h('span', { class: 'badge s-' + (p.status || 'triage') }, p.status || 'triage')), h('td', {}, p.file ? h('code', {}, p.file) : ''),
         h('td', {}, p.updated ? new Date(p.updated).toLocaleString() : '')))))
-      : h('p', { class: 'muted' }, 'No programs yet. Start with "New program", for example for Chapter 2\'s sample.exe.'),
+      : h('p', { class: 'muted' }, 'No programs yet. Start with "New program", for example for Chapter 2\'s sample.exe, and keep guided analysis on.'),
     h('h2', {}, 'Where your notes are'),
     h('p', {}, 'Each program is one JSON file in ', h('code', {}, (state.info ? state.info.notes : 'notes') + '\\programs'),
-      '. Saving keeps the previous copy as ', h('code', {}, '.json.bak'), ', and deleting moves the file to ', h('code', {}, 'deleted\\'), '. Copy the folder to back it up.')));
+      ', and attachments are in ', h('code', {}, 'attachments\\'), '. Saving keeps the previous copy as ', h('code', {}, '.json.bak'), ', and deleting moves the file to ', h('code', {}, 'deleted\\'),
+      '. Copy the folder to back it up, or use Export all notes.')));
 }
 
 function programHeader(d, active) {
@@ -445,16 +749,20 @@ function programHeader(d, active) {
   tags.addEventListener('input', () => { d.tags = tags.value.split(',').map(t => t.trim()).filter(Boolean); changed(); });
   const name = h('input', { type: 'text', class: 'title-input', value: d.name, 'aria-label': 'Program name' });
   name.addEventListener('input', () => { d.name = name.value; changed(); });
+  const gp = guideProgress(d);
   return h('header', { class: 'prog-header' },
     h('div', { class: 'title-row' }, name, h('span', { id: 'save-status', class: 'save-status' }, 'Saved')),
     h('div', { class: 'meta-row' },
       h('label', { class: 'inline' }, 'Status ', h('select', { onchange: e => { d.status = e.target.value; changed(); } }, STATUSES.map(([v, l]) => h('option', { value: v, selected: d.status === v }, l)))),
       h('label', { class: 'inline' }, 'Chapter ', editor(d, 'chapter', 'text', { label: 'Chapter' })),
       h('label', { class: 'inline grow' }, 'Tags ', tags)),
-    h('nav', { class: 'tabs' }, tab('#/p/' + d.id, 'Notes', 'notes'), tab('#/p/' + d.id + '/map', 'Address map', 'map'), tab('#/p/' + d.id + '/report', 'Report', 'report'),
+    h('nav', { class: 'tabs' }, tab('#/p/' + d.id, 'Notes', 'notes'),
+      tab('#/p/' + d.id + '/guide', d.guide.active ? 'Guide ' + gp.done + '/' + gp.total : 'Guide', 'guide'),
+      tab('#/p/' + d.id + '/connections', 'Connections', 'connections'),
+      tab('#/p/' + d.id + '/map', 'Address map', 'map'), tab('#/p/' + d.id + '/report', 'Report', 'report'),
       h('span', { class: 'grow' }),
       h('button', { class: 'btn-link', onclick: () => download(d.id + '.md', toMarkdown(d), 'text/markdown') }, 'Export .md'),
-      h('button', { class: 'btn-link', onclick: () => download(d.id + '.json', JSON.stringify(d, null, 2), 'application/json') }, 'Export .json'),
+      h('button', { class: 'btn-link', onclick: () => exportPrograms([d.id]) }, 'Export .json'),
       h('button', { class: 'btn-link danger', onclick: deleteProgram }, 'Delete')));
 }
 
@@ -462,7 +770,9 @@ async function openProgram(id) {
   if (state.doc && state.doc.id === id && !state.conflict) return state.doc;
   saveSoon.flush();
   const doc = await api('GET', 'programs/' + encodeURIComponent(id));
+  const before = doc.schema || 1;
   state.doc = migrate(doc); state.id = id; state.conflict = false; state.ui = {};
+  if (before < SCHEMA) changed();   // save the upgraded notes once
   renderSidebar();
   return state.doc;
 }
@@ -471,50 +781,121 @@ function viewNotes() {
   const d = state.doc;
   const secs = visibleSections();
   main().replaceChildren(h('article', { class: 'markdown-body notes' }, programHeader(d, 'notes'),
+    d.guide.active ? h('div', { class: 'guide-banner' }, 'Guided analysis is on: ', h('a', { href: '#/p/' + d.id + '/guide' }, 'see the next step'), '.') : null,
     h('nav', { class: 'toc' }, secs.map(s => h('a', { href: '#sec-' + s.id, onclick: e => { e.preventDefault(); document.getElementById('sec-' + s.id).scrollIntoView({ behavior: 'smooth' }); } }, s.title))),
     secs.map(sectionEl)));
+  setSaveStatus(saveSoon.pending() ? 'Unsaved changes' : 'Saved');
+}
+
+// --- guided analysis -----------------------------------------------------------------
+function viewGuide() {
+  const d = state.doc;
+  const g = d.guide;
+  const stepState = s => (g.steps[s.id] = g.steps[s.id] || { done: false, checks: {}, notes: '' });
+  const firstOpen = GUIDE_STEPS.find(s => !stepState(s).done);
+  const gp = guideProgress(d);
+  const cards = GUIDE_STEPS.map((s, i) => {
+    const st = stepState(s);
+    const visible = SECTIONS.filter(x => s.go.includes(x.id) && x.chapter <= reached());
+    return h('section', { class: 'card guide-step' + (st.done ? ' done' : '') + (s === firstOpen ? ' current' : ''), id: 'step-' + s.id },
+      h('div', { class: 'card-head' }, h('span', { class: 'step-num' }, String(i + 1)), h('h3', {}, s.title),
+        h('label', { class: 'inline' }, h('input', { type: 'checkbox', checked: st.done, onchange: e => { st.done = e.target.checked; changed(); viewGuide(); } }), ' Done')),
+      h('p', {}, s.explain, ' ', h('a', { href: DOCS + s.doc, target: '_blank', rel: 'noopener noreferrer' }, 'Chapter ' + s.chapter + ' explains it.')),
+      h('ul', { class: 'checklist' }, s.checks.map(([cid, text]) => h('li', {}, h('label', {}, h('input', { type: 'checkbox', checked: !!st.checks[cid], onchange: e => { st.checks[cid] = e.target.checked; changed(); } }), ' ', text)))),
+      visible.length ? h('div', { class: 'table-tools' }, h('span', { class: 'hint' }, 'Record it in:'), visible.map(x => h('button', { class: 'btn btn-small', onclick: () => {
+        location.hash = '#/p/' + d.id; setTimeout(() => { const el = document.getElementById('sec-' + x.id); if (el) el.scrollIntoView({ behavior: 'smooth' }); }, 80);
+      } }, x.title))) : null,
+      h('h4', {}, 'Notes for this step'), mdEditor(st, 'notes', { placeholder: 'Anything about this step you want to remember.' }));
+  });
+  main().replaceChildren(h('article', { class: 'markdown-body' }, programHeader(d, 'guide'),
+    h('div', { class: 'guide-top' },
+      h('p', {}, g.active ? 'Seven steps from a file you have never seen to a conclusion you can explain. Work through them in order, or jump around; the notes are the same either way.'
+        : 'Guided analysis is off for this program. Turn it on to get the seven steps of the method with checklists.'),
+      h('div', { class: 'progress', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(gp.total), 'aria-valuenow': String(gp.done) }, h('div', { class: 'progress-bar', style: null, 'data-pct': String(Math.round(100 * gp.done / gp.total)) })),
+      h('p', { class: 'hint' }, gp.done + ' of ' + gp.total + ' steps done.'),
+      h('button', { class: 'btn' + (g.active ? '' : ' btn-primary'), onclick: () => { g.active = !g.active; changed(); viewGuide(); } }, g.active ? 'Leave guided mode' : 'Start guided analysis')),
+    g.active ? cards : null));
+  const bar = document.querySelector('.progress-bar');
+  if (bar) bar.style.width = bar.getAttribute('data-pct') + '%';
+  setSaveStatus(saveSoon.pending() ? 'Unsaved changes' : 'Saved');
+}
+
+// --- connections view: the investigation as a network --------------------------------
+function viewConnections() {
+  const d = state.doc;
+  const recs = allRecords(d);
+  const item = (r, extra) => h('li', {}, h('span', { class: 'type' }, r.type), ' ', h('a', { href: '#', onclick: e => { e.preventDefault(); goToRecord(r.uid); } }, r.label),
+    r.offset ? [' ', h('code', {}, r.offset)] : null, extra || null, ' ', linkButton(r.rec));
+  const group = (title, list) => list.length ? h('div', { class: 'conn-group' }, h('h4', {}, title), h('ul', {}, list)) : null;
+  const fnCards = recs.filter(r => r.list === 'functions').map(f => {
+    const cons = connections(d, f.uid);
+    const by = list => cons.filter(c => c.other.list === list);
+    const ev = evidenceFor(d, f.uid);
+    return h('div', { class: 'card' }, h('div', { class: 'card-head' }, h('h3', {}, 'Function ', h('code', {}, f.label)), f.offset ? h('code', {}, f.offset) : null,
+      h('span', { class: 'conf-badge conf-' + f.rec.confidence }, f.rec.confidence), linkButton(f.rec)),
+      h('p', {}, f.rec.purpose || h('span', { class: 'muted' }, 'No purpose written yet.')),
+      h('p', { class: 'hint' }, 'Evidence: ' + ev.supports.length + ' supporting, ' + ev.contradicts.length + ' contradicting.' + (f.rec.history.length ? ' Revised ' + f.rec.history.length + ' time(s).' : '')),
+      group('Strings', by('strings').map(c => item(c.other, ' (' + relName(c.rel, c.dir) + ')'))),
+      group('Addresses', by('addresses').map(c => item(c.other, ' (' + relName(c.rel, c.dir) + ')'))),
+      group('Branches', by('branches').map(c => item(c.other, c.other.rec.taken ? ' → jumps: ' + c.other.rec.taken : ''))),
+      group('Hypotheses', by('hypotheses').map(c => item(c.other, ' (' + c.other.rec.result + ')'))),
+      group('Evidence', by('evidence').map(c => item(c.other, ' (' + relName(c.rel, c.dir) + ')'))),
+      group('Other', cons.filter(c => !['strings', 'addresses', 'branches', 'hypotheses', 'evidence'].includes(c.other.list)).map(c => item(c.other, ' (' + relName(c.rel, c.dir) + ')'))));
+  });
+  const hypCards = recs.filter(r => r.list === 'hypotheses').map(hy => {
+    const ev = evidenceFor(d, hy.uid);
+    return h('li', {}, h('a', { href: '#', onclick: e => { e.preventDefault(); goToRecord(hy.uid); } }, hy.label), ' ', h('span', { class: 'badge' }, hy.rec.result),
+      ' ', h('span', { class: 'ev-pro' }, '+' + ev.supports.length), ' ', h('span', { class: 'ev-con' }, '−' + ev.contradicts.length),
+      ev.supports.length || ev.contradicts.length ? h('ul', {}, ev.supports.map(e => h('li', {}, 'supports: ', e.label)), ev.contradicts.map(e => h('li', { class: 'warn' }, 'contradicts: ', e.label))) : null);
+  });
+  const lonely = recs.filter(r => ['strings', 'evidence', 'branches', 'hypotheses'].includes(r.list) && !connections(d, r.uid).length);
+  main().replaceChildren(h('article', { class: 'markdown-body' }, programHeader(d, 'connections'),
+    h('p', { class: 'muted' }, 'How your records link up: a string leads to the function that uses it, the function contains a branch, the branch decides the outcome, and evidence supports or contradicts each step. Links you add are shown with ×; "auto" ones come from RVAs (a record inside a function\'s range, or at the same RVA).'),
+    h('h2', {}, 'Functions'), fnCards.length ? fnCards : h('p', { class: 'muted' }, 'No functions yet. Add them on the Notes tab, with their RVA and where they end, to see what lies inside them.'),
+    h('h2', {}, 'Hypotheses and their evidence'), hypCards.length ? h('ul', {}, hypCards) : h('p', { class: 'muted' }, 'No hypotheses yet.'),
+    h('h2', {}, 'Not linked yet'), lonely.length ? h('ul', {}, lonely.map(r => item(r))) : h('p', { class: 'muted' }, 'Every string, branch, hypothesis and evidence item is linked to something.')));
   setSaveStatus(saveSoon.pending() ? 'Unsaved changes' : 'Saved');
 }
 
 // Every address recorded anywhere in a program, in order, placed in its section.
 function addressMap(d) {
   const out = [];
-  const add = (offset, source, label, note, anchor) => { const k = Addr.key(offset); if (k != null) out.push({ k, offset: Num.hex(k), source, label, note, anchor }); };
-  d.functions.forEach(f => add(f.offset, 'Function', f.name, f.purpose, 'functions'));
-  d.addresses.forEach(a => add(a.offset, 'Address (' + a.kind + ')', a.label, a.note, 'addresses'));
-  d.strings.forEach(s => add(s.offset, 'String', s.text, s.note, 'strings'));
-  if (reached() >= 4) d.branches.forEach(b => add(b.offset, 'Branch', b.jump, b.condition, 'branches'));
-  if (reached() >= 5) {
-    d.listings.forEach(l => add(l.offset, 'Listing', l.title, '', 'listings'));
-    d.patches.forEach(p => add(p.offset, 'Patch (' + p.status + ')', (p.original || '') + ' → ' + (p.replacement || ''), p.effect, 'patches'));
+  const add = (offset, source, label, note, uidv) => { const k = Addr.key(offset); if (k != null) out.push({ k, offset: Num.hex(k), source, label, note, uid: uidv }); };
+  d.functions.forEach(f => { add(f.offset, 'Function', f.name, f.purpose, f.uid); });
+  d.addresses.forEach(a => add(a.offset, 'Address (' + a.kind + ')', a.label, a.note, a.uid));
+  d.strings.forEach(s => add(s.offset, 'String', s.text, s.note, s.uid));
+  d.evidence.forEach((e, i) => add(e.offset, 'Evidence E' + (i + 1), e.title, e.observation, e.uid));
+  if (reached() >= 4) {
+    d.branches.forEach(b => add(b.offset, 'Branch', b.jump, b.condition, b.uid));
+    d.flows.forEach(fl => fl.nodes.forEach(n => add(n.offset, 'Diagram box', n.label, fl.title, fl.uid)));
   }
-  if (d.target.entry) add(d.target.entry, 'Entry point', '', '', 'target');
-  const secs = d.sections.map(s => ({ name: s.name, start: Addr.key(s.va), size: Num.parse(s.vsize, true) || 0n })).filter(s => s.start != null);
-  for (const e of out) { const s = secs.find(s => e.k >= s.start && e.k < s.start + s.size); e.section = s ? s.name : ''; }
+  if (reached() >= 5) {
+    d.listings.forEach(l => add(l.offset, 'Listing', l.title, '', l.uid));
+    d.patches.forEach(p => add(p.offset, 'Patch (' + p.status + ')', (p.original || '') + ' → ' + (p.replacement || ''), p.effect, p.uid));
+  }
+  if (d.target.entry) add(d.target.entry, 'Entry point', '', '', null);
+  for (const e of out) e.section = AddrKinds.sectionOf(d, e.k);
   return out.sort((a, b) => (a.k < b.k ? -1 : a.k > b.k ? 1 : 0));
 }
 
 function viewMap() {
   const d = state.doc;
   const rows = addressMap(d);
+  const withFile = reached() >= 6;
   main().replaceChildren(h('article', { class: 'markdown-body' }, programHeader(d, 'map'),
-    h('p', { class: 'muted' }, 'Every offset in these notes, lowest first, with the section it falls in. Addresses use the image base ', h('code', {}, d.target.imageBase || '0x140000000'), '.'),
-    rows.length ? h('table', {}, h('thead', {}, h('tr', {}, ['Offset', 'Address', 'Section', 'What', 'Label', 'Note'].map(x => h('th', {}, x)))),
-      h('tbody', {}, rows.map(r => h('tr', {}, h('td', {}, h('a', { href: '#/p/' + d.id, onclick: e => { e.preventDefault(); goToSection(r.anchor, r.offset); } }, h('code', {}, r.offset))),
-        h('td', {}, h('code', {}, Addr.va(r.offset, d.target.imageBase))), h('td', {}, r.section ? h('code', {}, r.section) : ''), h('td', {}, r.source),
-        h('td', {}, r.label ? h('code', {}, r.label) : ''), h('td', {}, r.note || '')))))
-      : h('p', { class: 'muted' }, 'No addresses yet. Add functions, addresses, strings or branches on the Notes tab.')));
+    h('p', { class: 'muted' }, 'Every RVA in these notes, lowest first, with the section it falls in. VA = image base ', h('code', {}, d.target.imageBase || '0x140000000'), ' + RVA',
+      withFile ? '; the file offset comes from the section table (read the file to fill it).' : '.'),
+    h('p', { class: 'hint' }, help('RVA'), ' RVA ', help('VA'), ' VA ', withFile ? [help('File offset'), ' file offset'] : null),
+    rows.length ? h('table', {}, h('thead', {}, h('tr', {}, ['RVA', 'VA', withFile ? 'File offset' : null, 'Section', 'What', 'Label', 'Note'].filter(Boolean).map(x => h('th', {}, x)))),
+      h('tbody', {}, rows.map(r => {
+        const fo = withFile ? AddrKinds.fileOffset(d, r.k) : null;
+        return h('tr', {}, h('td', {}, r.uid ? h('a', { href: '#', onclick: e => { e.preventDefault(); goToRecord(r.uid); } }, h('code', {}, r.offset)) : h('code', {}, r.offset)),
+          h('td', {}, h('code', {}, Addr.va(r.offset, d.target.imageBase))),
+          withFile ? h('td', { title: fo.why }, fo.off != null ? h('code', {}, Num.hex(fo.off)) : h('span', { class: 'hint' }, '—')) : null,
+          h('td', {}, r.section ? h('code', {}, r.section) : ''), h('td', {}, r.source), h('td', {}, r.label ? h('code', {}, r.label) : ''), h('td', {}, r.note || ''));
+      })))
+      : h('p', { class: 'muted' }, 'No addresses yet. Add functions, addresses, strings, evidence or branches on the Notes tab.')));
   setSaveStatus(saveSoon.pending() ? 'Unsaved changes' : 'Saved');
-}
-function goToSection(id, offset) {
-  location.hash = '#/p/' + state.doc.id;
-  setTimeout(() => {
-    const sec = document.getElementById('sec-' + id);
-    if (!sec) return;
-    const row = offset ? Array.from(sec.querySelectorAll('[data-offset]')).find(r => Addr.key(r.getAttribute('data-offset')) === Addr.key(offset)) : null;
-    (row || sec).scrollIntoView({ behavior: 'smooth', block: 'center' });
-    if (row) { row.classList.add('flash'); setTimeout(() => row.classList.remove('flash'), 1500); }
-  }, 50);
 }
 
 // The notes as Markdown, in the order of docs/templates/analysis-notes.md, then the extra parts.
@@ -523,38 +904,68 @@ function toMarkdown(d) {
   const tbl = (head, rows) => { if (!rows.length) return; L.push('| ' + head.join(' | ') + ' |', '| ' + head.map(() => '---').join(' | ') + ' |'); rows.forEach(r => L.push('| ' + r.map(c).join(' | ') + ' |')); L.push(''); };
   const code = v => (v ? '`' + String(v).replace(/`/g, '') + '`' : '');
   const show = id => SECTIONS.find(s => s.id === id).chapter <= reached();
+  const recs = allRecords(d);
+  const label = id => { const r = recs.find(x => x.uid === id); return r ? r.label : '?'; };
+  const linksOf = r => (r.links || []).map(l => relName(l.rel, 'out') + ' ' + label(l.to)).join('; ');
   L.push('# Analysis notes: ' + d.name, '');
   L.push('## Target', '');
   tbl(['Field', 'Value'], [['File', code(d.target.file)], ['Size (bytes)', d.target.size], ['SHA-256', code(d.target.sha256)],
     ['Date and analyst', [d.target.date, d.target.analyst].filter(Boolean).join(', ')], ['Goal', d.target.goal],
-    ['Kind', [d.target.kind, d.target.machine, d.target.subsystem].filter(Boolean).join(', ')], ['Image base', code(d.target.imageBase)], ['Entry point', code(d.target.entry)]].filter(r => r[1]));
+    ['Kind', [d.target.kind, d.target.machine, d.target.subsystem].filter(Boolean).join(', ')], ['Image base', code(d.target.imageBase)], ['Entry point (RVA)', code(d.target.entry)]].filter(r => r[1]));
   L.push('## Triage', '');
   const t = d.triage;
   L.push('- **Kind:** ' + (t.kind || ''), '- **Sections:** ' + (t.sections || ''), '- **Packed?** ' + t.packed + (t.packedWhy ? ', ' + t.packedWhy : ''),
     '- **Imports that matter:** ' + (t.imports || d.imports.filter(i => i.matters).map(i => '`' + i.name + '`').join(', ')),
     '- **Strings that matter:** ' + (t.strings || d.strings.map(s => '"' + s.text + '"').join(', ')), '- **First run:** ' + (t.firstRun || ''), '');
-  if (d.sections.length) { L.push('### Sections', ''); tbl(['Name', 'Offset', 'Size in memory', 'Size in file', 'Perms', 'Entropy', 'Note'], d.sections.map(s => [code(s.name), code(s.va), s.vsize, s.rawSize, s.perms, s.entropy, s.note])); }
+  if (d.sections.length) { L.push('### Sections', ''); tbl(['Name', 'RVA', 'Size in memory', 'Size in file', 'File offset', 'Perms', 'Entropy', 'Note'], d.sections.map(s => [code(s.name), code(s.va), s.vsize, s.rawSize, s.rawOffset, s.perms, s.entropy, s.note])); }
   const imp = d.imports.filter(i => i.matters);
   if (imp.length) { L.push('### Imports that matter', ''); tbl(['DLL', 'Function', 'Why it matters'], imp.map(i => [i.dll, code(i.name), i.note])); }
-  if (d.strings.length) { L.push('### Strings', ''); tbl(['Offset', 'Encoding', 'Text', 'Note'], d.strings.map(s => [code(s.offset), s.encoding, code(s.text), s.note])); }
+  if (d.strings.length) { L.push('### Strings', ''); tbl(['RVA', 'Encoding', 'Text', 'Note', 'Links'], d.strings.map(s => [code(s.offset), s.encoding, code(s.text), s.note, linksOf(s)])); }
   if (d.runs.length) { L.push('### Runs', ''); tbl(['Input', 'Output', 'Exit code', 'Note'], d.runs.map(r => [code(r.input), r.output, r.exit, r.note])); }
   L.push('## Functions', '');
-  tbl(['Offset', 'Name', 'Purpose', 'Confidence', 'How you know'], d.functions.map(f => [code(f.offset), code(f.name), f.purpose, f.confidence, f.how]));
-  if (d.addresses.length) { L.push('## Addresses', ''); tbl(['Offset', 'Kind', 'Label', 'Value', 'Note'], d.addresses.map(a => [code(a.offset), a.kind, code(a.label), code(a.value), a.note])); }
-  if (show('branches') && d.branches.length) { L.push('## Branches', ''); tbl(['Offset', 'Jump', 'Bytes', 'Jumps if', 'When it jumps', 'When it falls through', 'Note'], d.branches.map(b => [code(b.offset), code(b.jump), code(b.bytes), b.condition, b.taken, b.fallthrough, b.note])); }
+  tbl(['RVA', 'Name', 'Purpose', 'Confidence', 'How you know', 'Links'], d.functions.map(f => [code(f.offset), code(f.name), f.purpose, f.confidence, f.how, linksOf(f)]));
+  d.functions.filter(f => f.history.length).forEach(f => {
+    L.push('Earlier conclusions about ' + code(f.name || f.offset) + ':', '');
+    f.history.forEach(x => L.push('- ' + new Date(x.time).toLocaleString() + ': "' + (x.purpose || '?') + '" (' + x.confidence + ')' + (x.reason ? '; changed because ' + x.reason : '')));
+    L.push('');
+  });
+  if (d.addresses.length) { L.push('## Addresses', ''); tbl(['RVA', 'Kind', 'Label', 'Value', 'Note'], d.addresses.map(a => [code(a.offset), a.kind, code(a.label), code(a.value), a.note])); }
+  if (d.evidence.length) {
+    L.push('## Evidence', '');
+    tbl(['#', 'Title', 'Type', 'RVA', 'Observation', 'Interpretation', 'Links', 'Recorded'], d.evidence.map((e, i) => ['E' + (i + 1), e.title, e.type, code(e.offset), e.observation, e.interpretation, linksOf(e) + (e.attachment ? ' (attachment: ' + e.attachment.name + ')' : ''), new Date(e.time).toLocaleString()]));
+  }
+  if (show('branches') && d.branches.length) { L.push('## Branches', ''); tbl(['RVA', 'Jump', 'Bytes', 'Jumps if', 'When it jumps', 'When it falls through', 'Note'], d.branches.map(b => [code(b.offset), code(b.jump), code(b.bytes), b.condition, b.taken, b.fallthrough, b.note])); }
+  if (show('flows') && d.flows.length) { L.push('## Control-flow diagrams', ''); d.flows.forEach(fl => { L.push('### ' + (fl.title || 'Diagram'), '', Flow.toText(fl) || '(empty)', ''); }); }
   if (show('listings') && d.listings.length) {
     L.push('## Listings', '');
     d.listings.forEach(l => { L.push('### ' + (l.title || 'Listing') + (l.offset ? ' (' + code(l.offset) + ')' : ''), ''); if (l.asm) L.push('```asm', l.asm, '```', ''); if (l.c) L.push('```c', l.c, '```', ''); if (l.notes) L.push(l.notes, ''); });
   }
-  if (show('patches') && d.patches.length) { L.push('## Patch plans', ''); tbl(['Offset', 'Bytes now', 'New bytes', 'Effect', 'Status'], d.patches.map(p => [code(p.offset), code(p.original), code(p.replacement), p.effect, p.status])); }
+  if (show('patches') && d.patches.length) {
+    L.push('## Patch plans', '');
+    tbl(['RVA', reached() >= 6 ? 'File offset' : null, 'Bytes now', 'New bytes', 'Effect', 'Status'].filter(Boolean), d.patches.map(p => {
+      const fo = AddrKinds.fileOffset(d, Addr.key(p.offset));
+      return [code(p.offset), reached() >= 6 ? (fo.off != null ? code(Num.hex(fo.off)) : '') : null, code(p.original), code(p.replacement), p.effect, p.status].filter(x => x !== null);
+    }));
+  }
   L.push('## Hypotheses', '');
-  tbl(['#', 'Hypothesis', 'Evidence', 'Test', 'What it showed', 'Result', 'Revised conclusion'], d.hypotheses.map((x, i) => ['H' + (i + 1), x.text, x.evidence, x.test, x.showed, x.result, x.revised]));
+  tbl(['#', 'Hypothesis', 'Evidence', 'Test', 'What it showed', 'Result', 'Revised conclusion'], d.hypotheses.map((x, i) => {
+    const ev = evidenceFor(d, x.uid);
+    return ['H' + (i + 1), x.text, [x.evidence, ev.supports.length || ev.contradicts.length ? '(+' + ev.supports.length + ' / −' + ev.contradicts.length + ' linked)' : ''].filter(Boolean).join(' '), x.test, x.showed, x.result, x.revised];
+  }));
   L.push('## Answer', '', d.answer.text || '', '');
   if (d.answer.proof) L.push(d.answer.proof, '');
   L.push('## Open questions', '');
   d.questions.forEach(q => L.push('- ' + (q.status === 'answered' ? '[x] ' : '[ ] ') + q.text + (q.answer ? ' **Answer:** ' + q.answer : '')));
   L.push('');
-  if (d.journal.length) { L.push('## Journal', ''); d.journal.forEach(e => L.push('### ' + new Date(e.time).toLocaleString(), '', e.text || '', '')); }
+  if (d.journal.length) {
+    L.push('## Journal', '');
+    d.journal.forEach(e => {
+      L.push('### ' + new Date(e.time).toLocaleString(), '');
+      if (e.kind === 'investigation') JOURNAL_FIELDS.forEach(([k, lbl]) => { if (e[k]) L.push('- **' + lbl + ':** ' + e[k]); });
+      else L.push(e.text || '');
+      L.push('');
+    });
+  }
   return L.join('\n').replace(/\n{3,}/g, '\n\n');
 }
 
@@ -567,7 +978,7 @@ function viewReport() {
 
 async function deleteProgram() {
   const d = state.doc;
-  dialog('Delete ' + d.name + '?', h('p', {}, 'The notes file moves to the deleted folder in your notes, so you can get it back.'), 'Delete', async () => {
+  dialog('Delete ' + d.name + '?', h('p', {}, 'The notes file moves to the deleted folder in your notes, so you can get it back. Attachments stay where they are.'), 'Delete', async () => {
     saveSoon.flush();
     await api('DELETE', 'programs/' + encodeURIComponent(d.id));
     state.doc = null; state.id = null;
@@ -579,12 +990,25 @@ async function deleteProgram() {
 function viewTools() {
   state.doc = null; state.id = null; renderSidebar();
   const tools = Tools.list.filter(t => t.chapter <= reached());
+  const boxes = {};
+  // Sends a practice problem's values to its calculator.
+  const tryIt = (toolId, fill) => {
+    const box = boxes[toolId];
+    if (!box) return;
+    const inputs = box.querySelectorAll('input, select, textarea');
+    for (const [i, v] of fill) { const el = inputs[i]; if (!el) continue; el.value = v; el.dispatchEvent(new Event('input')); el.dispatchEvent(new Event('change')); }
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
   main().replaceChildren(h('article', { class: 'markdown-body' }, h('h1', {}, 'Tools'),
-    h('p', {}, 'Calculators for the course. Each one names the chapter that teaches it; work it out by hand first, then check here.'),
+    h('p', {}, 'Calculators for the course, each tagged with the chapter that teaches it. Predict first with the practice card, then use the calculator to experiment: it explains why the result is what it is.'),
     h('nav', { class: 'toc' }, tools.map(t => h('a', { href: '#tool-' + t.id, onclick: e => { e.preventDefault(); document.getElementById('tool-' + t.id).scrollIntoView({ behavior: 'smooth' }); } }, t.title))),
-    tools.map(t => { const box = h('div', { class: 'tool-body' }); t.render(box);
-      return h('section', { id: 'tool-' + t.id, class: 'tool' }, h('h2', {}, t.title, h('span', { class: 'chapter-tag' }, 'Ch ' + t.chapter)), h('p', { class: 'muted' }, t.about), box); }),
-    h('h2', {}, 'Conditional jumps', h('span', { class: 'chapter-tag' }, 'Ch 4')),
+    tools.map(t => {
+      const box = h('div', { class: 'tool-body' }); t.render(box); boxes[t.id] = box;
+      const quiz = Quiz.card(t.id, tryIt);
+      return h('section', { id: 'tool-' + t.id, class: 'tool' }, h('h2', {}, t.title, h('span', { class: 'chapter-tag' }, 'Ch ' + t.chapter)), h('p', { class: 'muted' }, t.about),
+        quiz ? h('details', { class: 'practice', open: true }, h('summary', {}, 'Practice: predict first'), quiz) : null, box);
+    }),
+    h('h2', {}, 'Conditional jumps', h('span', { class: 'chapter-tag' }, 'Ch 4'), help('Conditional jump')),
     h('table', {}, h('thead', {}, h('tr', {}, ['Jump', 'Also written', 'Jumps if', 'Flags it reads', 'Kind', 'Opcode (short)', 'Opposite'].map(x => h('th', {}, x)))),
       h('tbody', {}, JCC.map(j => h('tr', {}, h('td', {}, h('code', {}, j.m)), h('td', {}, j.alt), h('td', {}, j.when), h('td', {}, j.flags), h('td', {}, j.kind),
         h('td', {}, h('code', {}, j.op.toString(16) + ' xx')), h('td', {}, h('code', {}, j.inv))))))));
@@ -598,7 +1022,7 @@ async function viewSearch(q) {
   main().replaceChildren(art);
   input.addEventListener('keydown', e => { if (e.key === 'Enter') location.hash = '#/search?q=' + encodeURIComponent(input.value); });
   input.focus();
-  if (!q) { results.appendChild(h('p', { class: 'muted' }, 'Press Enter to search. Addresses match with or without the image base.')); return; }
+  if (!q) { results.appendChild(h('p', { class: 'muted' }, 'Press Enter to search. Addresses match as an RVA or a VA.')); return; }
   const all = await api('GET', 'programs?full=1');
   const needle = q.toLowerCase();
   const addrKey = Addr.key(q);
@@ -612,10 +1036,10 @@ async function viewSearch(q) {
       if (typeof v === 'string') {
         const low = v.toLowerCase();
         let ok = low.includes(needle);
-        if (!ok && addrKey != null && /offset|va$/.test(path)) { const k = Addr.key(v); ok = k != null && (k === addrKey || k + base === addrKey); }
+        if (!ok && addrKey != null && /offset|va$|end$/.test(path)) { const k = Addr.key(v); ok = k != null && (k === addrKey || k + base === addrKey); }
         if (ok) found.push({ path, text: v });
-      } else if (Array.isArray(v)) v.forEach((x, i) => walk(x, path));
-      else if (typeof v === 'object') for (const [k, x] of Object.entries(v)) if (!['revision', 'schema', 'created', 'updated', 'id'].includes(k)) walk(x, path ? path + '.' + k : k);
+      } else if (Array.isArray(v)) v.forEach(x => walk(x, path));
+      else if (typeof v === 'object') for (const [k, x] of Object.entries(v)) if (!['revision', 'schema', 'created', 'updated', 'id', 'uid', 'links', 'to', 'time', 'schemaHistory'].includes(k)) walk(x, path ? path + '.' + k : k);
     };
     walk(d, '');
     if (found.length) hits.push({ d, found });
@@ -624,45 +1048,28 @@ async function viewSearch(q) {
   const snip = t => { const i = t.toLowerCase().indexOf(needle); return i < 0 || t.length < 120 ? t.slice(0, 160) : '…' + t.slice(Math.max(0, i - 50), i + 90) + '…'; };
   results.replaceChildren(h('p', { class: 'muted' }, hits.length ? hits.reduce((n, x) => n + x.found.length, 0) + ' matches in ' + hits.length + ' program(s).' : 'No matches.'),
     ...hits.map(({ d, found }) => h('div', { class: 'hit' }, h('h3', {}, h('a', { href: '#/p/' + d.id }, d.name)),
-      h('ul', {}, found.slice(0, 20).map(f => h('li', {}, h('a', { href: '#/p/' + d.id, onclick: e => { e.preventDefault(); location.hash = '#/p/' + d.id; setTimeout(() => goToSection(f.path.split('.')[0]), 100); } }, titleOf(f.path)), ': ', h('code', {}, snip(f.text))))))));
+      h('ul', {}, found.slice(0, 20).map(f => h('li', {}, h('a', { href: '#/p/' + d.id, onclick: e => { e.preventDefault(); location.hash = '#/p/' + d.id; setTimeout(() => { const el = document.getElementById('sec-' + f.path.split('.')[0]); if (el) el.scrollIntoView({ behavior: 'smooth' }); }, 150); } }, titleOf(f.path)), ': ', h('code', {}, snip(f.text))))))));
 }
 
 // The course glossary (docs/glossary.md, which the build copies into the kit): one "### Term"
 // heading per entry. The page filters it as you type.
-let glossaryCache = null;
 async function viewGlossary(q) {
   state.doc = null; state.id = null; renderSidebar();
   const input = h('input', { type: 'search', value: q, placeholder: 'Filter terms, such as "stack" or "XREF"', 'aria-label': 'Filter the glossary', class: 'search-big' });
   const list = h('div', { class: 'glossary' });
   main().replaceChildren(h('article', { class: 'markdown-body' }, h('h1', {}, 'Glossary'),
-    h('p', {}, 'Short, practical definitions of the terms the course uses, each with the chapter that teaches it.'), input, list));
-  if (glossaryCache == null) {
-    try {
-      const res = await fetch('/api/glossary');
-      if (!res.ok) throw new Error(res.status === 404 ? 'The glossary file is missing. Rebuild the kit to copy it.' : res.statusText);
-      glossaryCache = parseGlossary(await res.text());
-    } catch (e) { list.replaceChildren(h('p', { class: 'warn' }, e.message)); return; }
-  }
+    h('p', {}, 'Short, practical definitions of the terms the course uses, each with the chapter that teaches it. The ? buttons in your notes open the same entries.'), input, list));
+  let entries;
+  try { entries = await loadGlossary(); } catch (e) { list.replaceChildren(h('p', { class: 'warn' }, e.message)); return; }
   const draw = () => {
     const needle = input.value.trim().toLowerCase();
-    const hits = glossaryCache.filter(g => !needle || g.term.toLowerCase().includes(needle) || g.body.toLowerCase().includes(needle));
-    list.replaceChildren(h('p', { class: 'muted' }, hits.length + ' of ' + glossaryCache.length + ' terms'),
-      ...hits.map(g => h('div', { class: 'gloss-entry' }, h('h3', {}, g.term), h('div', { html: Markdown.render(g.body.replace(/\]\((?!https?:)(\.\.\/)*([\w-]+\/)*/g, '](https://github.com/sputhuffup-debug/reverselearning/blob/main/docs/$2')) }))));
+    const hits = entries.filter(g => !needle || g.term.toLowerCase().includes(needle) || g.body.toLowerCase().includes(needle));
+    list.replaceChildren(h('p', { class: 'muted' }, hits.length + ' of ' + entries.length + ' terms'),
+      ...hits.map(g => h('div', { class: 'gloss-entry' }, h('h3', {}, g.term), h('div', { html: Markdown.render(glossaryLinks(g.body)) }))));
   };
   input.addEventListener('input', draw);
   draw();
   input.focus();
-}
-function parseGlossary(md) {
-  const out = [];
-  let cur = null;
-  for (const line of md.replace(/\r/g, '').split('\n')) {
-    const m = line.match(/^###\s+(.+)$/);
-    if (m) { cur = { term: m[1].trim(), body: '' }; out.push(cur); }
-    else if (/^#{1,2}\s/.test(line)) cur = null;
-    else if (cur) cur.body += line + '\n';
-  }
-  return out;
 }
 
 function viewSettings() {
@@ -686,16 +1093,50 @@ function viewSettings() {
       h('span', { class: 'hint' }, 'Same as closing the Atlas window. Start it again with Atlas.cmd.'))));
 }
 
+// --- export and import ---------------------------------------------------------------
+// The export format (documented in atlas/README.md):
+//   { format: "note-atlas-export", version: 2, schema, exported, atlas, programs: [...],
+//     attachments: [{ program, name, type, base64 }] }
+// version is the export format's own version; each program also carries its notes schema, so a
+// later Atlas can migrate both. Older exports (a bare array of programs) still import.
+function toBase64(buf) {
+  let s = '';
+  const b = new Uint8Array(buf);
+  for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+async function exportPrograms(ids) {
+  saveSoon.flush();
+  let programs = await api('GET', 'programs?full=1');
+  if (ids) programs = programs.filter(p => ids.includes(p.id));
+  const attachments = [];
+  for (const p of programs) {
+    let names = [];
+    try { names = await api('GET', 'attachments/' + encodeURIComponent(p.id)); } catch (e) { names = []; }
+    for (const n of names) {
+      const res = await fetch('/api/attachments/' + encodeURIComponent(p.id) + '/' + encodeURIComponent(n));
+      if (res.ok) attachments.push({ program: p.id, name: n, type: res.headers.get('Content-Type') || '', base64: toBase64(await res.arrayBuffer()) });
+    }
+  }
+  const data = { format: EXPORT_FORMAT, version: 2, schema: SCHEMA, exported: nowIso(), atlas: state.info ? state.info.version : '', programs, attachments };
+  const name = ids && ids.length === 1 ? ids[0] : 'atlas-notes-' + new Date().toISOString().slice(0, 10);
+  download(name + '.json', JSON.stringify(data, null, 2), 'application/json');
+}
 async function importJson() {
-  const f = await chooseFile();
+  const f = await chooseFile('.json');
   if (!f) return;
   let data;
   try { data = JSON.parse(await f.text()); } catch (e) { return alertBox('Import', 'That file is not JSON.'); }
-  const docs = Array.isArray(data) ? data : [data];
+  let docs, attachments = [];
+  if (data && data.format === EXPORT_FORMAT) {
+    if (data.version > 2) return alertBox('Import', 'This export comes from a newer Atlas (format ' + data.version + '). Update the kit, then import it.');
+    docs = data.programs || []; attachments = data.attachments || [];
+  } else docs = Array.isArray(data) ? data : [data];
   const ids = new Set(state.list.map(x => x.id));
-  let n = 0;
+  let n = 0, a = 0;
   for (const raw of docs) {
     if (!raw || typeof raw !== 'object' || !raw.name) continue;
+    const oldId = raw.id;
     const doc = migrate(Object.assign({}, raw));
     let id = slug(doc.id || doc.name), k = 2;
     while (ids.has(id)) id = slug(doc.id || doc.name) + '-' + k++;
@@ -703,14 +1144,15 @@ async function importJson() {
     doc.id = id; doc.revision = 1;
     await api('PUT', 'programs/' + id, doc);
     n++;
+    for (const at of attachments.filter(x => x.program === oldId)) {
+      const bin = Uint8Array.from(atob(at.base64), ch => ch.charCodeAt(0));
+      const res = await fetch('/api/attachments/' + encodeURIComponent(id) + '/' + encodeURIComponent(at.name), { method: 'PUT', headers: { 'X-Atlas': '1', 'Content-Type': 'application/octet-stream' }, body: bin });
+      if (res.ok) a++;
+    }
   }
   await loadList();
-  alertBox('Import', 'Imported ' + n + ' program(s). Names already in use got a number added.');
+  alertBox('Import', 'Imported ' + n + ' program(s)' + (a ? ' and ' + a + ' attachment(s)' : '') + '. Names already in use got a number added.');
   if (!state.doc) viewHome();
-}
-async function exportAll() {
-  const all = await api('GET', 'programs?full=1');
-  download('atlas-notes-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(all, null, 2), 'application/json');
 }
 
 // --- routing ----------------------------------------------------------------------------
@@ -719,9 +1161,9 @@ async function route() {
   document.querySelectorAll('.side-links a').forEach(a => a.classList.toggle('active', hash.startsWith(a.getAttribute('href')) && a.getAttribute('href') !== '#/' || (hash === '#/' && a.getAttribute('href') === '#/')));
   try {
     let m;
-    if ((m = hash.match(/^#\/p\/([a-z0-9_-]+)(?:\/(map|report))?$/))) {
+    if ((m = hash.match(/^#\/p\/([a-z0-9_-]+)(?:\/(map|report|guide|connections))?$/))) {
       await openProgram(m[1]);
-      if (m[2] === 'map') viewMap(); else if (m[2] === 'report') viewReport(); else viewNotes();
+      ({ map: viewMap, report: viewReport, guide: viewGuide, connections: viewConnections }[m[2]] || viewNotes)();
       window.scrollTo(0, 0);
     } else if (hash === '#/tools') { saveSoon.flush(); viewTools(); }
     else if (hash.startsWith('#/search')) { saveSoon.flush(); const q = decodeURIComponent((hash.split('q=')[1] || '')); await viewSearch(q); }
