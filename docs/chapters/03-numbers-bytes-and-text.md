@@ -201,7 +201,7 @@ Gaps of zeros between values are normal too. `small` takes 2 bytes, and then the
 
 ## Addresses and pointers
 
-In Exercise 3.2, the 8 bytes of `where` were an address. A variable that holds an address is a **pointer**, and reading one by hand is a skill you will use in every debugger session. This section draws it out. If C's `&` and `*` are new to you, [Chapter 0](00-a-c-refresher.md) introduces them.
+In Exercise 3.2, the 8 bytes of `where` were an address. A variable that holds an address is a **pointer**, and reading one by hand is a skill you will use in every debugger session. This section draws it out. If C itself is rusty, the optional [Chapter 0](00-a-c-refresher.md) refreshes it.
 
 **Understand.** Memory is a long row of bytes, and each byte has a number: its **address**. A variable's address is the address of its first byte. A **pointer** is a variable whose value is an address. It is 8 bytes on 64-bit Windows, whatever it points at, and it is stored little-endian like any other qword.
 
@@ -268,7 +268,7 @@ A **struct** works the same way with fields of different types. Each field sits 
 
 The dump has no names or types. You knew `ptr`'s address and type from the code that uses it. In later chapters, a `qword ptr` load followed by a load through the result tells you the same thing.
 
-**Practice.** Exercise 3.3 gives you a dump with several pointers to follow on paper. **Apply.** Its last step, and the `where` pointer in Exercise 3.2, have no step-by-step help. In [Chapter 8](08-first-steps-in-x64dbg.md) you follow pointers the same way in x64dbg's dump.
+**Practice.** Exercise 3.3 gives you a dump with several pointers to follow on paper. **Apply.** Its last step has no step-by-step help, and in [Chapter 8](08-first-steps-in-x64dbg.md) you follow pointers the same way in x64dbg's dump.
 
 ## Exercise 3.3: Follow a pointer by hand (15 min)
 

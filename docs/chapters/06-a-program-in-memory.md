@@ -283,7 +283,7 @@ void fill(void) {
 }
 ```
 
-While `fill` runs, just after `nums[0] = count;`, memory could look like this. The addresses are illustrative; yours change on every run.
+While `fill` runs, right after `nums[0] = count;`, memory could look like this. The addresses are illustrative; yours change on every run.
 
 ```
 stack: fill's frame, near RSP

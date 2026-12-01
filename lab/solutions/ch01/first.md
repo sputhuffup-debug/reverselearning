@@ -1,6 +1,6 @@
 # Chapter 1, Exercise 1.6: walkthrough
 
-SPOILERS: the password for `first.exe`. Try [Exercise 1.6](../../../docs/chapters/01-setting-up-the-lab.md#exercise-16-your-first-reverse-engineered-program-20-min) first.
+SPOILERS: the password for `first.exe`. Try [Exercise 1.6](../../../docs/chapters/01-setting-up-the-lab.md#exercise-16-your-first-reverse-engineered-program-25-min) first.
 
 The source is [lab/ch01/first.c](../../ch01/first.c). Names and addresses below come from MinGW GCC at `-O0`; yours may differ.
 
