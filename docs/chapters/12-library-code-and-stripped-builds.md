@@ -12,7 +12,7 @@ In a real stripped program, most functions are library code, and none of them ha
 
 Strings won't always lead you in, either. Some programs hide every message or build it at runtime. Once you know the startup chain, you can find `main` from the entry point, with no names and no useful strings.
 
-**New terms:** [symbol table](../glossary.md#symbol-table), [stripped binary](../glossary.md#stripped-binary), [startup code](../glossary.md#startup-code), [library code](../glossary.md#library-code), [Function ID](../glossary.md#function-id), [analyzer](../glossary.md#analyzer).
+**New terms:** [symbol table](../glossary.md#symbol-table), [stripped binary](../glossary.md#stripped-program), [startup code](../glossary.md#startup-code), [library code](../glossary.md#library-code), [Function ID](../glossary.md#function-id), [analyzer](../glossary.md#analyzer).
 
 ## The program
 
