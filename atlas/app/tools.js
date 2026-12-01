@@ -34,6 +34,8 @@ const Tools = (() => {
   const sizes = [[8, '8 bits (byte, char)'], [16, '16 bits (short)'], [32, '32 bits (int)'], [64, '64 bits (long long, pointer)']];
   const live = (inputs, fn) => { inputs.forEach(i => i.addEventListener('input', fn)); fn(); };
   const msg = (o, text) => { o.replaceChildren(h('p', { class: 'muted' }, text)); };
+  // The reasoning behind a result, so a calculator teaches instead of only answering.
+  const explain = lines => h('div', { class: 'explain' }, h('strong', {}, 'Why'), h('ul', {}, lines.filter(Boolean).map(l => h('li', {}, l))));
 
   function numbers(box) {
     const v = inp('0xFFFFFFFF', '0x1f, 31, 0b11111, -1'), size = sel(sizes, 32), o = out();
@@ -46,8 +48,19 @@ const Tools = (() => {
       o.replaceChildren(table(['As', 'Value'], [
         ['Hex', Num.hex(u, bits / 4)], ['Unsigned decimal', u.toString()], ['Signed decimal (two\'s complement)', s.toString()],
         ['Binary', Num.bin(u, bits)], ['Bytes in memory (little-endian)', Num.leBytes(u, bits / 8).join(' ')],
-      ]), fits ? null : h('p', { class: 'warn' }, 'This value doesn\'t fit in ' + bits + ' bits; the table shows the low ' + bits + ' bits.'));
+      ]), fits ? null : h('p', { class: 'warn' }, 'This value doesn\'t fit in ' + bits + ' bits; the table shows the low ' + bits + ' bits.'),
+      explain(numberWhy(u, s, bits)));
     });
+  }
+  function numberWhy(u, s, bits) {
+    const digits = u.toString(16).padStart(bits / 4, '0').replace(/^0+(?=.)/, '');
+    const neg = (u >> BigInt(bits - 1)) & 1n;
+    return [
+      digits.length <= 4 ? 'Hex to decimal: each digit is worth 16 times the one to its right, so ' + digits.split('').map((c, i) => c + '×16^' + (digits.length - 1 - i)).join(' + ') + ' = ' + u + '.' : 'One hex digit is 4 bits, so ' + bits + ' bits are ' + bits / 4 + ' hex digits.',
+      neg ? 'The top bit (bit ' + (bits - 1) + ') is 1, so read as signed the value is negative: ' + u + ' − 2^' + bits + ' = ' + s + '. Which reading is right depends on the code that uses it (for example jl versus jb).'
+        : 'The top bit (bit ' + (bits - 1) + ') is 0, so the signed and unsigned readings are the same.',
+      'In memory x86 stores the lowest byte first (little-endian), so the bytes appear in the reverse order of the hex digits.',
+    ];
   }
 
   function byteOrder(box) {
@@ -62,7 +75,9 @@ const Tools = (() => {
       o.replaceChildren(table(['Read as', 'Hex', 'Unsigned', 'Signed'], [
         ['Little-endian (x86)', Num.hex(le, b.length * 2), le.toString(), Num.toSigned(le, bits).toString()],
         ['Big-endian', Num.hex(be, b.length * 2), be.toString(), Num.toSigned(be, bits).toString()],
-      ]));
+      ]), explain(['x86 is little-endian: the byte at the lowest address is the lowest part of the value.',
+        'So read the bytes backwards: ' + Num.bytesHex(b) + ' → ' + Num.bytesHex(b.slice().reverse()) + ' → ' + Num.hex(le, b.length * 2) + '.',
+        'Big-endian (network order, many file formats) keeps them in order. The bytes alone never say which one was meant; the code that reads them does.']));
     });
   }
 
@@ -105,7 +120,9 @@ const Tools = (() => {
       if (!key || !key.length) return msg(o, 'Enter a key.');
       const r = data.map((x, i) => x ^ key[i % key.length]);
       o.replaceChildren(table(['Result as', 'Value'], [['Hex', Num.bytesHex(r)], ['Text', r.map(x => x >= 0x20 && x < 0x7f ? String.fromCharCode(x) : '.').join('')]]),
-        h('p', { class: 'muted' }, 'XOR undoes itself: XOR the result with the same key to get the data back.'));
+        explain(['XOR works bit by bit: a result bit is 1 where the two bits differ, and 0 where they are the same.',
+          ...data.slice(0, 3).map((x, i) => { const bin = v => v.toString(2).padStart(8, '0'); return 'Byte ' + i + ': ' + bin(x) + ' ^ ' + bin(key[i % key.length]) + ' = ' + bin(r[i]) + ' (' + Num.bytesHex([r[i]]) + ')'; }),
+          'XOR undoes itself: XOR the result with the same key to get the data back. If you know one original byte, key = stored ^ original.']));
     });
   }
 
@@ -134,9 +151,31 @@ const Tools = (() => {
         table(['Result', 'ZF', 'SF', 'CF', 'OF'], [[Num.hex(f.r, bits / 4) + (op.value === 'cmp' || op.value === 'test' ? ' (thrown away)' : ''), bit(f.ZF), bit(f.SF), bit(f.CF), bit(f.OF)]]),
         h('p', {}, 'a reads as ', h('code', {}, Num.toSigned(x, bits).toString()), ' signed and ', h('code', {}, Num.toUnsigned(x, bits).toString()), ' unsigned; b as ',
           h('code', {}, Num.toSigned(y, bits).toString()), ' and ', h('code', {}, Num.toUnsigned(y, bits).toString()), '.'),
+        explain(explainFlags(op.value, x, y, bits)),
         table(['Jump', 'Jumps if', 'Flags', 'Kind', 'Here'], JCC.map(j => [j.m + (j.alt ? ' (' + j.alt + ')' : ''), j.when, j.flags, j.kind,
           h('strong', { class: j.test(f) ? 'yes' : 'no' }, j.test(f) ? 'jumps' : 'falls through')])));
     });
+  }
+
+  // Why each flag came out the way it did, and what that means for the common jumps.
+  function explainFlags(op, a, b, bits) {
+    const f = flagsOf(op, a, b, bits);
+    const ua = Num.toUnsigned(a, bits), ub = Num.toUnsigned(b, bits), sa = Num.toSigned(a, bits), sb = Num.toSigned(b, bits);
+    const lines = [];
+    if (op === 'cmp' || op === 'sub') lines.push(op + ' works out a − b = ' + Num.hex(f.r, bits / 4) + (op === 'cmp' ? ' and throws the result away; only the flags remain.' : '.'));
+    else if (op === 'add') lines.push('add works out a + b = ' + Num.hex(f.r, bits / 4) + ' (kept to ' + bits + ' bits).');
+    else lines.push('test works out a AND b = ' + Num.hex(f.r, bits / 4) + ', throws it away, and always clears CF and OF.');
+    lines.push('ZF = ' + (f.ZF ? '1: the result is zero' + (op === 'cmp' ? ', so a and b are equal' : '') : '0: the result is not zero') + '. je jumps when ZF is 1, jne when it is 0.');
+    lines.push('SF = ' + (f.SF ? 1 : 0) + ': it copies the top bit of the result.');
+    if (op === 'cmp' || op === 'sub') {
+      lines.push('CF = ' + (f.CF ? '1: as unsigned numbers ' + ua + ' is below ' + ub + ', so the subtraction borrowed' : '0: as unsigned numbers ' + ua + ' is not below ' + ub) + '. Unsigned jumps (jb, ja) read CF.');
+      lines.push('OF = ' + (f.OF ? '1: the true signed result of ' + sa + ' − ' + sb + ' does not fit in ' + bits + ' bits' : '0: the signed result of ' + sa + ' − ' + sb + ' fits') + '. Signed jumps (jl, jg) compare SF with OF.');
+      if ((ua < ub) !== (sa < sb)) lines.push('Signed and unsigned disagree here: a is ' + (sa < sb ? 'less' : 'not less') + ' than b as signed, but ' + (ua < ub ? 'below' : 'not below') + ' it as unsigned. That is why the jump the compiler chose tells you the C type.');
+    } else if (op === 'add') {
+      lines.push('CF = ' + (f.CF ? 1 : 0) + ': ' + (f.CF ? 'the unsigned sum carried out of the top bit.' : 'no carry out of the top bit.'));
+      lines.push('OF = ' + (f.OF ? 1 : 0) + ': ' + (f.OF ? 'two values of the same sign gave a result of the other sign.' : 'the signed sum fits.'));
+    }
+    return lines;
   }
 
   function subRegisters(box) {
@@ -231,6 +270,46 @@ const Tools = (() => {
     });
   }
 
+  // RVA, VA and file offset (Chapter 6). Uses the section table of one of your programs, or one you
+  // type, because the file offset depends on where each section's bytes sit in the file.
+  function addressKinds(box) {
+    const prog = h('select', { 'aria-label': 'Sections from program' }, h('option', { value: '' }, 'Type the sections below'));
+    const secs = h('textarea', { class: 'mono', rows: 3, spellcheck: 'false' }, '.text  0x1000 0x6c88 0x400 0x6e00\n.rdata 0x9000 0xe20 0x7400 0x1000\n.bss   0xc000 0xb80 0 0');
+    const base = inp('0x140000000', 'image base'), v = inp('0x1400014d4'), kind = sel([['va', 'VA (address with the image base)'], ['rva', 'RVA (offset from the image base)'], ['file', 'File offset (position in the .exe)']], 'va'), o = out();
+    box.append(field('Sections from', prog, 'Read the file in a program\'s Target part to fill its section table.'), field('Image base', base),
+      field('Sections', secs, 'One per line: name, RVA, size in memory, file offset, size in file (as objdump -h shows them).'), field('Value', v), field('The value is a', kind), o);
+    (async () => {
+      try {
+        for (const p of await api('GET', 'programs')) prog.appendChild(h('option', { value: p.id }, p.name || p.id));
+      } catch (e) { /* no server: typing works */ }
+    })();
+    prog.addEventListener('change', async () => {
+      if (!prog.value) return;
+      const d = await api('GET', 'programs/' + encodeURIComponent(prog.value));
+      base.value = (d.target && d.target.imageBase) || '0x140000000';
+      secs.value = (d.sections || []).map(s => [s.name, s.va, s.vsize, s.rawOffset, s.rawSize].join(' ')).join('\n');
+      run();
+    });
+    const run = () => {
+      const b = Num.parse(base.value, true), x = Num.parse(v.value, true);
+      if (b == null || x == null) return msg(o, 'Enter the image base and a value.');
+      const doc = { sections: secs.value.split('\n').map(l => l.trim().split(/\s+/)).filter(p => p.length >= 5).map(p => ({ name: p[0], va: p[1], vsize: p[2], rawOffset: p[3], rawSize: p[4] })) };
+      let rva, how = [];
+      if (kind.value === 'va') { rva = x - b; how.push('RVA = VA − image base = ' + Num.hex(x) + ' − ' + Num.hex(b) + ' = ' + Num.hex(rva) + '.'); }
+      else if (kind.value === 'rva') { rva = x; how.push('The value is already an RVA: an offset from wherever the image is loaded.'); }
+      else {
+        rva = AddrKinds.rvaOf(doc, x);
+        if (rva == null) return o.replaceChildren(h('p', { class: 'warn' }, 'File offset ' + Num.hex(x) + ' is not inside any section\'s data in the file (it may be in the headers).'));
+        how.push('The file offset falls in a section\'s data, so RVA = section RVA + (file offset − section file offset) = ' + Num.hex(rva) + '.');
+      }
+      const fo = AddrKinds.fileOffset(doc, rva);
+      how.push('VA = image base + RVA = ' + Num.hex(b + rva) + '. With ASLR the base changes each run (x64dbg shows a different VA), but the RVA stays the same.');
+      how.push(fo.off != null ? 'File offset: ' + fo.why + ' = ' + Num.hex(fo.off) + '. RVA and file offset are usually different numbers, because sections are laid out differently on disk and in memory.' : 'File offset: none (' + fo.why + ').');
+      o.replaceChildren(table(['Kind', 'Value'], [['RVA', Num.hex(rva)], ['VA', Num.hex(b + rva)], ['File offset', fo.off != null ? Num.hex(fo.off) : '—'], ['Section', AddrKinds.sectionOf(doc, rva) || '—']]), explain(how));
+    };
+    live([base, v, kind, secs], run);
+  }
+
   const list = [
     { id: 'numbers', chapter: 3, title: 'Number converter', about: 'Hex, decimal, binary and signed values of one number', render: numbers },
     { id: 'byte-order', chapter: 3, title: 'Byte order', about: 'Read bytes from a dump as a little-endian value', render: byteOrder },
@@ -239,10 +318,11 @@ const Tools = (() => {
     { id: 'sub-registers', chapter: 4, title: 'Sub-registers', about: 'What writing EAX, AX, AH or AL does to RAX', render: subRegisters },
     { id: 'compare', chapter: 4, title: 'Flags and jumps', about: 'The flags cmp, test, sub or add sets, and which jumps are taken', render: compare },
     { id: 'rflags', chapter: 4, title: 'RFLAGS decoder', about: 'The flag bits in an RFLAGS value', render: rflags },
-    { id: 'addresses', chapter: 2, title: 'Offsets and addresses', about: 'Convert between an address and its offset from the image base', render: addresses },
+    { id: 'addresses', chapter: 2, title: 'Offsets and addresses', about: 'Convert between an address (VA) and its offset from the image base (RVA)', render: addresses },
+    { id: 'address-kinds', chapter: 6, title: 'RVA, VA and file offset', about: 'Where a byte is in memory and where it is in the .exe on disk, worked out from the section table', render: addressKinds },
     { id: 'rip-relative', chapter: 5, title: 'RIP-relative target', about: 'Work out where [rip+disp] points', render: ripRelative },
     { id: 'short-jump', chapter: 5, title: 'Jump decoder and patches', about: 'Decode a conditional jump and list same-length patches', render: shortJump },
   ];
   list.sort((a, b) => a.chapter - b.chapter);
-  return { list, flagsOf };
+  return { list, flagsOf, explainFlags };
 })();

@@ -36,6 +36,27 @@ function Get-FreePort {
     $l.Start(); $p = $l.LocalEndpoint.Port; $l.Stop(); $p
 }
 
+function Invoke-Bytes {
+    # PUT raw bytes (an attachment).
+    param([string]$Method, [string]$Path, [byte[]]$Bytes, [hashtable]$Headers = @{ 'X-Atlas' = '1' })
+    $req = [Net.HttpWebRequest]::Create("http://localhost:$script:Port$Path")
+    $req.Method = $Method
+    $req.Timeout = 15000
+    foreach ($k in $Headers.Keys) { $req.Headers[$k] = $Headers[$k] }
+    $req.ContentType = 'application/octet-stream'
+    $req.ContentLength = $Bytes.Length
+    $s = $req.GetRequestStream(); $s.Write($Bytes, 0, $Bytes.Length); $s.Close()
+    try { $res = $req.GetResponse() } catch [Net.WebException] {
+        $res = $_.Exception.Response
+        if ($null -eq $res) { return @{ Status = 0; Body = $_.Exception.Message } }
+    }
+    $reader = New-Object IO.StreamReader($res.GetResponseStream(), [Text.Encoding]::UTF8)
+    $text = $reader.ReadToEnd(); $reader.Close()
+    $r = @{ Status = [int]$res.StatusCode; Body = $text }
+    $res.Close()
+    $r
+}
+
 function Invoke-Http {
     # One HTTP request with HttpWebRequest (the same in PowerShell 5.1 and 7); returns status and body.
     param([string]$Method, [string]$Path, [string]$Body = $null, [hashtable]$Headers = @{ 'X-Atlas' = '1' }, [string]$HostHeader = '')
@@ -82,6 +103,7 @@ try {
         $up = $r.Status -eq 200
     }
     Write-Result $up 'server starts and answers /api/info' "($($r.Status) $($r.Body))"
+    Write-Result ($r.Body -match '"schema":2') 'it reports notes schema 2' "($($r.Body))"
     if (-not $up) { throw 'server did not start' }
 
     Write-Host "Second server on the same port"
@@ -92,7 +114,7 @@ try {
     $r = Invoke-Http GET '/'
     Write-Result ($r.Status -eq 200 -and $r.Body -match '<title>Note Atlas</title>' -and $r.Type -match 'text/html') 'GET / serves index.html'
     Write-Result ($r.Csp -match "default-src 'self'") 'pages carry a Content-Security-Policy'
-    foreach ($f in 'app.js', 'atlas.css', 'markdown.js', 'pe.js', 'tools.js', 'util.js', 'icon.svg') {
+    foreach ($f in 'app.js', 'atlas.css', 'markdown.js', 'pe.js', 'tools.js', 'util.js', 'model.js', 'flow.js', 'guide.js', 'quiz.js', 'icon.svg') {
         $r = Invoke-Http GET "/$f"
         Write-Result ($r.Status -eq 200) "GET /$f" "($($r.Status))"
     }
@@ -131,6 +153,25 @@ try {
     $big = '{"revision":1,"schema":1,"id":"big","name":"big","journal":[{"text":"' + ('x' * 3000000) + '"}]}'
     $r = Invoke-Http PUT '/api/programs/big' $big
     Write-Result ($r.Status -eq 200) 'notes larger than 2 MB save' "($($r.Status) $($r.Body.Substring(0, [Math]::Min(200, $r.Body.Length))))"
+
+    Write-Host "Attachments"
+    $png = [byte[]](0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4)
+    $r = Invoke-Bytes PUT '/api/attachments/ch02-sample/e1-shot.png' $png
+    Write-Result ($r.Status -eq 200) 'PUT saves an attachment' "($($r.Status) $($r.Body))"
+    $att = Join-Path $notes 'attachments\ch02-sample\e1-shot.png'
+    Write-Result ((Test-Path -LiteralPath $att) -and ([IO.File]::ReadAllBytes($att).Length -eq $png.Length)) 'it is stored byte for byte in attachments\<id>\'
+    $r = Invoke-Http GET '/api/attachments/ch02-sample/e1-shot.png'
+    Write-Result ($r.Status -eq 200 -and $r.Type -match 'image/png') 'GET serves it as image/png' "($($r.Status) $($r.Type))"
+    $r = Invoke-Http GET '/api/attachments/ch02-sample'
+    Write-Result ($r.Status -eq 200 -and $r.Body -match 'e1-shot.png') 'GET lists a program''s attachments' "($($r.Body))"
+    $r = Invoke-Bytes PUT '/api/attachments/ch02-sample/e1-shot.png' $png
+    Write-Result ($r.Status -eq 409) 'an existing attachment is never overwritten' "($($r.Status))"
+    foreach ($bad in '/api/attachments/ch02-sample/evil.exe', '/api/attachments/ch02-sample/..%5c..%5cx.png', '/api/attachments/Bad..Id/x.png') {
+        $r = Invoke-Bytes PUT $bad $png
+        Write-Result (@(400, 403, 404) -contains $r.Status) "PUT $bad is refused" "($($r.Status))"
+    }
+    $r = Invoke-Bytes PUT '/api/attachments/ch02-sample/x.png' $png @{}
+    Write-Result ($r.Status -eq 403) 'an attachment without X-Atlas is refused' "($($r.Status))"
 
     Write-Host "Refused requests"
     $r = Invoke-Http PUT '/api/programs/x1' '{"revision":1,"id":"x1","name":"x"}' @{}

@@ -28,14 +28,17 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$AtlasVersion = '1.1.0'
-$SchemaVersion = 1
+$AtlasVersion = '2.0.0'
+$SchemaVersion = 2      # the notes format; the app migrates older files when it opens them
 $AppDir = Join-Path $PSScriptRoot 'app'
 if (-not $Notes) { $Notes = Join-Path (Split-Path $PSScriptRoot -Parent) 'notes' }
 $Notes = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Notes)
 $Utf8 = New-Object Text.UTF8Encoding $false
 $IdPattern = '^[a-z0-9][a-z0-9_-]{0,63}$'
 $MaxBody = 20MB
+$MaxAttachment = 10MB
+$AttachTypes = @{ '.png' = 'image/png'; '.jpg' = 'image/jpeg'; '.jpeg' = 'image/jpeg'; '.gif' = 'image/gif'; '.webp' = 'image/webp'; '.txt' = 'text/plain; charset=utf-8'; '.log' = 'text/plain; charset=utf-8' }
+$AttachPattern = '^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$'
 $Types = @{
     '.html' = 'text/html; charset=utf-8'; '.css' = 'text/css; charset=utf-8'; '.js' = 'text/javascript; charset=utf-8'
     '.json' = 'application/json; charset=utf-8'; '.svg' = 'image/svg+xml'; '.png' = 'image/png'; '.ico' = 'image/x-icon'
@@ -78,7 +81,7 @@ function ConvertTo-JsonText {
 }
 
 function Initialize-NoteFolder {
-    foreach ($d in @($Notes, (Join-Path $Notes 'programs'), (Join-Path $Notes 'deleted'))) {
+    foreach ($d in @($Notes, (Join-Path $Notes 'programs'), (Join-Path $Notes 'deleted'), (Join-Path $Notes 'attachments'))) {
         if (-not (Test-Path -LiteralPath $d)) { New-Item -ItemType Directory $d | Out-Null }
     }
 }
@@ -159,6 +162,38 @@ function Invoke-Api {
         $count = @(Get-ChildItem -LiteralPath (Join-Path $Notes 'programs') -Filter '*.json').Count
         return Send-Json $Context 200 @{ app = 'Note Atlas'; version = $AtlasVersion; schema = $SchemaVersion; notes = $Notes; programs = $count
                                         powershell = $PSVersionTable.PSVersion.ToString() }
+    }
+    if ($parts.Count -ge 2 -and $parts[0] -eq 'attachments') {
+        # Evidence attachments: notes\attachments\<program id>\<name>. Saved once, never overwritten or deleted.
+        $pid_ = $parts[1]
+        if ($pid_ -notmatch $IdPattern) { return Send-Error $Context 400 'bad program id' }
+        $dir = Join-Path (Join-Path $Notes 'attachments') $pid_
+        if ($parts.Count -eq 2 -and $Method -eq 'GET') {
+            $names = @()
+            if (Test-Path -LiteralPath $dir) { $names = @(Get-ChildItem -LiteralPath $dir -File | Sort-Object Name | ForEach-Object { $_.Name }) }
+            return Send-Response $Context 200 (ConvertTo-Json -InputObject @($names) -Compress)
+        }
+        if ($parts.Count -ne 3) { return Send-Error $Context 404 'not found' }
+        $name = [Uri]::UnescapeDataString($parts[2])
+        $ext = [IO.Path]::GetExtension($name).ToLowerInvariant()
+        if ($name -notmatch $AttachPattern -or $name -match '\.\.' -or -not $AttachTypes.ContainsKey($ext)) { return Send-Error $Context 400 'attachments are .png, .jpg, .gif, .webp, .txt or .log files with a simple name' }
+        $file = Join-Path $dir $name
+        if ($Method -eq 'GET') {
+            if (-not (Test-Path -LiteralPath $file)) { return Send-Error $Context 404 'no such attachment' }
+            return Send-Response $Context 200 '' $AttachTypes[$ext] ([IO.File]::ReadAllBytes($file))
+        }
+        if ($Method -eq 'PUT') {
+            if ($Context.Request.ContentLength64 -gt $MaxAttachment) { return Send-Error $Context 413 'attachments can be up to 10 MB' }
+            if (Test-Path -LiteralPath $file) { return Send-Error $Context 409 'an attachment with that name exists' }
+            if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory $dir | Out-Null }
+            $ms = New-Object IO.MemoryStream
+            try { $Context.Request.InputStream.CopyTo($ms); $bytes = $ms.ToArray() } finally { $ms.Dispose() }
+            if ($bytes.Length -gt $MaxAttachment) { return Send-Error $Context 413 'attachments can be up to 10 MB' }
+            [IO.File]::WriteAllBytes($file, $bytes)
+            Write-Log "Attached $name to $pid_ ($($bytes.Length) bytes)."
+            return Send-Json $Context 200 @{ name = $name; size = $bytes.Length }
+        }
+        return Send-Error $Context 405 'GET or PUT'
     }
     if ($parts.Count -eq 1 -and $parts[0] -eq 'glossary' -and $Method -eq 'GET') {
         # The kit has a copy next to this script; run from the repo, it reads docs\glossary.md.

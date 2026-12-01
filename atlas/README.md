@@ -1,6 +1,6 @@
 # Note Atlas
 
-The course's note-keeping app. Each program you analyze gets a page of notes that follows the method in [Chapter 2](../docs/chapters/02-approaching-an-unknown-program.md): target, triage, functions, hypotheses, answer and open questions. Later chapters add more parts (branches, listings, patch plans) and tools (number, byte-order, XOR, flags and jump calculators). The notes look like the course's chapters, and export to Markdown in the layout of the [analysis notes template](../docs/templates/analysis-notes.md).
+The course's investigation companion. Each program you analyze gets a workspace that follows the method in [Chapter 2](../docs/chapters/02-approaching-an-unknown-program.md): target, triage, functions, hypotheses, answer and open questions. It helps you **organize, connect, test and explain** what you find in Ghidra and x64dbg; it never tries to replace them. Evidence records keep what you saw apart from what you think it means, links connect strings, functions, branches, hypotheses and evidence, and an optional guided mode tells a beginner what to do next. The notes look like the course's chapters, and export to Markdown in the layout of the [analysis notes template](../docs/templates/analysis-notes.md).
 
 It runs on the lab VM with nothing to install: a small Windows PowerShell server on `localhost` serves the app to your browser and saves each program as a JSON file.
 
@@ -28,27 +28,43 @@ powershell -ExecutionPolicy Bypass -File .\atlas\Start-Atlas.ps1 [-Notes D:\note
 | --- | --- | --- |
 | Target | 2 | File, size, SHA-256, date, analyst, goal, and the PE facts: kind, machine, subsystem, image base, entry point |
 | Triage | 2 | Kind, sections, packed or not and why, the imports and strings that matter, the first run |
-| Sections, Imports, Strings | 2 | Tables. **Read the file** fills sections (with permissions and entropy) and imports from the `.exe`; **Pick strings** lists every ASCII and UTF-16 string so you keep the ones that matter |
+| Sections, Imports, Strings | 2 | Tables. **Read the file** fills sections (with permissions and entropy) and imports from the `.exe`; **Pick strings** lists every ASCII and UTF-16 string, with its RVA, so you keep the ones that matter |
 | Runs | 2 | Input, output, exit code |
-| Functions | 2 | Offset, name, purpose, confidence (known or guess), how you know |
+| Functions | 2 | RVA, where it ends, name, purpose, **confidence** (hypothesis, supported or verified), how you know. **Revise** (↻) records a new conclusion and keeps the old one, with the reason, in the function's history |
 | Addresses | 2 | Interesting places in memory: data, strings, buffers, pointers, code |
+| Evidence | 2 | One observation each: title, type (static in Ghidra, dynamic in x64dbg, runtime behavior, file inspection), RVA, **observation** (what you saw), **interpretation** (what it may mean), when, and an optional screenshot or text file. Link it to what it supports or contradicts |
 | Branches | 4 | Conditional jumps; choosing the jump fills in its condition |
+| Control-flow diagrams | 4 | Boxes and arrows you draw by hand to explain a decision; the layout is automatic, and a box with an RVA jumps to that record |
 | Listings | 5 | Assembly beside the C it comes back to, with Markdown notes |
-| Patch plans | 5 | Bytes now and new bytes; a row turns red when the lengths differ |
-| Hypotheses | 2 | Each guess with its evidence, the test, what the test showed, the result and your revised conclusion (Chapter 9's decoy exercise uses all five) |
+| Patch plans | 5 | Bytes now and new bytes; a row turns red when the lengths differ. From Chapter 6 the file offset is worked out from the sections |
+| Hypotheses | 2 | Each guess with its evidence, the test, what the test showed, the result (open, testing, confirmed, refuted) and your revised conclusion, plus the count of linked supporting and contradicting evidence |
 | Answer, Open questions | 2 | As in the template |
-| Journal | 1 | Dated Markdown notes |
+| Journal | 1 | Dated entries: the **investigation template** (investigation, expectation, observation, interpretation, next step) or a free Markdown note |
 
-Other pages:
+### Links between records
 
-- **Address map:** every offset in a program's notes, lowest first, in its section.
-- **Report:** the notes as one Markdown page; **Export .md** saves it.
-- **Search:** every program at once. An address matches with or without the image base.
-- **Tools:** the course's calculators, each tagged with its chapter.
+Every record (function, string, address, branch, hypothesis, evidence, listing, patch, question, journal entry, diagram) can link to any other with the ⛓ button: *related to*, *supports*, *contradicts*, or *references* (an XREF, such as a string to the function that uses it). Links work in both directions: a string shows the functions that reference it, and a function shows its strings. The Atlas also works some out from RVAs: a record whose RVA lies inside a function (its RVA up to **Ends at**) belongs to that function, and records at the same RVA are related.
+
+The **Connections** tab shows the investigation as a network: each function with its strings, addresses, branches, hypotheses and evidence; each hypothesis with the evidence for and against it; and the records that aren't linked to anything yet.
+
+### Addresses: RVA, VA and file offset
+
+- **RVA** (relative virtual address): an offset from the image base, such as `0x14d4`. The notes store RVAs, because they don't change between runs or tools.
+- **VA** (virtual address): image base + RVA, such as `0x1400014d4` in Ghidra. x64dbg shows a different VA each run (ASLR), but the same RVA.
+- **File offset**: where the bytes are in the `.exe` on disk. It is not the RVA; it comes from the section table. From Chapter 6 the Atlas shows it under each RVA, in the Address map and for patch plans.
+
+Type an RVA, or paste a VA and the Atlas converts it. The **RVA, VA and file offset** tool (Chapter 6) converts any of the three and explains the steps. The **?** buttons next to field names open the glossary entry for the term.
+
+### Other pages
+
+- **Guide:** optional guided analysis in seven steps (identify the executable; inspect format, sections, imports and strings; run it; find interesting functions; form hypotheses; gather evidence and test them; document conclusions). Each step explains the task, links its chapter, has a checklist, buttons to the parts where the findings go, and its own notes. Turn it on when you create a program, or later; leave it at any time.
+- **Connections:** see above.
+- **Address map:** every RVA in a program's notes, lowest first, with its VA, file offset (Chapter 6) and section.
+- **Report:** the notes as one Markdown page, including evidence, links, earlier conclusions, diagrams and journal entries; **Export .md** saves it.
+- **Search:** every program at once. An address matches as an RVA or a VA.
+- **Tools:** the course's calculators, each tagged with its chapter. Each one explains its result ("Why"), and the practice cards ask you to predict first (a conversion, a byte order, an XOR, a register write, whether a jump is taken), check your answer, explain it, and send the values to the calculator.
 - **Glossary:** the course glossary (`docs/glossary.md`, copied into the kit by the build), filtered as you type.
 - **Settings:** your name, the theme, and the chapter you have reached (later parts and tools are hidden until then).
-
-Offsets are stored as offsets from the image base (`0x14d4`), as Chapter 2 asks. Typing a full address such as `0x1400014d4` converts it, and the address with the image base is shown under each offset.
 
 Text fields marked with a dashed border take Markdown (`**bold**`, `` `code` ``, lists, tables); click to edit, click away to see it rendered.
 
@@ -59,9 +75,30 @@ notes\
   programs\<id>.json       one file per program (UTF-8 JSON)
   programs\<id>.json.bak   the copy before the last save
   deleted\<id>-<time>.json programs you deleted
+  attachments\<id>\<name>  screenshots and text files attached to evidence
 ```
 
-Nothing in `notes\` is ever removed, by the app or by the kit's build script. Copy the folder to back it up; **Export all notes** saves every program in one JSON file, and **Import notes** reads one back.
+Nothing in `notes\` is ever removed, by the app or by the kit's build script, and an attachment is never overwritten. Copy the folder to back it up; **Export all notes** saves every program and its attachments in one JSON file, and **Import notes** reads one back.
+
+## The notes format and the export format
+
+Each program file is JSON with a `schema` number (now **2**). Schema 2 added a `uid` and a `links` list (`[{ "to": uid, "rel": "related|supports|contradicts|xref" }]`) to every record, `evidence` and `flows` lists, the `guide` state, function `confidence` of `hypothesis|supported|verified` (was `guess|known`) with a `history` of earlier conclusions, and investigation fields on journal entries. When the Atlas opens an older file it fills these in without dropping anything, records the upgrade in `schemaHistory`, and saves it once.
+
+An export is versioned on its own:
+
+```json
+{
+  "format": "note-atlas-export",
+  "version": 2,
+  "schema": 2,
+  "exported": "2026-12-01T12:00:00Z",
+  "atlas": "2.0.0",
+  "programs": [ { "id": "ch02-sample", "schema": 2, "...": "the program's notes" } ],
+  "attachments": [ { "program": "ch02-sample", "name": "e1-shot.png", "type": "image/png", "base64": "..." } ]
+}
+```
+
+`version` is the export format, `schema` the notes format of the Atlas that wrote it; each program also keeps its own `schema`. Import accepts this format, and also the older bare list of programs. A newer export than the Atlas understands is refused with a message to update the kit, instead of being half-read.
 
 ## Safety
 
@@ -69,15 +106,24 @@ Nothing in `notes\` is ever removed, by the app or by the kit's build script. Co
 - Writes need the header `X-Atlas: 1`, which a web page from another site can't send, and a `localhost` Host header (this blocks DNS rebinding).
 - Pages carry a Content-Security-Policy that allows only the app's own files. Markdown is escaped before it is rendered, so notes can't run scripts.
 - A save must carry the next revision number of the stored file; a stale tab gets "changed elsewhere" instead of overwriting newer notes.
+- Attachments must be `.png`, `.jpg`, `.gif`, `.webp`, `.txt` or `.log` files of up to 10 MB with a plain name, and are stored only under `notes\attachments\<program>\`.
 
 ## For course authors: growing the Atlas with the chapters
 
 The Atlas supports Chapters 1 to `COURSE_CHAPTERS` (in `app\app.js`). When a chapter adds something a student would record or calculate:
 
-1. **A new part of the notes:** add it to `SECTIONS` in `app\app.js` with its `chapter`, give it a default in `migrate()` so older notes files pick it up, render it in `sectionBody()` (or let a `table: true` part use its `cols`), and add it to `toMarkdown()` and, if it has offsets, `addressMap()`.
-2. **A new tool:** add it to `Tools.list` in `app\tools.js` with its `chapter`.
+1. **A new part of the notes:** add it to `SECTIONS` in `app\app.js` with its `chapter`, give it a default in `migrate()` (or `migrateModel()` in `app\model.js`) so older notes files pick it up, list it in `RECORD_LISTS` (`model.js`) if its rows should be linkable, render it in `sectionBody()` (or let a `table: true` part use its `cols`), and add it to `toMarkdown()` and, if it has offsets, `addressMap()`.
+2. **A new tool:** add it to `Tools.list` in `app\tools.js` with its `chapter`. Give its output an `explain([...])` block, and if a prediction exercise fits, a generator in `app\quiz.js`.
 3. **Raise `COURSE_CHAPTERS`** to the last chapter the Atlas covers, and update the table above and the chapter that introduces the feature.
-4. If a change breaks the JSON format rather than adding to it, raise `SCHEMA` in `app\app.js` and `$SchemaVersion` in `Start-Atlas.ps1`, and convert old files in `migrate()`. Never drop a field a student may have filled in.
+4. If a change breaks the JSON format rather than adding to it, raise `SCHEMA` in `app\model.js` and `$SchemaVersion` in `Start-Atlas.ps1`, and convert old files in `migrate()`. Never drop a field a student may have filled in.
 5. Run `tests\Test-Atlas.ps1`. CI runs it on Windows PowerShell 5.1, from the repo and from the built kit.
 
 The build script copies `atlas\` into the kit and refreshes changed files on every run, so a kit picks up a new Atlas when it is rebuilt.
+
+## Design principles
+
+- **Complement Ghidra and x64dbg, don't replace them.** No disassembler, decompiler or debugger here: the Atlas organizes findings, connects them, records evidence, tracks hypotheses and confidence, explains conclusions, guides the learner and preserves the analysis.
+- **Lightweight and local.** A PowerShell server, a browser app with no dependencies, JSON files, Markdown exports. No database or cloud service until a concrete need appears.
+- **Teach, don't just answer.** Calculators explain their results and ask for a prediction first; the guide explains why each step matters.
+
+Planned next (Phase 3 of the [proposal](../docs/roadmap.md)): importing functions, strings and cross-references from Ghidra with a script, comparing analysis sessions, and a visual investigation graph.

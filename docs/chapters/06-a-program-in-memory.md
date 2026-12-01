@@ -383,6 +383,13 @@ You will use these from [Chapter 8](08-first-steps-in-x64dbg.md) on.
 - Right-click a region → Follow in Dump to see its bytes. The base of your program is the first row with its name.
 - The **Symbols** tab lists loaded modules with their bases, which Chapter 8 uses to line up addresses.
 
+## In the Note Atlas
+
+From this chapter the Note Atlas (`Atlas.cmd`) shows all three kinds of address:
+
+- Under each RVA in your notes it shows the VA and, once you have read the file (so the Atlas has the section table), the **file offset**. The **Address map** gains a file-offset column, and **Patch plans** show where each patch goes in the file.
+- On the **Tools** page, **RVA, VA and file offset** converts any one of the three into the others, using the sections of one of your programs or ones you type, and explains each step. Work Exercise 6.2 by hand first, then check it there.
+
 ## Check yourself
 
 1. Ghidra shows a function at `0x140001a20`. x64dbg shows the program's base as `00007FF71C3D0000`. Where is the function in x64dbg?

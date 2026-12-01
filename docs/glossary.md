@@ -122,6 +122,14 @@ A breakpoint that stops only when a condition you give is true, such as `eax == 
 
 An instruction such as `je`, `jne`, `jl` or `jb` that jumps only if the flags meet its condition, and otherwise falls through. `jl` and `jg` compare signed values; `jb` and `ja` compare unsigned ones. Taught in [Chapter 4](chapters/04-registers-flags-and-jumps.md).
 
+### Confidence level
+
+How sure you are of a conclusion. The Note Atlas uses three levels: hypothesis (a plausible idea, not yet backed), supported (evidence backs it but you haven't tested it), and verified (you tested it). Taught in [Chapter 2](chapters/02-approaching-an-unknown-program.md).
+
+### Control-flow graph
+
+A drawing of a function's code as blocks of instructions joined by arrows for the jumps between them. Ghidra's Function Graph draws one; the Note Atlas lets you draw a simplified one by hand to explain a program's decisions. Taught in [Chapter 15](chapters/15-branches-loops-and-switches.md).
+
 ### Correlator
 
 One of the matching methods Version Tracking runs, each looking for one kind of evidence. Exact Function Bytes Match pairs identical functions, and Data Reference Match pairs functions that use matched data. Taught in [Chapter 11](chapters/11-optimized-code.md).
@@ -186,6 +194,10 @@ A C type that gives names to integer constants, such as `enum color { RED, GREEN
 
 A name Ghidra shows in the Listing in place of one constant, set by pressing `E` on the operand. Use it for a lone magic number; use an enum for the values a field can hold. Taught in [Chapter 21](chapters/21-bit-flags-enums-and-equates.md).
 
+### Evidence
+
+Something you actually observed, such as an instruction in Ghidra, a register value in x64dbg or a program's output, kept apart from what you think it means. Good notes link each conclusion to the evidence that supports or contradicts it. Taught in [Chapter 2](chapters/02-approaching-an-unknown-program.md).
+
 ### Exception
 
 Java's way of reporting an error at run time, such as a `NullPointerException`. It stops the current method and travels up to its caller; in a script, Ghidra catches it and prints its name and a stack trace. Taught in [Chapter 22](chapters/22-just-enough-java.md).
@@ -195,6 +207,10 @@ Java's way of reporting an error at run time, such as a `NullPointerException`. 
 ### Fall through
 
 What a conditional jump does when its condition is false: the CPU carries on with the next instruction instead of jumping. Taught in [Chapter 4](chapters/04-registers-flags-and-jumps.md).
+
+### File offset
+
+The position of a byte inside the `.exe` file on disk, counted from the start of the file. It is usually not the same number as the RVA, because sections are laid out differently on disk and in memory; you work it out from the section table. You need it to patch a file. Taught in [Chapter 6](chapters/06-a-program-in-memory.md).
 
 ### FlatProgramAPI
 
@@ -518,6 +534,10 @@ The stack pointer: it holds the address of the top of the stack. `push`, `pop`, 
 
 An x64dbg command (Alt+F9) that runs until execution returns to the program's own code. Use it after stopping inside a DLL function to land right after the call that got there. Taught in [Chapter 14](chapters/14-capstone-the-boarding-pass.md).
 
+### RVA
+
+Relative Virtual Address: an address measured from the image base, such as `0x14d4`. It stays the same however the program is loaded, so the course's notes record addresses as RVAs. VA = image base + RVA. Taught in [Chapter 2](chapters/02-approaching-an-unknown-program.md) and [Chapter 6](chapters/06-a-program-in-memory.md).
+
 ## S
 
 ### Scalar
@@ -669,6 +689,10 @@ A `.gdt` file that holds Ghidra types outside any program, so several programs c
 The text encoding Windows uses inside, where each common character is a 16-bit number. A string stored this way is a wide string: ASCII text in it shows `00` in every other byte, as in `44 00 6F 00` for "Do". Taught in [Chapter 18](chapters/18-wide-strings-and-command-line-arguments.md).
 
 ## V
+
+### VA
+
+Virtual Address: an address in the running process, such as `0x1400014d4` in Ghidra or a `00007FF6...` address in x64dbg. It is the image base plus the RVA, so it changes when ASLR moves the image. Taught in [Chapter 6](chapters/06-a-program-in-memory.md).
 
 ### Variadic function
 
