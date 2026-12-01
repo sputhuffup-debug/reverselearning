@@ -1,10 +1,10 @@
 # Chapter 5: Reading assembly
 
-This chapter teaches you to read x86-64 instructions as Ghidra's Listing, x64dbg's disassembly and `objdump` show them. You will learn the syntax, how memory operands are built, the core instructions, and the patterns that `-O0` code repeats. Then you will turn a short sequence back into C, first in a worked example and then in `sample`'s `main`.
+This chapter teaches you to read x86-64 instructions as Ghidra's Listing, x64dbg's disassembly and `objdump` show them. You will learn the syntax, compare small C functions with the assembly a compiler makes from them, and learn how memory operands are built and the core instructions. You will trace a function call step by step, learn the patterns that `-O0` code repeats, and then turn a short sequence back into C, first in a worked example and then in `sample`'s `main`.
 
 The decompiler does most of this for you, but not always correctly, and x64dbg shows only assembly. From [Chapter 7](07-first-steps-in-ghidra.md) on you will look past the decompiler often, and in [Chapter 15](15-branches-loops-and-switches.md) you read code without it at all.
 
-**Time:** about 1.5 hours (20 minutes reading, 70 minutes hands-on). **Before this chapter:** [Chapter 4](04-registers-flags-and-jumps.md). **Programs:** `bin/ch02/sample.exe` from Chapter 2, and small programs you write in `~/scratch`.
+**Time:** about 2.25 hours (35 minutes reading, 100 minutes hands-on). **Before this chapter:** [Chapter 4](04-registers-flags-and-jumps.md). **Programs:** `bin/ch02/sample.exe` from Chapter 2, and small programs you write in `~/scratch`.
 
 ## Intel syntax
 
@@ -48,6 +48,212 @@ Some tools and websites use **AT&T syntax** instead, which puts the source first
 The address, the 7 bytes of machine code and the comment are the same. Only the text of the instruction changes.
 
 **If it doesn't match.** If `grep` prints nothing, check the address in your `objdump -s -j .rdata` output; it is the first address of the dump.
+
+## From C to assembly
+
+The fastest way to learn to read assembly is to compare it with C you already know. This section does that in four rounds, and each round follows the same pattern. Use the pattern on any C you want to understand later.
+
+1. **Read the C.** A few lines you understand fully.
+2. **Predict.** Before you look, write down the instructions you expect, and where each variable will be.
+3. **Read the assembly.** A representative listing for that C.
+4. **Explain each instruction.** Say what it does in C terms.
+5. **Track the values.** Write down the registers and memory after each line, for one input.
+6. **Change the C and predict again.** Change one thing, predict how the assembly changes, then check in Exercise 5.2.
+
+The listings are MinGW GCC 13 output at `-O0`, with the prologue and epilogue left out; [Patterns you'll see a lot](#patterns-youll-see-a-lot) covers those. Treat them as **representative, not guaranteed**. Output varies with the compiler, its version, the optimization level and the target. The kit's GCC may pick other offsets or registers for the same C.
+
+Two things you need before you start. At `-O0`, GCC gives every local variable a slot in memory, in the function's stack frame, and RBP points into that frame. `[rbp-0x4]` means "the memory at address RBP − 4", so it is a local variable. `[rbp+0x10]` is where an `-O0` function saves its first argument. [Memory operands](#memory-operands) below explains the brackets in full.
+
+### Round 1: assignment and arithmetic
+
+```c
+int add_two(void) {
+    int a = 5;
+    int b = 10;
+    int result = a + b;
+    return result;
+}
+```
+
+Predict: how many instructions does `int a = 5;` need? In which register does the return value end up? [Chapter 4](04-registers-flags-and-jumps.md#from-c-to-registers) showed the same C kept in registers.
+
+```
+mov  DWORD PTR [rbp-0x4],0x5     ; a = 5
+mov  DWORD PTR [rbp-0x8],0xa     ; b = 10
+mov  edx,DWORD PTR [rbp-0x4]     ; EDX = a
+mov  eax,DWORD PTR [rbp-0x8]     ; EAX = b
+add  eax,edx                     ; EAX = b + a
+mov  DWORD PTR [rbp-0xc],eax     ; result = EAX
+mov  eax,DWORD PTR [rbp-0xc]     ; return result: EAX holds the return value
+```
+
+Each assignment of a constant is one `mov` into the variable's slot: `a` at RBP − 4, `b` at RBP − 8, `result` at RBP − 0xc. The CPU can't add two memory slots directly, so GCC loads both into registers first. It then stores the sum, and loads it again into EAX to return it. `-O0` code does a lot of this storing and reloading.
+
+| After | EAX | EDX | `a` `[rbp-0x4]` | `b` `[rbp-0x8]` | `result` `[rbp-0xc]` |
+| --- | --- | --- | --- | --- | --- |
+| `mov [rbp-0x4],0x5` | ? | ? | 5 | ? | ? |
+| `mov [rbp-0x8],0xa` | ? | ? | 5 | 10 | ? |
+| `mov edx,[rbp-0x4]` | ? | 5 | 5 | 10 | ? |
+| `mov eax,[rbp-0x8]` | 10 | 5 | 5 | 10 | ? |
+| `add eax,edx` | 15 | 5 | 5 | 10 | ? |
+| `mov [rbp-0xc],eax` | 15 | 5 | 5 | 10 | 15 |
+| `mov eax,[rbp-0xc]` | 15 | 5 | 5 | 10 | 15 |
+
+**Change it.** Make the third line `int result = a * b;`. Which instruction replaces `add`, and what does EAX hold at the end?
+
+### Round 2: an if
+
+```c
+int cap(int x) {
+    if (x > 100)
+        x = 100;
+    return x;
+}
+```
+
+Predict: the C says `x > 100`. Which conditional jump do you expect, and where does it go? [Chapter 4](04-registers-flags-and-jumps.md#cmp-test-and-conditional-jumps) has the jump table.
+
+```
+mov  DWORD PTR [rbp+0x10],ecx    ; save x, which arrived in ECX
+cmp  DWORD PTR [rbp+0x10],0x64   ; compare x with 100
+jle  .Lskip                      ; x <= 100: skip the body
+mov  DWORD PTR [rbp+0x10],0x64   ; x = 100
+.Lskip:
+mov  eax,DWORD PTR [rbp+0x10]    ; return x
+```
+
+`objdump` shows an address where this listing has the label `.Lskip`. The jump tests the opposite of the C condition: it skips the body when `x > 100` is false. `jle` is a signed jump, because `x` is an `int`.
+
+| After | x = 150 | x = 42 |
+| --- | --- | --- |
+| `mov [rbp+0x10],ecx` | x's slot holds 150 | x's slot holds 42 |
+| `cmp [rbp+0x10],0x64` | 150 − 100 = 50: ZF = 0, SF = OF = 0 | 42 − 100 = −58: ZF = 0, SF = 1, OF = 0 |
+| `jle .Lskip` | not taken: 150 is not <= 100 | taken: SF ≠ OF |
+| `mov [rbp+0x10],0x64` | x's slot holds 100 | (skipped) |
+| `mov eax,[rbp+0x10]` | EAX = 100 | EAX = 42 |
+
+**Change it.** Make the condition `x >= 100`. Predict the constant in the `cmp` and the jump. Then put `x > 100` back and make `x` an `unsigned int`, in the return type too. Which jump do you expect now?
+
+### Round 3: a loop
+
+```c
+int sum_to(int n) {
+    int sum = 0;
+    for (int i = 1; i <= n; i++)
+        sum += i;
+    return sum;
+}
+```
+
+Predict: where do you expect the test `i <= n`, before the body or after it? Which jump goes back to repeat the body?
+
+```
+mov  DWORD PTR [rbp+0x10],ecx    ; save n
+mov  DWORD PTR [rbp-0x4],0x0     ; sum = 0
+mov  DWORD PTR [rbp-0x8],0x1     ; i = 1
+jmp  .Ltest                      ; go to the test first
+.Lbody:
+mov  eax,DWORD PTR [rbp-0x8]     ; EAX = i
+add  DWORD PTR [rbp-0x4],eax     ; sum += i
+add  DWORD PTR [rbp-0x8],0x1     ; i++
+.Ltest:
+mov  eax,DWORD PTR [rbp-0x8]     ; EAX = i
+cmp  eax,DWORD PTR [rbp+0x10]    ; compare i with n
+jle  .Lbody                      ; i <= n: run the body again
+mov  eax,DWORD PTR [rbp-0x4]     ; return sum
+```
+
+GCC puts the test at the bottom and jumps down to it once at the start. The `jle` at the bottom goes back up to the body: a jump to a lower address closes a loop. This time the jump is not inverted, because it jumps when the loop should go on.
+
+Here is each pass through the test, with n = 3:
+
+| At `.Ltest` | i | sum | `jle .Lbody` |
+| --- | --- | --- | --- |
+| 1st time | 1 | 0 | taken: 1 <= 3 |
+| 2nd time | 2 | 1 | taken |
+| 3rd time | 3 | 3 | taken |
+| 4th time | 4 | 6 | not taken: 4 > 3, so EAX = 6 is returned |
+
+**Change it.** Make the condition `i < n`. Which jump do you expect at the bottom, and what does `sum_to(3)` return now?
+
+### Round 4: an array access through a pointer
+
+```c
+int third(int *a) {
+    return a[2];
+}
+```
+
+Predict: `a` is a pointer. How many bytes is it, and which register does it arrive in? How far from `a` is `a[2]`?
+
+```
+mov  QWORD PTR [rbp+0x10],rcx    ; save a: a pointer, so all 8 bytes of RCX
+mov  rax,QWORD PTR [rbp+0x10]    ; RAX = a
+mov  eax,DWORD PTR [rax+0x8]     ; EAX = the 4 bytes at a + 8, which is a[2]
+```
+
+The pointer travels in the full 64-bit RCX, and `QWORD PTR` moves all 8 bytes. `a[2]` is 2 × 4 = 8 bytes past `a`, because an `int` is 4 bytes. The index is a constant, so GCC folds it into the displacement `+0x8`. `DWORD PTR` reads 4 bytes, one `int`. A plain `*a` would be `[rax]`, with no displacement.
+
+Suppose `a` points at the `scores` array from [Exercise 3.3](03-numbers-bytes-and-text.md#exercise-33-follow-a-pointer-by-hand-15-min), at `0x14FE10`:
+
+| After | RCX | RAX | Memory read |
+| --- | --- | --- | --- |
+| `mov [rbp+0x10],rcx` | `0x14FE10` | ? | |
+| `mov rax,[rbp+0x10]` | `0x14FE10` | `0x14FE10` | the saved pointer |
+| `mov eax,[rax+0x8]` | `0x14FE10` | `0x1E` (30) | 4 bytes at `0x14FE18`: `1E 00 00 00` |
+
+**Change it.** Make the function `long long third(long long *a)`. Predict the displacement, the size keyword and the register that receives the value.
+
+## Exercise 5.2: Compile and compare (20 min)
+
+You will build the four functions from the rounds above, check them against the listings, then make each "Change it" edit and test your predictions.
+
+1. Create the file and disassemble the object file:
+
+   ```bash
+   cd ~/scratch
+   cat > bridge.c <<'EOF'
+   int add_two(void) {
+       int a = 5;
+       int b = 10;
+       int result = a + b;
+       return result;
+   }
+
+   int cap(int x) {
+       if (x > 100)
+           x = 100;
+       return x;
+   }
+
+   int sum_to(int n) {
+       int sum = 0;
+       for (int i = 1; i <= n; i++)
+           sum += i;
+       return sum;
+   }
+
+   int third(int *a) {
+       return a[2];
+   }
+   EOF
+   gcc -O0 -c bridge.c -o bridge.o
+   objdump -d -M intel --no-show-raw-insn bridge.o
+   ```
+
+2. In each function, skip the prologue (`push rbp`, `mov rbp,rsp`, maybe `sub rsp,...`) and the epilogue. Match the rest line by line to the listings above.
+3. Write down your predictions for all five "Change it" edits first: `a * b`, `x >= 100`, `unsigned int` in `cap`, `i < n`, and `long long` in `third`.
+4. Make the edits one at a time in `bridge.c`, rebuild with the same two commands, and check each prediction.
+5. Put the file back as it was, then build it once at `-O2`: `gcc -O2 -c bridge.c -o bridge2.o`, then `objdump -d -M intel --no-show-raw-insn bridge2.o`. What is left of `add_two`, `cap` and `third`?
+
+**What you should see.** Step 1 shows the same instructions as the rounds, with addresses in place of `.Lskip`, `.Lbody` and `.Ltest`. The answers to Steps 3 and 5 are in the [Answer key](#answer-key).
+
+**If it doesn't match.**
+
+- Another GCC version may use other stack offsets, load the two operands of `add` in the other order, or compare with the operands swapped and the opposite jump. The meaning is the same; check it with one input.
+- `-O2` output often contains `nop` lines of various lengths after `ret`. They are padding and never run.
+
+**Why it matters.** Most of the code you will read was compiled from C much like this. Predicting the assembly for C you know trains you to see the C behind assembly you don't.
 
 ## Operand sizes
 
@@ -223,6 +429,117 @@ At `-O0`, GCC spells out the address arithmetic: it computes `i * 4` with `lea`,
 
 **Why it matters.** Recognizing `cdqe` and a scale of 4 tells you an `int` index into an `int` array. A fixed displacement on a pointer tells you a struct field. You will rebuild whole structs from these clues in [Chapter 19](19-structs-arrays-and-pointers.md).
 
+## How the CPU runs a function call
+
+Every program is a web of calls, and you will meet a `call` in almost every listing. This section follows one call step by step, so you can see where the arguments go, how the CPU knows where to come back to, and where the result ends up.
+
+**Understand.** A call on 64-bit Windows follows a simple flow, set by the Windows x64 calling convention from [Chapter 4](04-registers-flags-and-jumps.md#the-16-general-purpose-registers):
+
+```
+caller                                         callee
+------                                         ------
+put arguments in RCX, RDX, R8, R9
+call callee   -- pushes the return address -->  works on ECX, EDX, ...
+                 (the next instruction)         puts the result in EAX (RAX)
+              <-- ret pops it into RIP -------  ret
+use the result in EAX
+```
+
+The first four integer or pointer arguments go in RCX, RDX, R8 and R9, in that order; an `int` uses ECX, EDX, R8D and R9D. The result comes back in RAX, or EAX for an `int`. `call` pushes the address of the instruction after it, the **return address**, onto the stack. `ret` pops that address into RIP, so the caller carries on where it left off.
+
+**Observe.** Here is the C:
+
+```c
+int add(int a, int b) { return a + b; }
+int main() { int result = add(5, 10); return result; }
+```
+
+And a simplified listing, with illustrative addresses. It keeps only the instructions that do the call:
+
+```
+add:
+140001500   mov   eax, ecx        ; EAX = a
+140001502   add   eax, edx        ; EAX = a + b
+140001504   ret                   ; return to the caller
+main:
+140001510   mov   edx, 10         ; 2nd argument, b
+140001515   mov   ecx, 5          ; 1st argument, a
+14000151a   call  add             ; push 0x14000151f, jump to 0x140001500
+14000151f   ...                   ; the result is in EAX
+```
+
+GCC often loads the arguments last to first, as here. Each row of the trace shows the registers after the instruction has run, in hex. RSP starts at `0x14FE40`, an illustrative stack address. "Top of stack" is the 8 bytes at RSP, and `?` is whatever was there before.
+
+| Step | Instruction | RIP | RSP | RCX | RDX | RAX | Top of stack |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| start | | `140001510` | `14FE40` | ? | ? | ? | ? |
+| 1 | `mov edx, 10` | `140001515` | `14FE40` | ? | `A` | ? | ? |
+| 2 | `mov ecx, 5` | `14000151a` | `14FE40` | `5` | `A` | ? | ? |
+| 3 | `call add` | `140001500` | `14FE38` | `5` | `A` | ? | `14000151f` |
+| 4 | `mov eax, ecx` | `140001502` | `14FE38` | `5` | `A` | `5` | `14000151f` |
+| 5 | `add eax, edx` | `140001504` | `14FE38` | `5` | `A` | `F` | `14000151f` |
+| 6 | `ret` | `14000151f` | `14FE40` | `5` | `A` | `F` | ? |
+
+1. Steps 1 and 2 put the arguments in place. Writing EDX and ECX clears the top halves, so RDX is `0xA` and RCX is `5` in full.
+2. Step 3, `call`, does two things. It subtracts 8 from RSP and stores the return address `0x14000151f` there. Then it sets RIP to `add`'s first instruction.
+3. Steps 4 and 5 are the body. `add` reads its arguments from ECX and EDX and builds the result in EAX. It never touches the stack.
+4. Step 6, `ret`, loads the 8 bytes at RSP into RIP and adds 8 to RSP. RIP is now the instruction after the `call`, and RSP is back where it started.
+5. `main` finds `add(5, 10)` = 15 in EAX, and stores it in `result`.
+
+**What real output adds.** The listing above is simplified. MinGW GCC 13 at `-O0` builds the same `main` like this:
+
+```
+push   rbp                       ; save the caller's RBP
+mov    rbp,rsp
+sub    rsp,0x30                  ; locals, plus 32 bytes of shadow space for calls
+call   __main                    ; MinGW's startup hook
+mov    edx,0xa                   ; 2nd argument
+mov    ecx,0x5                   ; 1st argument
+call   add
+mov    DWORD PTR [rbp-0x4],eax   ; result = EAX
+mov    eax,DWORD PTR [rbp-0x4]   ; return result
+add    rsp,0x30
+pop    rbp
+ret
+```
+
+Its `add` also saves ECX and EDX to `[rbp+0x10]` and `[rbp+0x18]` before it adds them. The extra lines are stack alignment (RSP must be a multiple of 16 at each `call`), **shadow space** (32 bytes the caller reserves for the callee to store its register arguments), saved registers and local variables. [Chapter 10](10-the-stack-and-calling-convention.md) explains each one, and how arguments five and up travel on the stack. At `-O2`, the same GCC makes `add` a single `lea eax,[rcx+rdx*1]` and has `main` return 15 without calling it at all. As always, output varies with the compiler, its version, the optimization level and the target.
+
+**Practice.** Exercise 5.4 is a trace of your own, on paper. **Apply.** In Exercise 5.5 you read the arguments of every `call` in `sample`'s `main`, and in [Chapter 8](08-first-steps-in-x64dbg.md) you watch them in x64dbg.
+
+## Exercise 5.4: Trace a call on paper (10 min)
+
+```c
+int mul_add(int a, int b, int c) { return a * b + c; }
+/* in main: */ int r = mul_add(3, 4, 5);
+```
+
+```
+mul_add:
+140001520   mov   eax, ecx
+140001522   imul  eax, edx
+140001525   add   eax, r8d
+140001528   ret
+main:
+140001540   mov   r8d, 5
+140001546   mov   edx, 4
+14000154b   mov   ecx, 3
+140001550   call  mul_add
+140001555   mov   dword ptr [rbp-0x4], eax
+```
+
+1. Copy the trace table from the section above, with an R8 column added. Start with RIP = `140001540` and RSP = `14FE20`.
+2. Before you fill it in, predict three things: the value `call` pushes, RSP right after the `call`, and EAX at the `ret`.
+3. Fill in one row per instruction, from `mov r8d, 5` to `ret`. Check your three predictions against the table.
+4. What does the instruction at `140001555` do with the result?
+5. Change the call to `mul_add(-2, 4, 5)`. Predict EAX at the `ret`, in decimal and in hex, and RAX in full.
+
+**What you should see.** Eight rows. RSP moves twice: down by 8 at the `call` and back up by 8 at the `ret`. The full table is in the [Answer key](#answer-key).
+
+**If it doesn't match.** If your RIP values jump around, remember that RIP after an instruction is the address of the next one to run. After a `call`, that is the callee's first instruction, and after `ret`, the instruction after the `call`.
+
+**Why it matters.** In x64dbg you stop at a `call` and read RCX, RDX, R8 and R9 for its arguments. After it returns, you read RAX. Knowing exactly when each value is there tells you when to look.
+
 ## Worked example: a string check at -O0
 
 This program asks for a door code, compares it with a fixed string and prints the result. It was built with MinGW GCC at `-O0`, like the programs in Chapters 7 to 9. Here is the end of `main` as Ghidra's Listing shows it, with addresses and simplified labels:
@@ -291,7 +608,7 @@ Notice that the source says `== 0` but the jump is `JNZ`. The compiler jumps pas
 - **An `int` used as an index:** `mov eax, dword ptr [rbp-0x8]`, `cdqe`, then a memory operand with `rax*4`. `cdqe` widens the signed index to 64 bits.
 - **MinGW's `main`:** an `-O0` `main` built with MinGW starts by calling `__main`, which runs startup code. Seeing that call early is a hint you are in `main`.
 
-[Chapter 15](15-branches-loops-and-switches.md) adds the shapes of loops and `switch` statements.
+[Chapter 15](15-branches-loops-and-switches.md) adds the shapes of loops and `switch` statements. The [compiler idioms](../idioms.md) reference collects these patterns and the ones later chapters add, with what each usually means and what to watch out for.
 
 ## Exercise 5.5: Read sample's main back to C (30 min)
 
@@ -351,6 +668,9 @@ The Note Atlas (`Atlas.cmd`) gains three things with this chapter:
 7. Just before a `call`, you see `mov edx, 0x40` and `lea rcx, [rbp-0x50]`. What are the first two arguments?
 8. In the worked example, which instruction would you patch to make every code print "Welcome.", and how?
 9. `objdump` without `-M intel` shows `mov %rax,%rcx`. Which register changes?
+10. An `-O0` function contains `mov DWORD PTR [rbp-0x8],0x0` and, later, `add DWORD PTR [rbp-0x8],0x1`. What C do these two lines probably come from?
+11. Just before a `call`, RSP is `0x14FE60`. What is RSP at the callee's first instruction, and what is stored there?
+12. A function's last instructions are `mov eax, 0x1` and `ret`. What does it return, and where does the caller find it?
 
 <details><summary>Answers</summary>
 
@@ -363,6 +683,9 @@ The Note Atlas (`Atlas.cmd`) gains three things with this chapter:
 7. The first argument (RCX) is the address RBP − 0x50, probably a local buffer. The second (EDX) is the number 0x40, which is 64.
 8. The `JNZ` at `14000154e`. Replace it with NOPs so execution always falls through to the "Welcome." code.
 9. RCX. AT&T syntax puts the source first, so this is `mov rcx, rax` in Intel syntax.
+10. A local `int` set to 0, then incremented: `int i = 0;` and `i++` (or `i += 1`).
+11. `0x14FE58`. `call` pushed 8 bytes: the return address, the address of the instruction after the `call`.
+12. It returns 1. The caller finds it in EAX (RAX) right after the `call`.
 
 </details>
 
@@ -395,10 +718,26 @@ Try each exercise before you look here. Addresses come from a MinGW GCC 13 build
 | Exercise | Answer |
 | --- | --- |
 | 5.1 | In Intel syntax, `rax` (first) is the destination. In AT&T syntax, `%rax` (last) is the destination |
+| 5.2 | `a * b`: `mov eax,DWORD PTR [rbp-0x4]` then `imul eax,DWORD PTR [rbp-0x8]`, and EAX ends at 50 (`0x32`). `x >= 100`: GCC 13 writes `cmp DWORD PTR [rbp+0x10],0x63` and keeps `jle`: it tests `x > 99`, the same thing for whole numbers. `unsigned int`: `jbe` replaces `jle`. `i < n`: `jl` replaces `jle`, and `sum_to(3)` returns 3 (1 + 2). `long long`: `mov rax,QWORD PTR [rax+0x10]`: displacement 0x10 (2 × 8), `QWORD PTR`, and the value comes back in RAX. At `-O2`: `add_two` is `mov eax,0xf` and `ret`; `cap` is `mov eax,0x64`, `cmp ecx,eax` and `cmovle eax,ecx`, with no jump at all ([Chapter 11](11-optimized-code.md) covers `cmov`); `third` is `mov eax,DWORD PTR [rcx+0x8]`, read straight through RCX. `sum_to` changes shape completely |
 | 5.3 | `set_slot`: `cdqe` widens `i`, `lea rdx,[rax*4+0x0]` computes `i * 4`, `add rax,rdx` adds it to `a`, and `mov DWORD PTR [rax],0x7` stores: the address is `a + i*4`. `get_price`: `mov rax,QWORD PTR [rax+0x8]`; `price` is at offset 8 because `id` and `count` take 4 bytes each. `times12`: `add eax,eax`, `add eax,edx` (x × 3), then `shl eax,0x2` (× 4). `load_signed`: `movsx eax,al` extends the sign. `load_unsigned`: `movzx` only. `eighth`: `shr eax,0x3`, because x is unsigned |
+| 5.4 | See the trace below. `call` pushes `0x140001555`, RSP after it is `0x14FE18`, and EAX at the `ret` is `0x11` (17). The instruction at `140001555` stores 17 in the local `r`. With `mul_add(-2, 4, 5)`, EAX is −3, `0xFFFFFFFD`, and RAX is `0x00000000FFFFFFFD` |
 | 5.5 | See the annotated listing below |
 | 5.6 | The `jne` after the second `strcmp` (`75 16` at `0x1400015bb` in the GCC 13 build). Replace both bytes with `90 90` (two NOPs), which keeps the length. A wrong key is still refused: the `je` after the first `strcmp` still sends it to "Unknown key." |
 | Beyond | See [lab/solutions/ch05/extra-credit.md](../../lab/solutions/ch05/extra-credit.md) |
+
+Exercise 5.4's trace, with values in hex and `?` for a value left over from before:
+
+| Instruction | RIP | RSP | RCX | RDX | R8 | RAX | Top of stack |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| (start) | `140001540` | `14FE20` | ? | ? | ? | ? | ? |
+| `mov r8d, 5` | `140001546` | `14FE20` | ? | ? | `5` | ? | ? |
+| `mov edx, 4` | `14000154b` | `14FE20` | ? | `4` | `5` | ? | ? |
+| `mov ecx, 3` | `140001550` | `14FE20` | `3` | `4` | `5` | ? | ? |
+| `call mul_add` | `140001520` | `14FE18` | `3` | `4` | `5` | ? | `140001555` |
+| `mov eax, ecx` | `140001522` | `14FE18` | `3` | `4` | `5` | `3` | `140001555` |
+| `imul eax, edx` | `140001525` | `14FE18` | `3` | `4` | `5` | `C` | `140001555` |
+| `add eax, r8d` | `140001528` | `14FE18` | `3` | `4` | `5` | `11` | `140001555` |
+| `ret` | `140001555` | `14FE20` | `3` | `4` | `5` | `11` | ? |
 
 Exercise 5.5, `sample`'s `main` with the C it comes from:
 
@@ -485,6 +824,8 @@ A study guide for this chapter. Read it before you move on, and come back to it 
 - **Intel syntax puts the destination first.** Read the comma as "gets": `add eax, ecx` means EAX gets EAX + ECX. AT&T syntax puts the source first and adds `%` and `$`.
 - **Operand sizes must match.** A register name sets its own size. For memory, a size keyword such as `byte ptr` or `dword ptr` does.
 - **Memory operands.** Square brackets mean "the memory at this address", built as `[base + index*scale + displacement]`. A scale is often an element size, and a fixed displacement on a pointer is often a struct field.
+- **C to assembly, one step at a time.** At `-O0`, every local variable has a slot in the stack frame, such as `[rbp-0x4]`, and code loads it into a register to work on it. Compiler output is representative, not guaranteed: it varies with the compiler, its version, the optimization level and the target.
+- **A call in four moves.** Arguments go in RCX, RDX, R8 and R9. `call` pushes the return address and jumps. The callee leaves its result in RAX (EAX for an `int`). `ret` pops the return address into RIP.
 - **`lea` reads no memory.** It puts the address itself in the destination, which is `&buf` in C. Compilers also use it for plain arithmetic.
 - **RIP-relative addressing.** 64-bit code reaches globals and strings as `[rip+disp]`, counted from the next instruction. This works wherever Windows loads the program.
 - **Signed and unsigned show in the instructions.** `movsx` and `sar` keep the sign; `movzx` and `shr` fill with zeros. `cdqe` widens a signed `int` before it is used as an index.
@@ -498,12 +839,14 @@ A study guide for this chapter. Read it before you move on, and come back to it 
 - **Read arguments before a `call`.** Look at what goes into RCX, RDX, R8 and R9 right before it. A string argument is often `lea rax, [string]`, then `mov rcx, rax`.
 - **The `-O0` frame.** The prologue is `push rbp`, `mov rbp, rsp`, `sub rsp, N`. The epilogue is `add rsp, N` and `pop rbp`, or `leave`, then `ret`.
 - **Return values.** `mov eax, N` right before a jump to the epilogue means `return N`.
+- **Predict, then check.** For C you know, write down the assembly you expect, then compile with `gcc -O0 -c` and compare with `objdump -d -M intel --no-show-raw-insn`. Change one thing and predict again.
+- **Compiler idioms.** The [compiler idioms](../idioms.md) reference lists the patterns you meet again and again, what each usually means, and the chapter that teaches it.
 - **Spot MinGW's `main`.** An `-O0` `main` starts by calling `__main`. Seeing that call early is a hint you are in `main`.
 - **Note Atlas.** Paste listings beside your C in **Listings**, and record patches in **Patch plans**. The **Tools** page has **RIP-relative target** and **Jump decoder and patches**.
 
 ### The context
 
-This chapter puts the registers, flags and jumps of [Chapter 4](04-registers-flags-and-jumps.md) together into whole functions, and finds the strings from [Chapter 3](03-numbers-bytes-and-text.md) in code. The decompiler does most of this for you, but not always correctly, and x64dbg shows only assembly. From [Chapter 7](07-first-steps-in-ghidra.md) on you often look past the decompiler. [Chapter 6](06-a-program-in-memory.md) maps addresses to file offsets so you can make a patch, [Chapter 10](10-the-stack-and-calling-convention.md) explains the frame and calls, and [Chapter 15](15-branches-loops-and-switches.md) adds loops and `switch` without the decompiler.
+This chapter puts the registers, flags and jumps of [Chapter 4](04-registers-flags-and-jumps.md) together into whole functions, starting from small C functions you can read ([Chapter 0](00-a-c-refresher.md) refreshes the C), and finds the strings from [Chapter 3](03-numbers-bytes-and-text.md) in code. The decompiler does most of this for you, but not always correctly, and x64dbg shows only assembly. From [Chapter 7](07-first-steps-in-ghidra.md) on you often look past the decompiler. [Chapter 6](06-a-program-in-memory.md) maps addresses to file offsets so you can make a patch, [Chapter 10](10-the-stack-and-calling-convention.md) explains the frame and calls, and [Chapter 15](15-branches-loops-and-switches.md) adds loops and `switch` without the decompiler.
 
 **If you remember one thing:** find a function from a string, then read it check by check, turning each `call`, `test` and jump back into C.
 

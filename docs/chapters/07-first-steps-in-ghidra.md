@@ -4,7 +4,7 @@ Ghidra reads a program without running it (static analysis). It turns machine co
 
 You then read decompiled code and rename and retype it until it reads like source. These are the first moves on any real target, from a crackme to a malware sample. Chapters 8 and 9 add the debugger and then put both tools together on a harder program.
 
-**Time:** about 2 hours 10 minutes (25 minutes reading, 1 hour 45 minutes hands-on). **Before this chapter:** [Chapter 2](02-approaching-an-unknown-program.md) for the method and the notes template, and Chapters [3](03-numbers-bytes-and-text.md) to [6](06-a-program-in-memory.md) for numbers, registers, assembly and memory. **Programs:** `lab/ch07`, built with `make ch07`.
+**Time:** about 2 hours 15 minutes (25 minutes reading, 1 hour 50 minutes hands-on). **Before this chapter:** [Chapter 2](02-approaching-an-unknown-program.md) for the method and the notes template, and Chapters [3](03-numbers-bytes-and-text.md) to [6](06-a-program-in-memory.md) for numbers, registers, assembly and memory. **Programs:** `lab/ch07`, built with `make ch07`.
 
 ## What you need
 
@@ -53,19 +53,45 @@ Run `ex1` and `ex2` once each with a wrong answer so you know what failure looks
 
 **Background:** [Patterns you'll see a lot](05-reading-assembly.md#patterns-youll-see-a-lot) describes what `-O0` code looks like, including the `__main` call at the top of `main`.
 
-## A tour of Ghidra (50 min)
+## A tour of Ghidra (55 min)
 
 1. **Create a project.** Start `Ghidra.cmd`, then File → New Project → Non-Shared, and put it in the kit's `projects` folder. A project holds any number of programs plus your notes and renames.
 2. **Import.** Drag `ex1.exe` into the project window and accept the detected format (Portable Executable, x86:LE:64).
 3. **Analyze.** Double-click the program to open the CodeBrowser and click Yes to analyze with the defaults. Wait for the progress bar at the bottom right to finish.
+
+The CodeBrowser opens with several panes at once. This drawing shows where each one sits in the default layout. It is a simplified sketch, not a screenshot, and your window may differ in detail.
+
+![Ghidra CodeBrowser, simplified layout](../images/ghidra-codebrowser.svg)
+
+- **1. Menu bar and toolbar.** The Window menu opens more windows, such as Defined Strings and Function Graph. The arrows on the left go back and forward, like Alt+← and Alt+→.
+- **2. Program Trees.** The program's sections, such as `.text` for code and `.rdata` for read-only data like strings.
+- **3. Symbol Tree.** Imports, exports, functions and labels. Type in the filter box at the bottom to find a name.
+- **4. Data Type Manager.** The types Ghidra knows. You don't need it until [Chapter 19](19-structs-arrays-and-pointers.md).
+- **5. Listing.** The disassembly. The highlighted line is where the cursor is.
+- **6. Decompiler.** Pseudocode for the function the cursor is in, with the matching line highlighted.
+- **7. Console.** Messages from scripts. You use it in [Chapter 23](23-ghidra-scripting.md).
+- **8. Status bar.** The analysis progress bar sits at the bottom right. Wait for it to finish before you trust the other panes.
+
 4. **Learn the four main windows:**
    - **Listing** (center): the disassembly, one instruction per line with its address.
    - **Decompiler** (right): C-like pseudocode for the function the cursor is in. Clicking in one window highlights the matching line in the other.
    - **Symbol Tree** (left): functions, imports and exports. Imports tell you a lot; `strcmp`, `IsDebuggerPresent` or `CreateFileW` hint at what the program does.
    - **Defined Strings** (Window → Defined Strings): every text string Ghidra found. This is usually the fastest way into a program.
+
+   One more view is worth knowing now. Window → Function Graph draws the current function as boxes of instructions joined by arrows, one arrow for each jump; you try it in Exercise 7.2's stretch goal.
 5. **Move around.** Double-click a name to follow it, press Alt+← to go back, and press `G` to jump to an address.
 6. **Find who uses something.** Right-click a string or function → References → Show References to (Ctrl+Shift+F). The code that prints "Access denied" is usually right next to the check you want.
 7. **Annotate as you go.** Press `L` to rename, Ctrl+L to change a type, and `;` to add a comment. Renaming is how pseudocode turns into something you can read, so do it all the time.
+
+Steps 4 and 6 work together: you find a string, then follow its cross-reference (XREF) to the code that uses it. This drawing shows that path in `ex1`. It is simplified, and the addresses are examples.
+
+![Ghidra strings and cross-references, simplified layout](../images/ghidra-xrefs.svg)
+
+- **1. Defined Strings,** filtered for `Access`. Double-click a row to jump to that string in the Listing.
+- **2. The string's label.** Ghidra names a string `s_` plus its text plus its address.
+- **3. The string itself.** `ds` means "defined string"; the bytes are on the left and the text on the right.
+- **4. The XREF annotation.** `XREF[1]` means one place uses the string; `main:140001499` is that place, and `(*)` means the code takes the string's address. Before you rename `main`, it reads `FUN_` instead. Double-click it to follow.
+- **5. The code that uses the string,** here a `LEA` that loads its address into RCX. Press Alt+← to go back.
 
 The programs are stripped, so `main` shows up with a name like `FUN_140001450`. MinGW's startup code runs first and calls `main` later. Don't trace the startup code; find `main` from its strings.
 
@@ -85,6 +111,17 @@ The programs are stripped, so `main` shows up with a name like `FUN_140001450`. 
 
 - If you clicked No to analysis, run Analysis → Auto Analyze now. Without it there are no functions and few strings.
 - If the Decompiler window is empty, the cursor is not inside a function. Click an instruction in the Listing first.
+
+### Practice: find the four panes (5 min)
+
+**Practice.** Before Exercise 7.1, check that you can find each pane in `ex1.exe` and see how they link. For each step, write down your prediction first, then check it.
+
+1. **Symbol Tree.** Open Imports. Predict: is `strcmp` listed, even though the program is stripped? Expand the folders under Imports to check.
+2. **Listing.** Click any instruction inside a function. Predict: which other pane changes? Check what happens.
+3. **Decompiler.** Click a line of pseudocode. Predict: what does the Listing do? Check.
+4. **Defined Strings.** Open it from the Window menu and type `Access` in the filter box. Predict which strings are left, then check. Don't double-click one yet; that is Exercise 7.1.
+
+The answer key has the expected results.
 
 ## Exercise 7.1: Find the password in ex1 (25 min)
 
@@ -244,6 +281,7 @@ def checksum(name: str) -> int:
 5. Your keygen matches the program for "bob1" but not for "a much longer name". What is the likely bug?
 6. In the door-code example, why is one patched jump not enough to accept any input?
 7. Every address in the Listing starts with `14000`. Where does that come from?
+8. A string in the Listing shows `XREF[1]: main:140001499(*)`. What does each part tell you, and how do you reach that code?
 
 <details><summary>Answers</summary>
 
@@ -254,6 +292,7 @@ def checksum(name: str) -> int:
 5. A missing 32-bit mask. The real `h` wraps around at 32 bits; add `& 0xFFFFFFFF` after each step.
 6. There are two failure paths, one for the length and one for `memcmp`. Each has its own jump.
 7. The default image base for a 64-bit program, `0x140000000`. Each address is that base plus an offset.
+8. One place uses the string. It is in `main`, at address `0x140001499`, and `(*)` means the code takes the string's address. Double-click the XREF to go there.
 
 </details>
 
@@ -281,6 +320,7 @@ Try each exercise for at least 15 minutes before you look here. Addresses depend
 
 | Exercise | Hint | Answer |
 | --- | --- | --- |
+| Practice | Each pane is linked to the others | `strcmp` is under Imports. Clicking in the Listing updates the Decompiler, and the other way round. The filter keeps "Access granted!" and "Access denied."; so far you have only seen the second. |
 | 7.1 | The password is one of the arguments to `strcmp` | `hunter2-ghidra` |
 | 7.2 | `0x1f` is 31; the result is XORed with `0xC0FFEE`; `h` starts at `0x1337` | `h = 0x1337`, then `h = h*31 + c` for each character, and the result is `h ^ 0xC0FFEE` (32-bit) |
 | 7.2 check | Test your keygen with these names | alice → `cfb71247`, student → `97734cca`, ghidra → `294a7d0c` |
@@ -318,6 +358,8 @@ A study guide for this chapter. Read it before you move on, and come back to it 
 
 - **Build the programs.** From `Devkit.cmd`, run `make ch07` to build `ex1` and `ex2` into `bin/ch07`, and `make clean` to delete them. The Makefile uses `-O0` and `-s`.
 - **The four windows.** Listing shows disassembly, Decompiler shows pseudocode, Symbol Tree shows functions and imports, and Window → Defined Strings lists every string Ghidra found.
+- **The CodeBrowser layout.** Program Trees, Symbol Tree and Data Type Manager sit on the left, the Listing in the center, the Decompiler on the right and the Console at the bottom. The Window menu opens the rest, such as Function Graph.
+- **Reading an XREF.** `XREF[n]` counts the places that use an item and shows where they are, as function and address. Double-click one to go there.
 - **Navigation keys.** Double-click a name to follow it, press Alt+← to go back, and press `G` to jump to an address.
 - **Show References to.** Right-click a string or function → References → Show References to (Ctrl+Shift+F). The XREF entry next to a string also takes you to the code that uses it.
 - **Annotation keys.** Press `L` to rename, Ctrl+L to change a type, and `;` to add a comment. Do it all the time.
