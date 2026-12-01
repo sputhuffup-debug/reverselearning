@@ -310,6 +310,44 @@ const Tools = (() => {
     live([base, v, kind, secs], run);
   }
 
+  // movzx and movsx (Chapter 5): widening a byte or word, with zeros or with copies of its top bit.
+  function extend(box) {
+    const v = inp('0xF6', 'a byte or word, such as 0xF6'), from = sel([[8, '8 bits (byte)'], [16, '16 bits (word)']], 8), to = sel([[32, '32 bits (EAX)'], [64, '64 bits (RAX)']], 32), o = out();
+    box.append(field('Value', v), field('From', from), field('To', to), o);
+    live([v, from, to], () => {
+      const n = Num.parse(v.value, true), fb = +from.value, tb = +to.value;
+      if (n == null) return msg(o, 'Enter a value.');
+      const u = Num.toUnsigned(n, fb), top = (u >> BigInt(fb - 1)) & 1n;
+      const zx = u, sx = Num.toUnsigned(Num.toSigned(u, fb), tb);
+      o.replaceChildren(table(['Instruction', 'Result', 'As a number'], [
+        ['movzx (zero-extend)', Num.hex(zx, tb / 4), zx.toString() + ' (unsigned)'],
+        ['movsx (sign-extend)', Num.hex(sx, tb / 4), Num.toSigned(sx, tb).toString() + ' (signed)'],
+      ]), explain([
+        'movzx fills the new upper bits with zeros, so the value stays ' + u + ': the C type was unsigned (unsigned char, uint8_t).',
+        'movsx copies the top bit (bit ' + (fb - 1) + ', here ' + top + ') into every new bit, so the signed value stays ' + Num.toSigned(u, fb) + ': the C type was signed (char, short).',
+        top ? 'The top bit is 1, so the two results differ. Seeing movsx rather than movzx tells you the variable is signed.' : 'The top bit is 0, so both give the same result here; try a value of 0x80 or more.',
+      ]));
+    });
+  }
+
+  // Ghidra and x64dbg addresses (Chapter 8): the same RVA under two different bases.
+  function debuggerAddresses(box) {
+    const gb = inp('0x140000000', 'Ghidra image base'), xb = inp('00007FF6A1B20000', 'x64dbg base this run'), v = inp('00007FF6A1B214D4', 'an address');
+    const kind = sel([['x64dbg', 'an x64dbg address'], ['ghidra', 'a Ghidra address'], ['rva', 'an RVA']], 'x64dbg'), o = out();
+    box.append(field('Ghidra image base', gb), field('x64dbg base (this run)', xb, 'In x64dbg: the Symbols tab, the base address of the .exe (it ends in 0000), as in Chapter 8.'),
+      field('Address', v), field('It is', kind), o);
+    live([gb, xb, v, kind], () => {
+      const g = Num.parse(gb.value, true), x = Num.parse(xb.value, true), a = Num.parse(v.value, true);
+      if (g == null || x == null || a == null) return msg(o, 'Enter both bases and an address.');
+      const rva = kind.value === 'x64dbg' ? a - x : kind.value === 'ghidra' ? a - g : a;
+      if (rva < 0n) return msg(o, 'That address is below its base: check which tool it came from.');
+      o.replaceChildren(table(['Where', 'Address'], [['RVA (for your notes)', Num.hex(rva)], ['Ghidra', Num.hex(g + rva)], ['x64dbg (this run)', Num.hex(x + rva, 16)]]),
+        explain(['RVA = ' + (kind.value === 'x64dbg' ? 'x64dbg address − x64dbg base' : kind.value === 'ghidra' ? 'Ghidra address − Ghidra base' : 'the value itself') + ' = ' + Num.hex(rva) + '.',
+          'Ghidra loads the program at its preferred base; Windows (ASLR) picks a new base each run, which x64dbg shows. The RVA is the same in both, so add it to the other base.',
+          'Restarting the program in x64dbg can change its base: update the base, not your notes.']));
+    });
+  }
+
   const list = [
     { id: 'numbers', chapter: 3, title: 'Number converter', about: 'Hex, decimal, binary and signed values of one number', render: numbers },
     { id: 'byte-order', chapter: 3, title: 'Byte order', about: 'Read bytes from a dump as a little-endian value', render: byteOrder },
@@ -320,6 +358,8 @@ const Tools = (() => {
     { id: 'rflags', chapter: 4, title: 'RFLAGS decoder', about: 'The flag bits in an RFLAGS value', render: rflags },
     { id: 'addresses', chapter: 2, title: 'Offsets and addresses', about: 'Convert between an address (VA) and its offset from the image base (RVA)', render: addresses },
     { id: 'address-kinds', chapter: 6, title: 'RVA, VA and file offset', about: 'Where a byte is in memory and where it is in the .exe on disk, worked out from the section table', render: addressKinds },
+    { id: 'extend', chapter: 5, title: 'Zero and sign extension', about: 'What movzx and movsx make of a byte or word, and what that says about the C type', render: extend },
+    { id: 'debugger-addresses', chapter: 8, title: 'Ghidra and x64dbg addresses', about: 'Convert between Ghidra, x64dbg and RVA when ASLR moves the program', render: debuggerAddresses },
     { id: 'rip-relative', chapter: 5, title: 'RIP-relative target', about: 'Work out where [rip+disp] points', render: ripRelative },
     { id: 'short-jump', chapter: 5, title: 'Jump decoder and patches', about: 'Decode a conditional jump and list same-length patches', render: shortJump },
   ];

@@ -2,6 +2,7 @@
 //   #/                      programs            #/p/<id>              a program's notes (editable)
 //   #/p/<id>/guide          guided analysis     #/p/<id>/connections  how the records link up
 //   #/p/<id>/map            every recorded address, in order (RVA, VA, file offset)
+//   #/p/<id>/sessions       snapshots of the notes, and what changed between them
 //   #/p/<id>/report         the notes as a Markdown report
 //   #/tools                 calculators and predict-first practice      #/search?q=...  #/glossary  #/settings
 // Notes are saved to the server as you type (one JSON file per program).
@@ -17,7 +18,7 @@
 // added, give it a default in migrate() (here) or migrateModel() (model.js).
 'use strict';
 
-const COURSE_CHAPTERS = 6;
+const COURSE_CHAPTERS = 8;
 const STATUSES = [['triage', 'Triage'], ['analysis', 'Analysis'], ['solved', 'Solved'], ['parked', 'Parked']];
 const EXPORT_FORMAT = 'note-atlas-export';
 
@@ -139,7 +140,7 @@ function blankProgram(name, extra) {
 // Fills in anything an older notes file lacks. Never removes fields, so nothing typed is lost.
 function migrate(doc) {
   doc.tags = Array.isArray(doc.tags) ? doc.tags : [];
-  doc.target = Object.assign({ file: '', size: '', sha256: '', date: '', analyst: '', goal: '', imageBase: '0x140000000', kind: '', machine: '', subsystem: '', entry: '', timestamp: '' }, doc.target || {});
+  doc.target = Object.assign({ file: '', size: '', sha256: '', date: '', analyst: '', goal: '', imageBase: '0x140000000', kind: '', machine: '', subsystem: '', entry: '', timestamp: '', runtimeBase: '' }, doc.target || {});
   doc.triage = Object.assign({ kind: '', sections: '', packed: 'unsure', packedWhy: '', imports: '', strings: '', firstRun: '' }, doc.triage || {});
   doc.answer = Object.assign({ text: '', proof: '' }, doc.answer || {});
   for (const s of SECTIONS) if (s.table && !Array.isArray(doc[s.id])) doc[s.id] = [];
@@ -198,11 +199,22 @@ function addrHint(doc, value) {
   const k = Addr.key(value);
   if (k == null) return '';
   let s = 'VA ' + Addr.va(value, doc.target.imageBase);
+  const rb = reached() >= 8 ? Num.parse(doc.target.runtimeBase, true) : null;
+  if (rb != null) s += ' · x64dbg ' + Num.hex(rb + k);
   if (reached() >= 6 && doc.sections.length) {
     const fo = AddrKinds.fileOffset(doc, k);
     s += fo.off != null ? ' · file ' + Num.hex(fo.off) : ' · no file offset';
   }
   return s;
+}
+
+// Turns what the learner typed into an RVA: a Ghidra VA (image base + RVA), or, from Chapter 8, an
+// x64dbg address from this session (runtime base + RVA). Anything else is taken as an RVA.
+function toRva(doc, text) {
+  const v = Num.parse(text, true);
+  const rb = Num.parse(doc.target.runtimeBase, true);
+  if (v != null && rb != null && rb > 0n && v >= rb && v < rb + 0x10000000n) return Num.hex(v - rb);
+  return Addr.normalize(text, doc.target.imageBase);
 }
 
 function editor(obj, key, type, opts) {
@@ -232,7 +244,7 @@ function editor(obj, key, type, opts) {
     const hint = h('span', { class: 'va', title: 'The address with the image base (VA), and where the bytes are in the file' });
     const show = () => { hint.textContent = doc ? addrHint(doc, obj[key]) : ''; };
     i.placeholder = opts.placeholder || 'RVA, or paste a VA';
-    i.addEventListener('change', () => { const n = Addr.normalize(i.value, doc.target.imageBase); if (n !== i.value) { i.value = n; set(n); } show(); });
+    i.addEventListener('change', () => { const n = toRva(doc, i.value); if (n !== i.value) { i.value = n; set(n); } show(); });
     show();
     return h('span', { class: 'addr' }, i, hint);
   }
@@ -283,6 +295,7 @@ function relName(rel, dir) {
   if (rel === 'xref') return dir === 'in' ? 'referenced by' : 'references';
   if (rel === 'supports') return dir === 'in' ? 'supported by' : 'supports';
   if (rel === 'contradicts') return dir === 'in' ? 'contradicted by' : 'contradicts';
+  if (rel === 'calls') return dir === 'in' ? 'called by' : 'calls';
   if (rel === 'inside') return 'inside / contains';
   return rel === 'related' ? 'related to' : rel;
 }
@@ -371,6 +384,7 @@ function tableSection(sec) {
     h('button', { class: 'btn', onclick: () => { rows.push(blank()); changed(); rerender(sec.id); focusLast(sec.id); } }, 'Add a row'),
     sec.filter ? h('label', { class: 'inline' }, h('input', { type: 'checkbox', checked: !!ui.only, onchange: e => { ui.only = e.target.checked; rerender(sec.id); } }), ' Only the ticked ones') : null,
     sec.id === 'strings' ? h('button', { class: 'btn', onclick: pickStrings }, 'Pick strings from the file…') : null,
+    (sec.id === 'functions' || sec.id === 'strings') && reached() >= 7 ? h('button', { class: 'btn', onclick: importFromGhidra, title: 'Import an export from atlas\\ghidra\\ExportToAtlas.java (Chapter 7)' }, 'Import from Ghidra…') : null,
     sec.id === 'patches' ? h('span', { class: 'hint' }, 'A row turns red when the new bytes are a different length.') : null,
     h('span', { class: 'hint' }, rows.length + ' row' + (rows.length === 1 ? '' : 's')));
   return [h('div', { class: 'table-wrap' }, h('table', { class: 'edit' },
@@ -486,7 +500,8 @@ function sectionBody(sec) {
       kv(d.target, [['file', 'File', 'mono', { placeholder: 'bin/chNN/name.exe' }], ['size', 'Size (bytes)', 'mono'], ['sha256', 'SHA-256', 'mono'],
         ['date', 'Date'], ['analyst', 'Analyst'], ['goal', 'Goal', 'area', { placeholder: 'What you were asked to find' }],
         ['kind', 'Kind', 'mono'], ['machine', 'Machine', 'mono'], ['subsystem', 'Subsystem', 'mono'], ['imageBase', 'Image base', 'mono'],
-        ['entry', 'Entry point (RVA)', 'mono'], ['timestamp', 'Build time stamp', 'mono']]),
+        ['entry', 'Entry point (RVA)', 'mono'], ['timestamp', 'Build time stamp', 'mono'],
+        reached() >= 8 ? ['runtimeBase', 'x64dbg base (this run)', 'mono', { placeholder: 'the .exe\'s base in x64dbg\'s Symbols tab, such as 00007FF6A1B20000' }] : null].filter(Boolean)),
       h('div', { class: 'table-tools' }, h('button', { class: 'btn btn-primary', onclick: readFile }, 'Read the file…'),
         h('span', { class: 'hint' }, 'Fills in the size, hash, kind, sections and imports from the .exe. The file stays on your PC.'))];
     case 'triage': return [kv(d.triage, [
@@ -759,7 +774,7 @@ function programHeader(d, active) {
     h('nav', { class: 'tabs' }, tab('#/p/' + d.id, 'Notes', 'notes'),
       tab('#/p/' + d.id + '/guide', d.guide.active ? 'Guide ' + gp.done + '/' + gp.total : 'Guide', 'guide'),
       tab('#/p/' + d.id + '/connections', 'Connections', 'connections'),
-      tab('#/p/' + d.id + '/map', 'Address map', 'map'), tab('#/p/' + d.id + '/report', 'Report', 'report'),
+      tab('#/p/' + d.id + '/map', 'Address map', 'map'), tab('#/p/' + d.id + '/sessions', 'Sessions', 'sessions'), tab('#/p/' + d.id + '/report', 'Report', 'report'),
       h('span', { class: 'grow' }),
       h('button', { class: 'btn-link', onclick: () => download(d.id + '.md', toMarkdown(d), 'text/markdown') }, 'Export .md'),
       h('button', { class: 'btn-link', onclick: () => exportPrograms([d.id]) }, 'Export .json'),
@@ -772,6 +787,8 @@ async function openProgram(id) {
   const doc = await api('GET', 'programs/' + encodeURIComponent(id));
   const before = doc.schema || 1;
   state.doc = migrate(doc); state.id = id; state.conflict = false; state.ui = {};
+  // The notes as they were before this session (after migration, so record ids match later ones).
+  Sessions.autoSnapshot(JSON.parse(JSON.stringify(state.doc)));
   if (before < SCHEMA) changed();   // save the upgraded notes once
   renderSidebar();
   return state.doc;
@@ -851,10 +868,51 @@ function viewConnections() {
   const lonely = recs.filter(r => ['strings', 'evidence', 'branches', 'hypotheses'].includes(r.list) && !connections(d, r.uid).length);
   main().replaceChildren(h('article', { class: 'markdown-body' }, programHeader(d, 'connections'),
     h('p', { class: 'muted' }, 'How your records link up: a string leads to the function that uses it, the function contains a branch, the branch decides the outcome, and evidence supports or contradicts each step. Links you add are shown with ×; "auto" ones come from RVAs (a record inside a function\'s range, or at the same RVA).'),
+    h('h2', {}, 'Investigation graph'), Graph.render(d, goToRecord),
     h('h2', {}, 'Functions'), fnCards.length ? fnCards : h('p', { class: 'muted' }, 'No functions yet. Add them on the Notes tab, with their RVA and where they end, to see what lies inside them.'),
     h('h2', {}, 'Hypotheses and their evidence'), hypCards.length ? h('ul', {}, hypCards) : h('p', { class: 'muted' }, 'No hypotheses yet.'),
     h('h2', {}, 'Not linked yet'), lonely.length ? h('ul', {}, lonely.map(r => item(r))) : h('p', { class: 'muted' }, 'Every string, branch, hypothesis and evidence item is linked to something.')));
   setSaveStatus(saveSoon.pending() ? 'Unsaved changes' : 'Saved');
+}
+
+// --- sessions: snapshots and what changed ------------------------------------------------
+async function viewSessions() {
+  const d = state.doc;
+  const body = h('div');
+  main().replaceChildren(h('article', { class: 'markdown-body' }, programHeader(d, 'sessions'),
+    h('p', { class: 'muted' }, 'A snapshot keeps the notes as they were at one moment. The Atlas takes one when you come back to a program after a break, and you can take one yourself. Compare two to see how your understanding changed: new findings, revised conclusions, confidence raised, hypotheses refuted.'),
+    body));
+  setSaveStatus(saveSoon.pending() ? 'Unsaved changes' : 'Saved');
+  const label = h('input', { type: 'text', placeholder: 'Label, such as "before x64dbg"', 'aria-label': 'Snapshot label' });
+  let snaps = [];
+  const load = async () => { try { snaps = await Sessions.list(d.id); } catch (e) { snaps = []; } };
+  await load();
+  const take = async () => { saveSoon.flush(); await Sessions.take(JSON.parse(JSON.stringify(d)), label.value); label.value = ''; await load(); draw(); };
+  const result = h('div');
+  const nameOf = s => { const t = Sessions.when(s.name); return t ? t.toLocaleString() : s.name; };
+  const draw = () => {
+    const optsA = snaps.map(s => h('option', { value: s.name }, nameOf(s)));
+    const selA = h('select', { 'aria-label': 'From' }, optsA), selB = h('select', { 'aria-label': 'To' }, h('option', { value: '' }, 'Now'), snaps.map(s => h('option', { value: s.name }, nameOf(s))));
+    if (snaps.length) selA.value = snaps[snaps.length - 1].name;
+    const run = async () => {
+      result.replaceChildren(h('p', { class: 'muted' }, 'Comparing…'));
+      try {
+        const a = await Sessions.get(d.id, selA.value);
+        const b = selB.value ? (await Sessions.get(d.id, selB.value)).doc : d;
+        const r = Sessions.compare(a.doc, b);
+        result.replaceChildren(h('p', {}, h('strong', {}, Sessions.summary(r)), (a.label ? ' since "' + a.label + '"' : '') + '.'), Sessions.render(r));
+      } catch (e) { result.replaceChildren(h('p', { class: 'warn' }, e.message)); }
+    };
+    body.replaceChildren(
+      h('div', { class: 'table-tools' }, label, h('button', { class: 'btn', onclick: take }, 'Take a snapshot now')),
+      snaps.length ? h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Snapshot'), h('th', {}, 'Size'))),
+        h('tbody', {}, snaps.slice().reverse().map(s => h('tr', {}, h('td', {}, nameOf(s)), h('td', {}, Math.round(s.size / 1024) + ' KB')))))
+        : h('p', { class: 'muted' }, 'No snapshots yet. The first one is taken when you return to this program after a break, or take one now.'),
+      snaps.length ? h('div', { class: 'table-tools' }, h('span', {}, 'Compare'), selA, h('span', {}, 'with'), selB, h('button', { class: 'btn btn-primary', onclick: run }, 'Compare')) : null,
+      result);
+    if (snaps.length) run();
+  };
+  draw();
 }
 
 // Every address recorded anywhere in a program, in order, placed in its section.
@@ -882,15 +940,17 @@ function viewMap() {
   const d = state.doc;
   const rows = addressMap(d);
   const withFile = reached() >= 6;
+  const rb = reached() >= 8 ? Num.parse(d.target.runtimeBase, true) : null;
   main().replaceChildren(h('article', { class: 'markdown-body' }, programHeader(d, 'map'),
     h('p', { class: 'muted' }, 'Every RVA in these notes, lowest first, with the section it falls in. VA = image base ', h('code', {}, d.target.imageBase || '0x140000000'), ' + RVA',
       withFile ? '; the file offset comes from the section table (read the file to fill it).' : '.'),
     h('p', { class: 'hint' }, help('RVA'), ' RVA ', help('VA'), ' VA ', withFile ? [help('File offset'), ' file offset'] : null),
-    rows.length ? h('table', {}, h('thead', {}, h('tr', {}, ['RVA', 'VA', withFile ? 'File offset' : null, 'Section', 'What', 'Label', 'Note'].filter(Boolean).map(x => h('th', {}, x)))),
+    rows.length ? h('table', {}, h('thead', {}, h('tr', {}, ['RVA', 'VA', rb != null ? 'x64dbg (this run)' : null, withFile ? 'File offset' : null, 'Section', 'What', 'Label', 'Note'].filter(Boolean).map(x => h('th', {}, x)))),
       h('tbody', {}, rows.map(r => {
         const fo = withFile ? AddrKinds.fileOffset(d, r.k) : null;
         return h('tr', {}, h('td', {}, r.uid ? h('a', { href: '#', onclick: e => { e.preventDefault(); goToRecord(r.uid); } }, h('code', {}, r.offset)) : h('code', {}, r.offset)),
           h('td', {}, h('code', {}, Addr.va(r.offset, d.target.imageBase))),
+          rb != null ? h('td', {}, h('code', {}, Num.hex(rb + r.k))) : null,
           withFile ? h('td', { title: fo.why }, fo.off != null ? h('code', {}, Num.hex(fo.off)) : h('span', { class: 'hint' }, '—')) : null,
           h('td', {}, r.section ? h('code', {}, r.section) : ''), h('td', {}, r.source), h('td', {}, r.label ? h('code', {}, r.label) : ''), h('td', {}, r.note || ''));
       })))
@@ -1161,9 +1221,9 @@ async function route() {
   document.querySelectorAll('.side-links a').forEach(a => a.classList.toggle('active', hash.startsWith(a.getAttribute('href')) && a.getAttribute('href') !== '#/' || (hash === '#/' && a.getAttribute('href') === '#/')));
   try {
     let m;
-    if ((m = hash.match(/^#\/p\/([a-z0-9_-]+)(?:\/(map|report|guide|connections))?$/))) {
+    if ((m = hash.match(/^#\/p\/([a-z0-9_-]+)(?:\/(map|report|guide|connections|sessions))?$/))) {
       await openProgram(m[1]);
-      ({ map: viewMap, report: viewReport, guide: viewGuide, connections: viewConnections }[m[2]] || viewNotes)();
+      ({ map: viewMap, report: viewReport, guide: viewGuide, connections: viewConnections, sessions: viewSessions }[m[2]] || viewNotes)();
       window.scrollTo(0, 0);
     } else if (hash === '#/tools') { saveSoon.flush(); viewTools(); }
     else if (hash.startsWith('#/search')) { saveSoon.flush(); const q = decodeURIComponent((hash.split('q=')[1] || '')); await viewSearch(q); }

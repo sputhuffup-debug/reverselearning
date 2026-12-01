@@ -79,7 +79,7 @@ Write-Host "Kit layout ($Kit)"
 foreach ($f in @('ghidra\ghidraRun.bat', 'ghidra\support\analyzeHeadless.bat', 'jdk\bin\java.exe',
                  'x64dbg\x64\x64dbg.exe', 'x64dbg\x32\x32dbg.exe', 'w64devkit\bin\gcc.exe', 'w64devkit32\bin\gcc.exe',
                  'Ghidra.cmd', 'x64dbg.cmd', 'x32dbg.cmd', 'Devkit.cmd', 'Devkit32.cmd', 'data\fix-ghidra-paths.ps1',
-                 'Atlas.cmd', 'atlas\Start-Atlas.ps1', 'atlas\app\index.html', 'atlas\app\app.js', 'atlas\glossary.md', 'notes')) {
+                 'Atlas.cmd', 'atlas\Start-Atlas.ps1', 'atlas\app\index.html', 'atlas\app\app.js', 'atlas\glossary.md', 'atlas\ghidra\ExportToAtlas.java', 'notes')) {
     Write-Result (Test-Path -LiteralPath (Join-Path $Kit $f)) "exists: $f"
 }
 
@@ -355,6 +355,47 @@ if ($Headless) {
             $tail = (($text -split "`n") | Where-Object { $_ -match 'ERROR|Exception|\.java>' } | Select-Object -Last 30) -join "`n"
             Write-Result ($p.ExitCode -eq 0 -and $missing.Count -eq 0) "script $($sc.Name) ($($sc.Script) on $($sc.Program))" `
                 "(exit $($p.ExitCode); missing: $($missing -join ' | '))`n$tail"
+        }
+    }
+}
+
+# --- Note Atlas export script (with -Headless) ------------------------------------
+# atlas\ghidra\ExportToAtlas.java writes functions, strings and their XREFs as JSON for the Atlas.
+if ($Headless) {
+    Write-Host "Note Atlas export from Ghidra"
+    $exe = $exes['ch07/ex1']
+    $atlasScripts = Join-Path $Kit 'atlas\ghidra'
+    if (-not $exe) { Write-Result $false 'ExportToAtlas.java' '(ch07/ex1 was not built)' }
+    elseif (-not (Test-Path -LiteralPath (Join-Path $atlasScripts 'ExportToAtlas.java'))) { Write-Result $false 'ExportToAtlas.java is in the kit' "(missing in $atlasScripts)" }
+    else {
+        $projDir = Join-Path $OutDir 'atlas-proj'
+        New-Item -ItemType Directory $projDir -Force | Out-Null
+        $json = Join-Path $OutDir 'ex1.atlas.json'
+        $log = Join-Path $OutDir 'atlas-export.log'
+        $nul = Join-Path $OutDir 'empty.in'
+        if (-not (Test-Path -LiteralPath $nul)) { [IO.File]::WriteAllBytes($nul, [byte[]]@()) }
+        $env:JAVA_HOME = Join-Path $Kit 'jdk'
+        $p = Start-Process -FilePath 'cmd.exe' -NoNewWindow -Wait -PassThru -RedirectStandardOutput $log -RedirectStandardInput $nul `
+                -ArgumentList '/c', ("`"`"$Kit\ghidra\support\analyzeHeadless.bat`" `"$projDir`" atlas -import `"$exe`" " +
+                                     "-scriptPath `"$atlasScripts`" -postScript ExportToAtlas.java `"$json`" -deleteProject`"")
+        $text = Get-Content -LiteralPath $log -Raw
+        if ($null -eq $text) { $text = '' }
+        $tail = (($text -split "`n") | Where-Object { $_ -match 'ERROR|Exception|\.java>' } | Select-Object -Last 30) -join "`n"
+        Write-Result ($p.ExitCode -eq 0 -and $text -match 'Atlas export: \d+ functions') 'ExportToAtlas.java runs headless on ch07/ex1' "(exit $($p.ExitCode))`n$tail"
+        $data = $null
+        if (Test-Path -LiteralPath $json) { try { $data = Get-Content -LiteralPath $json -Raw | ConvertFrom-Json } catch { $data = $null } }
+        Write-Result ($null -ne $data -and $data.format -eq 'ghidra-atlas-import' -and $data.version -eq 1) 'it writes valid JSON in the import format'
+        if ($null -ne $data) {
+            $fnRvas = @($data.functions | ForEach-Object { $_.rva })
+            Write-Result ($data.imageBase -eq '0x140000000') 'the image base is 0x140000000' "($($data.imageBase))"
+            Write-Result ($fnRvas.Count -ge 5 -and @($fnRvas | Where-Object { $_ -notmatch '^0x[0-9a-f]+$' }).Count -eq 0) 'functions are listed with RVAs' "($($fnRvas.Count) functions)"
+            $granted = @($data.strings | Where-Object { $_.text -eq 'Access granted!' })
+            Write-Result ($granted.Count -eq 1) 'the string "Access granted!" is exported' "(found $($granted.Count))"
+            if ($granted.Count -eq 1) {
+                $refs = @($granted[0].refs)
+                Write-Result ($refs.Count -ge 1 -and @($refs | Where-Object { $fnRvas -notcontains $_ }).Count -eq 0) 'its XREF names the function that uses it' "(refs: $($refs -join ', '))"
+            }
+            Write-Result ($data.sha256 -match '^[0-9a-f]{64}$') 'the SHA-256 is exported' "($($data.sha256))"
         }
     }
 }

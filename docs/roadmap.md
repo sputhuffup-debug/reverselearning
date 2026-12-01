@@ -138,7 +138,7 @@ A chapter is done when:
 | --- | --- | --- |
 | Kit and CI | Portable kit (64-bit and 32-bit toolchains), launchers with logs, Windows CI | Done |
 | Parts 1 to 6 | Chapters 1 to 23, six checkpoints | Done |
-| Note Atlas | The kit's investigation companion (`Atlas.cmd`), covering Chapters 1 to 6. Atlas 2 added evidence records, three-level confidence with revision history, links between records and a Connections view, RVA, VA and file offset, explaining calculators with predict-first practice, the journal template, guided analysis, hand-drawn control-flow diagrams, contextual glossary help, attachments and a versioned export | Done; grows with each chapter |
+| Note Atlas | The kit's investigation companion (`Atlas.cmd`), covering Chapters 1 to 8. Phase 3 added the Ghidra import (`ExportToAtlas.java`, tested headless in CI), session snapshots and comparison, the investigation graph, x64dbg addresses and the extension calculator. Atlas 2 added evidence records, three-level confidence with revision history, links between records and a Connections view, RVA, VA and file offset, explaining calculators with predict-first practice, the journal template, guided analysis, hand-drawn control-flow diagrams, contextual glossary help, attachments and a versioned export | Done; grows with each chapter |
 | Beginner revisions | Chapter 0 (C refresher), a first win in Chapter 1, C-to-assembly bridges and visual memory (Chapters 3 to 6), the decoy exercise (Chapter 9), compiler variation (Chapter 11), tool diagrams, glossary, idioms, troubleshooting, "Why am I learning this?" | Done |
 | Beginner testing | Rounds with beginner, intermediate and experienced testers, per [beginner-testing.md](beginner-testing.md) | Not started |
 | Real screenshots | Annotated Ghidra and x64dbg screenshots from the lab VM, per [screenshots.md](screenshots.md), to join the layout diagrams | Not started |
@@ -157,8 +157,8 @@ Work on the kit that supports the course, in priority order.
 | 32-bit toolchain in the kit (`w64devkit32\`, `Devkit32.cmd`), built and run in CI | Chapter 27 | Done |
 | CI runs solution scripts with `analyzeHeadless -postScript` and checks their output | Chapter 23 | Done (`scripts.psd1`) |
 | Note Atlas: a local web app for analysis notes (JSON per program in `notes\`), with the course's calculators; tested in CI from the repo and the kit | Chapters 1 to 5 | Done |
-| Note Atlas: extend to Chapters 7 to 23 (for example a stack frame and calling-convention notes part in Chapter 10, struct layouts in Chapter 19, a script log in Chapter 23) | Chapters 7 to 23 | Not started |
-| Note Atlas Phase 3: a Ghidra script that exports functions, strings and cross-references for the Atlas to import (tested headless in CI); comparing analysis sessions; a visual investigation graph; more address conversions | Chapter 7 onward, and 23 for the script | Not started |
+| Note Atlas: extend to Chapters 9 to 23 (for example a stack frame and calling-convention notes part in Chapter 10, struct layouts in Chapter 19, a script log in Chapter 23) | Chapters 9 to 23 | Not started |
+| Note Atlas Phase 3: Ghidra import script, session snapshots and comparison, investigation graph, x64dbg addresses | Chapters 7 and 8 | Done |
 | Version-aware updates: `data\versions.json`, `-Update`, `-Check` | | Not started |
 | Check every chapter's Ghidra and x64dbg menus and shortcuts, and its sample outputs, against the versions the kit installs (Ghidra 12.2, x64dbg 2026.05, w64devkit GCC 16.2) | Chapters 2 to 23 | Started (Chapter 2's section list and import helper fixed) |
 | Show the repo's script folders in Ghidra's Script Manager (Script Directories), set up by `Ghidra.cmd` | Chapter 23 | Not started |

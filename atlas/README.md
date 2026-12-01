@@ -47,18 +47,35 @@ Every record (function, string, address, branch, hypothesis, evidence, listing, 
 
 The **Connections** tab shows the investigation as a network: each function with its strings, addresses, branches, hypotheses and evidence; each hypothesis with the evidence for and against it; and the records that aren't linked to anything yet.
 
+### Importing from Ghidra (Chapter 7)
+
+`atlas\ghidra\ExportToAtlas.java` is a Ghidra script that writes what Ghidra found to a JSON file: the image base and SHA-256, every function (RVA, end, name, thunk or not, the functions it calls) and every defined string (RVA, text, encoding, and the functions that reference it). Add the kit's `atlas\ghidra` folder in the Script Manager's Script Directories and run it, or headless:
+
+```bat
+ghidra\support\analyzeHeadless.bat C:\tmp\proj p -import bin\ch07\ex1.exe -scriptPath atlas\ghidra -postScript ExportToAtlas.java C:\tmp\ex1.atlas.json
+```
+
+**Import from Ghidra…** (under Functions or Strings) reads the file. You tick the strings that matter; the functions that reference them are imported and linked to them (*references*), optionally with every other function and the *calls* links between functions. It warns when the SHA-256 differs from your Target's, and never changes what you wrote: an existing function keeps your name, purpose and confidence, and only empty fields are filled. A journal entry records the import. The file's format is `{ "format": "ghidra-atlas-import", "version": 1, "program", "imageBase", "sha256", "functions": [{ "rva", "end", "name", "thunk", "calls" }], "strings": [{ "rva", "text", "encoding", "refs" }] }`. CI runs the script headless on Chapter 7's `ex1` and checks the result.
+
+### Sessions
+
+A **snapshot** keeps a program's notes as they were at one moment, in `notes\snapshots\<program>\`. The Atlas takes one when you open a program after a break of four hours or more (the notes before this session), and **Take a snapshot now** takes one with a label. The **Sessions** tab compares two snapshots, or a snapshot with now: records added and removed, and each changed field (confidence raised, a purpose rewritten, a hypothesis refuted, links added).
+
 ### Addresses: RVA, VA and file offset
 
 - **RVA** (relative virtual address): an offset from the image base, such as `0x14d4`. The notes store RVAs, because they don't change between runs or tools.
 - **VA** (virtual address): image base + RVA, such as `0x1400014d4` in Ghidra. x64dbg shows a different VA each run (ASLR), but the same RVA.
 - **File offset**: where the bytes are in the `.exe` on disk. It is not the RVA; it comes from the section table. From Chapter 6 the Atlas shows it under each RVA, in the Address map and for patch plans.
 
+From Chapter 8, a program's Target also takes the **x64dbg base (this run)**: every RVA then shows its x64dbg address, the Address map gains an x64dbg column, and an x64dbg address pasted into an RVA field converts too. The **Ghidra and x64dbg addresses** tool converts between the three.
+
 Type an RVA, or paste a VA and the Atlas converts it. The **RVA, VA and file offset** tool (Chapter 6) converts any of the three and explains the steps. The **?** buttons next to field names open the glossary entry for the term.
 
 ### Other pages
 
 - **Guide:** optional guided analysis in seven steps (identify the executable; inspect format, sections, imports and strings; run it; find interesting functions; form hypotheses; gather evidence and test them; document conclusions). Each step explains the task, links its chapter, has a checklist, buttons to the parts where the findings go, and its own notes. Turn it on when you create a program, or later; leave it at any time.
-- **Connections:** see above.
+- **Connections:** see above, plus the **investigation graph**: strings, functions, branches, hypotheses and evidence in columns, joined by their links (green supports, red contradicts, blue references or calls, dashed worked out from RVAs). Click a box to go to it.
+- **Sessions:** snapshots and what changed between them.
 - **Address map:** every RVA in a program's notes, lowest first, with its VA, file offset (Chapter 6) and section.
 - **Report:** the notes as one Markdown page, including evidence, links, earlier conclusions, diagrams and journal entries; **Export .md** saves it.
 - **Search:** every program at once. An address matches as an RVA or a VA.
@@ -76,6 +93,7 @@ notes\
   programs\<id>.json.bak   the copy before the last save
   deleted\<id>-<time>.json programs you deleted
   attachments\<id>\<name>  screenshots and text files attached to evidence
+  snapshots\<id>\<time>.json  session snapshots
 ```
 
 Nothing in `notes\` is ever removed, by the app or by the kit's build script, and an attachment is never overwritten. Copy the folder to back it up; **Export all notes** saves every program and its attachments in one JSON file, and **Import notes** reads one back.
@@ -126,4 +144,4 @@ The build script copies `atlas\` into the kit and refreshes changed files on eve
 - **Lightweight and local.** A PowerShell server, a browser app with no dependencies, JSON files, Markdown exports. No database or cloud service until a concrete need appears.
 - **Teach, don't just answer.** Calculators explain their results and ask for a prediction first; the guide explains why each step matters.
 
-Planned next (Phase 3 of the [proposal](../docs/roadmap.md)): importing functions, strings and cross-references from Ghidra with a script, comparing analysis sessions, and a visual investigation graph.
+Phases 1 to 3 of the Atlas proposal are in: evidence, confidence, links, address kinds, explaining calculators, the journal template, guided analysis, diagrams, attachments, versioned exports, the Ghidra import, sessions and the investigation graph. What comes next grows with the course chapters; see the [roadmap](../docs/roadmap.md).

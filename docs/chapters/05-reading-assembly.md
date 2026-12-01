@@ -659,11 +659,11 @@ Question 8 in [Check yourself](#check-yourself) patches the worked example. Do t
 
 ## In the Note Atlas
 
-The Note Atlas (`Atlas.cmd`) gains three things with this chapter:
+The Note Atlas (`Atlas.cmd`) gains these things with this chapter:
 
 - **Listings**, in a program's notes: paste a listing beside the C you read back from it, with notes. Exercise 5.5's `main` belongs there.
 - **Patch plans**, in a program's notes: the bytes now and the new bytes of each patch. A row turns red if the lengths differ. Record Exercise 5.6's plan there.
-- On the **Tools** page: **RIP-relative target** works out where `[rip+disp]` points, and **Jump decoder and patches** decodes a conditional jump's bytes and lists the patches of the same length.
+- On the **Tools** page: **RIP-relative target** works out where `[rip+disp]` points, **Jump decoder and patches** decodes a conditional jump's bytes and lists the patches of the same length, and **Zero and sign extension** shows what `movzx` and `movsx` make of a byte or word, and what that says about the C type.
 
 ## Check yourself
 

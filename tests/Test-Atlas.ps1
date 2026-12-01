@@ -114,7 +114,7 @@ try {
     $r = Invoke-Http GET '/'
     Write-Result ($r.Status -eq 200 -and $r.Body -match '<title>Note Atlas</title>' -and $r.Type -match 'text/html') 'GET / serves index.html'
     Write-Result ($r.Csp -match "default-src 'self'") 'pages carry a Content-Security-Policy'
-    foreach ($f in 'app.js', 'atlas.css', 'markdown.js', 'pe.js', 'tools.js', 'util.js', 'model.js', 'flow.js', 'guide.js', 'quiz.js', 'icon.svg') {
+    foreach ($f in 'app.js', 'atlas.css', 'markdown.js', 'pe.js', 'tools.js', 'util.js', 'model.js', 'flow.js', 'guide.js', 'quiz.js', 'sessions.js', 'graph.js', 'import.js', 'icon.svg') {
         $r = Invoke-Http GET "/$f"
         Write-Result ($r.Status -eq 200) "GET /$f" "($($r.Status))"
     }
@@ -172,6 +172,24 @@ try {
     }
     $r = Invoke-HttpBody PUT '/api/attachments/ch02-sample/x.png' $png @{}
     Write-Result ($r.Status -eq 403) 'an attachment without X-Atlas is refused' "($($r.Status))"
+
+    Write-Host "Session snapshots"
+    $r1 = Invoke-Http POST '/api/snapshots/ch02-sample' '{"label":"first","revision":2,"doc":{"id":"ch02-sample"}}'
+    $r2 = Invoke-Http POST '/api/snapshots/ch02-sample' '{"label":"second","revision":2,"doc":{"id":"ch02-sample"}}'
+    Write-Result ($r1.Status -eq 200 -and $r2.Status -eq 200 -and $r1.Body -ne $r2.Body) 'two snapshots in the same second get different names' "($($r1.Body) / $($r2.Body))"
+    $snapDir = Join-Path $notes 'snapshots\ch02-sample'
+    Write-Result (@(Get-ChildItem -LiteralPath $snapDir -Filter '*.json').Count -eq 2) 'both are kept in snapshots\<id>\'
+    $r = Invoke-Http GET '/api/snapshots/ch02-sample'
+    Write-Result ($r.Status -eq 200 -and ([regex]::Matches($r.Body, '"name"')).Count -eq 2) 'GET lists the snapshots' "($($r.Body))"
+    $first = ($r1.Body | ConvertFrom-Json).name
+    $r = Invoke-Http GET "/api/snapshots/ch02-sample/$first"
+    Write-Result ($r.Status -eq 200 -and $r.Body -match '"first"') 'GET returns a snapshot' "($($r.Status))"
+    foreach ($bad in '/api/snapshots/ch02-sample/..%5cprograms%5cch02-sample', '/api/snapshots/ch02-sample/not-a-name') {
+        $r = Invoke-Http GET $bad
+        Write-Result (@(400, 403, 404) -contains $r.Status) "GET $bad is refused" "($($r.Status))"
+    }
+    $r = Invoke-Http POST '/api/snapshots/ch02-sample' 'not json'
+    Write-Result ($r.Status -eq 400) 'a snapshot that is not JSON is refused' "($($r.Status))"
 
     Write-Host "Refused requests"
     $r = Invoke-Http PUT '/api/programs/x1' '{"revision":1,"id":"x1","name":"x"}' @{}
