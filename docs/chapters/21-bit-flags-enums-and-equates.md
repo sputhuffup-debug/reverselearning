@@ -10,7 +10,7 @@ File formats, network protocols and Windows APIs are full of flag words and pack
 
 A file header's flags word or a Windows API's options argument packs many yes-or-no settings into one integer. The compiled code shows only lines such as `and eax, 0xfffffffb` or `shr eax, 12`. Without the patterns, those lines are noise. With them, you can say which options a check needs and which bits a function changes.
 
-Enums are the same problem in another form. A user's role or a device's state becomes a small number in the code. Naming those numbers in Ghidra turns `case 2:` into `case BLUE:`, and the rest of the function reads more easily.
+Enums are the same problem in another form. A user's role or a device's state becomes a small number in the code. Naming those numbers in Ghidra turns `case 2:` into `case BLUE:`, and the rest of the function becomes readable.
 
 **New terms:** [bit flag](../glossary.md#bit-flag), [mask](../glossary.md#mask), [packed field](../glossary.md#packed-field), [enum](../glossary.md#enum), [equate](../glossary.md#equate), [magic constant](../glossary.md#magic-constant)
 
