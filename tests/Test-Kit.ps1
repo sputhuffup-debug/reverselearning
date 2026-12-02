@@ -277,6 +277,19 @@ foreach ($chDir in Get-ChildItem -LiteralPath $LabSource -Directory | Where-Obje
     }
 }
 
+# --- Java programs (Chapter 22's labs) -------------------------------------------
+# Each lab\solutions\chNN\java.psd1 lists Java sources (in that folder) to run with the kit's JDK as
+# single-file programs (java File.java args); each passes like a practice-program check.
+$javaExe = Join-Path $Kit 'jdk\bin\java.exe'
+foreach ($jf in @(Get-ChildItem -LiteralPath (Join-Path $LabSource 'solutions') -Recurse -Filter 'java.psd1' -ErrorAction SilentlyContinue)) {
+    Write-Host "Java programs: $(Split-Path $jf.DirectoryName -Leaf)"
+    foreach ($c in @((Import-PowerShellDataFile -LiteralPath $jf.FullName).Java)) {
+        $src = Join-Path $jf.DirectoryName $c.Source
+        if (-not (Test-Path -LiteralPath $src)) { Write-Result $false "java $($c.Name)" "(missing $src)"; continue }
+        Test-Program "java $($c.Name)" $javaExe @($c.Input) $c.Exit $c.Expect (@($src) + @($c.Args))
+    }
+}
+
 # --- Ghidra headless import (optional, takes a minute or two) -------------------
 if ($Headless) {
     Write-Host "Ghidra headless import"
