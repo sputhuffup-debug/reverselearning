@@ -100,6 +100,10 @@ Add this row to your cheat sheet.
 | --- | --- | --- |
 | Return to the program's own code | n/a | Alt+F9 (Run to user code) |
 
+## In the Note Atlas
+
+Nothing new in the Atlas for this capstone: use what you have. Record the functions with their confidence, keep evidence for each conclusion, and draw the boarding pass's decisions as a control-flow diagram. Compare a session snapshot from the start with the end on the **Sessions** tab to see what the chapter taught you.
+
 ## Labs
 
 Two labs put this chapter to work on new programs. Build them with `make ch14`. Both are built only at `-O2`, like the rest of the chapter.

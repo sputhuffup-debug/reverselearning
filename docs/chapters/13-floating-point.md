@@ -249,6 +249,10 @@ Add this row to your cheat sheet.
 
 **Remember for floating point:** arguments in XMM0 to XMM3 by position, the result in XMM0; `sd` is `double` and `ss` is `float`; after `comisd`, read `ja` and `jb` as greater and less; constants come from `.rdata`; XMM6 to XMM15 survive calls.
 
+## In the Note Atlas
+
+On the **Tools** page, **Floating-point bits** turns a double or float into its bytes, sign, exponent and fraction, and back. Use it when you find a constant in `.rdata` that a `movsd` loads, or to recognize a double in a dump.
+
 ## Labs
 
 Two labs put this chapter to work on new programs. Build them with `make ch13`.

@@ -176,6 +176,10 @@ The `char` argument arrived in DL and was saved as a single byte at `[rbp+0x18]`
 
 **Common mistakes.** The order of the words in Defined Strings is the order they are stored, not the order of the passphrase. Another trap is calling the pointer table a string: before you press `P`, its bytes look like gibberish, because they are little-endian addresses. The Listing's left margin and the Memory Map both tell you a global's section; the "In Ghidra" section of [Chapter 6](06-a-program-in-memory.md) lists the clues.
 
+## In the Note Atlas
+
+The **Addresses** part has kinds for this chapter's data: *global*, *string table*, *pointer table* and *table*. On the **Tools** page, **Table index and address** works out where entry *i* of a table is, or which entry an address falls in.
+
 ## Labs
 
 Two labs put this chapter to work on new programs. Build them with `make ch17`.

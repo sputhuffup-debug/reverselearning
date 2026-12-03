@@ -625,6 +625,10 @@ Add this row to your cheat sheet.
 
 **Remember for `-O2`:** `lea` and shifts are often multiplies; a large constant then a shift is a division; a `push` of RBX or RSI means a value outlives a call; a missing function was probably inlined; a `jmp` at the end of a function is often a tail call.
 
+## In the Note Atlas
+
+On the **Tools** page, **Magic-number division** takes the constant before a `mul` or `imul` and the shift after it, gives the divisor, and checks it against real division on sample values. When the check fails, the explanation tells you what fix-up to look for. Record what an optimized function really does in its Purpose, and keep the old guess with **Revise**.
+
 ## Labs
 
 Two labs put this chapter to work on new programs. Build them with `make ch11`. Both are built with `-O2`, so you have no `-O0` build to compare with.

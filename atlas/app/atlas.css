@@ -297,3 +297,13 @@ svg.igraph { font-family: var(--sans); display: block; }
 .diff .changed { color: var(--warn); font-weight: 600; }
 .diff .from { color: var(--muted); text-decoration: line-through; }
 .diff li.important { background: var(--flash); border-radius: 4px; }
+
+/* --- Chapters 9 to 23: card parts (frames, switches, structs, enums) --- */
+.card-head.wrap { flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.card-field { font-size: 13px; }
+.card-field input[type=text], .card-field select { min-width: 90px; }
+.card-field.grow { flex: 1 1 240px; }
+.card-field.grow input { width: 100%; }
+.card-sub h4 { margin: 12px 0 4px; }
+.card-extra { margin-top: 4px; }
+ul.struct-notes { color: var(--warn); font-size: 14px; margin: 4px 0; }

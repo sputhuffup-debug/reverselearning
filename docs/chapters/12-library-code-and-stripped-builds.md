@@ -100,6 +100,10 @@ Add these rows to your cheat sheet.
 
 **Remember for stripped programs:** the entry point is startup code; `main` is the next call after `__main`, with `argc`, `argv` and `envp` loaded from globals; most functions belong to the runtime.
 
+## In the Note Atlas
+
+Functions gain a **Code** column: *own code*, *library* or *runtime*. Mark what Function ID or a symbols build tells you, so you spend your time on the program's own code. The **Connections** tab and the Report show the column too.
+
 ## Labs
 
 Two labs put this chapter to work on new programs. Build them with `make ch12`.

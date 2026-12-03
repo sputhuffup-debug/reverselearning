@@ -219,6 +219,10 @@ Work the way [Chapter 2](02-approaching-an-unknown-program.md) describes, and fi
 
 Afterwards, allow 10 minutes to check your work against [lab/solutions/ch09/checkpoint.md](../../lab/solutions/ch09/checkpoint.md), which contains spoilers. It has the answer, a model write-up and the common mistakes.
 
+## In the Note Atlas
+
+The **Protections** part of a program's notes records each obstacle: a debugger check, encoded data, a trial or expiry check, a decoy. Note how it works, how you found it, and how you got past it (flip a flag, patch, hide the debugger, decode by hand). Link it with ⛓ to the evidence and the patch plan. Lab 9B's observatory trial is a good first entry.
+
 ## Labs
 
 Two labs put this chapter to work on new programs. Build them with `make ch09`.

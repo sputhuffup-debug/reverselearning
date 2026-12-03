@@ -347,6 +347,10 @@ Predict each value on paper first. Then put the lines in a `main` method and pri
 
 **If it doesn't match:** recheck [Bytes are signed](#variables-and-types) and the [Hex formatting](#hex-formatting) table. Most surprises come from a byte that was not masked.
 
+## In the Note Atlas
+
+The Atlas has nothing to record for this chapter: you write Java here. Keep your exercise and lab programs beside your notes, and use a **free journal note** for what surprised you in Java.
+
 ## Labs
 
 Two labs put this chapter to work on new programs. These are Java programs you write yourself, not programs to reverse, so there is nothing to `make`. Run them with the kit's JDK, as in Exercise 22.1. The starter files are in the repo's [lab/ch22](../../lab/ch22) folder; copy them to your scratch folder first.

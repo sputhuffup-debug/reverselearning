@@ -258,6 +258,10 @@ You have 45 minutes for one program you haven't seen, with no source and no hint
 
 When the time is up, compare your notes with the answer and model write-up in [lab/solutions/ch18/checkpoint.md](../../lab/solutions/ch18/checkpoint.md). Where your notes differ, find which chapter covers the step you missed.
 
+## In the Note Atlas
+
+The **Runs** part gains an **Arguments** column for the command line you used, so each run records exactly how you started the program. The **Text and bytes** tool on the Tools page shows UTF-16 (wide) bytes.
+
 ## Labs
 
 Two labs put this chapter to work on new programs. Build them with `make ch18`.

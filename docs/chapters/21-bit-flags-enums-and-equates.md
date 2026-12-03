@@ -166,6 +166,10 @@ Then compare with the model write-up in [lab/solutions/ch21/checkpoint.md](../..
 
 Keep your checkpoint notes with the rest of your notes for Chapters 19 to 21. Before you close Ghidra, save each program and `warehouse.gdt`.
 
+## In the Note Atlas
+
+The **Enums and flags** part records named values: an enum (one value) or a set of flags (bits). Type a value under **Decode a value** to see its names, with any bits you haven't named yet. **Copy as C** gives Ghidra the definition, so its Listing shows the names (Equates). The **Flag and enum decoder** on the Tools page does the same for names you paste.
+
 ## Labs
 
 Two labs put this chapter to work on new programs. Build them with `make ch21`.

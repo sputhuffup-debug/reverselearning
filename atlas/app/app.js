@@ -18,7 +18,7 @@
 // added, give it a default in migrate() (here) or migrateModel() (model.js).
 'use strict';
 
-const COURSE_CHAPTERS = 8;
+const COURSE_CHAPTERS = 23;
 const STATUSES = [['triage', 'Triage'], ['analysis', 'Analysis'], ['solved', 'Solved'], ['parked', 'Parked']];
 const EXPORT_FORMAT = 'note-atlas-export';
 
@@ -105,20 +105,30 @@ const SECTIONS = [
   { id: 'strings', chapter: 2, title: 'Strings', table: true, linkable: true, about: 'Strings that matter, with their RVAs. "Pick strings" lists every string in the file. Link a string to the function that uses it (its XREF).',
     cols: [COL('offset', 'RVA', 'addr'), COL('encoding', 'Encoding', 'select', { options: ['ASCII', 'UTF-16LE'] }), COL('text', 'Text', 'mono'), COL('note', 'Note')] },
   { id: 'runs', chapter: 2, title: 'Runs', table: true, about: 'What you typed, what it printed, and the exit code.',
-    cols: [COL('input', 'Input', 'mono'), COL('output', 'Output', 'monoarea'), COL('exit', 'Exit code', 'mono'), COL('note', 'Note')] },
+    cols: [COL('args', 'Arguments', 'mono', { chapter: 18 }), COL('input', 'Input', 'mono'), COL('output', 'Output', 'monoarea'), COL('exit', 'Exit code', 'mono'), COL('note', 'Note')] },
   { id: 'functions', chapter: 2, title: 'Functions', table: true, linkable: true, about: 'A purpose starts as a hypothesis, becomes supported when evidence backs it, and verified when you have tested it. When you change your mind, Revise keeps the old conclusion.',
-    cols: [COL('offset', 'RVA', 'addr'), COL('end', 'Ends at', 'addr'), COL('name', 'Name', 'mono'), COL('purpose', 'Purpose'), COL('confidence', 'Confidence', 'select', { options: CONFIDENCE }), COL('how', 'How you know')] },
+    cols: [COL('offset', 'RVA', 'addr'), COL('end', 'Ends at', 'addr'), COL('name', 'Name', 'mono'), COL('kind', 'Code', 'select', { options: ['unknown', 'own code', 'library', 'runtime'], chapter: 12 }),
+      COL('purpose', 'Purpose'), COL('confidence', 'Confidence', 'select', { options: CONFIDENCE }), COL('how', 'How you know')] },
+  { id: 'frames', chapter: 10, title: 'Stack frames', about: 'For a function you study: where each argument arrives, the locals on its stack, and what it returns.' },
   { id: 'addresses', chapter: 2, title: 'Addresses', table: true, linkable: true, about: 'Interesting places in memory: data, buffers, strings, pointers, code.',
-    cols: [COL('offset', 'RVA', 'addr'), COL('kind', 'Kind', 'select', { options: ['data', 'string', 'buffer', 'pointer', 'code', 'other'] }), COL('label', 'Label', 'mono'),
+    cols: [COL('offset', 'RVA', 'addr'), COL('kind', 'Kind', 'select', { options: ['data', 'global', 'string', 'string table', 'pointer table', 'table', 'buffer', 'pointer', 'code', 'other'] }), COL('label', 'Label', 'mono'),
       COL('value', 'Value or bytes', 'mono'), COL('note', 'Note')] },
+  { id: 'structs', chapter: 19, title: 'Structs', about: 'Record layouts you recover: each field\'s offset, size, type and name. Gaps and overlaps are flagged; Copy as C gives Ghidra a definition. From Chapter 20, note the type archive it lives in.' },
+  { id: 'enums', chapter: 21, title: 'Enums and flags', about: 'Named values and bit flags. Decode a value against them, and copy them as C for Ghidra.' },
   { id: 'evidence', chapter: 2, title: 'Evidence', about: 'What you actually saw, kept apart from what you think it means. Link each item to the function, branch or hypothesis it supports or contradicts.' },
   { id: 'branches', chapter: 4, title: 'Branches', table: true, linkable: true, about: 'Conditional jumps that decide something. Choose the jump to fill in its condition.',
     cols: [COL('offset', 'RVA', 'addr'), COL('jump', 'Jump', 'jcc'), COL('bytes', 'Bytes', 'mono'), COL('condition', 'Jumps if'), COL('taken', 'When it jumps'), COL('fallthrough', 'When it falls through'), COL('note', 'Note')] },
+  { id: 'switches', chapter: 15, title: 'Switch tables', about: 'A switch compiled to a jump table: where the jump and the table are, the range check, and what each case does.' },
   { id: 'flows', chapter: 4, title: 'Control-flow diagrams', about: 'Draw how the program moves between checks and outcomes. Explain it in your words; Ghidra\'s graph view shows every instruction.' },
   { id: 'listings', chapter: 5, title: 'Listings', about: 'Assembly you read, with your notes and the C it comes back to.' },
   { id: 'patches', chapter: 5, title: 'Patch plans', table: true, linkable: true, about: 'A patch keeps the same length. Plan it here before you make it. From Chapter 6, the file offset of each patch is worked out from the sections.',
     cols: [COL('offset', 'RVA', 'addr'), COL('original', 'Bytes now', 'mono'), COL('replacement', 'New bytes', 'mono'), COL('effect', 'Effect'),
       COL('status', 'Status', 'select', { options: ['planned', 'applied', 'reverted'] })] },
+  { id: 'protections', chapter: 9, title: 'Protections', table: true, linkable: true, about: 'Checks and tricks that stand between you and the answer: debugger checks, encoded data, trial checks. How each works, how you found it, and how you got past it.',
+    cols: [COL('offset', 'RVA', 'addr'), COL('kind', 'Kind', 'select', { options: ['debugger check', 'encoded data', 'integrity check', 'trial or expiry', 'decoy', 'other'] }), COL('how', 'How it works'),
+      COL('found', 'How you found it'), COL('bypass', 'Bypass', 'select', { options: ['not yet', 'flip a flag', 'patch', 'hide the debugger', 'decoded by hand', 'script'] }), COL('status', 'Status', 'select', { options: ['found', 'understood', 'bypassed'] })] },
+  { id: 'scripts', chapter: 23, title: 'Scripts', table: true, linkable: true, about: 'Ghidra scripts you wrote or ran on this program: what each does, its arguments, and what it printed.',
+    cols: [COL('name', 'Script', 'mono'), COL('purpose', 'What it does'), COL('args', 'Arguments', 'mono'), COL('output', 'Output', 'monoarea'), COL('note', 'Note')] },
   { id: 'hypotheses', chapter: 2, title: 'Hypotheses', table: true, linkable: true, numbered: 'H', about: 'Each guess with its evidence, the test you ran, what it showed, and your conclusion afterwards. Keep refuted guesses: they stop you testing the same idea twice.',
     cols: [COL('text', 'Hypothesis'), COL('evidence', 'Evidence (notes)'), COL('test', 'Test'), COL('showed', 'What the test showed'),
       COL('result', 'Result', 'select', { options: ['open', 'testing', 'confirmed', 'refuted'] }), COL('revised', 'Revised conclusion')] },
@@ -144,7 +154,7 @@ function migrate(doc) {
   doc.triage = Object.assign({ kind: '', sections: '', packed: 'unsure', packedWhy: '', imports: '', strings: '', firstRun: '' }, doc.triage || {});
   doc.answer = Object.assign({ text: '', proof: '' }, doc.answer || {});
   for (const s of SECTIONS) if (s.table && !Array.isArray(doc[s.id])) doc[s.id] = [];
-  for (const k of ['listings', 'journal', 'evidence', 'flows']) if (!Array.isArray(doc[k])) doc[k] = [];
+  for (const k of ['listings', 'journal', 'evidence', 'flows', 'frames', 'switches', 'structs', 'enums']) if (!Array.isArray(doc[k])) doc[k] = [];
   return migrateModel(doc);
 }
 
@@ -345,6 +355,7 @@ function goToRecord(id) {
 // --- tables -------------------------------------------------------------------------------
 function tableSection(sec) {
   const doc = state.doc;
+  sec = Object.assign({}, sec, { cols: sec.cols.filter(c => !c.chapter || c.chapter <= reached()) });
   const rows = doc[sec.id];
   const ui = state.ui[sec.id] = state.ui[sec.id] || {};
   const body = h('tbody');
@@ -515,7 +526,7 @@ function sectionBody(sec) {
     case 'answer': return [h('h4', {}, 'Answer'), mdEditor(d.answer, 'text', { placeholder: 'The answer.' }), h('h4', {}, 'How to show it is right'),
       mdEditor(d.answer, 'proof', { placeholder: 'An input and its output, or a register value at an address.' })];
     case 'journal': return journalBody();
-    default: return tableSection(sec);
+    default: return PART_BODIES[sec.id] ? PART_BODIES[sec.id](sec) : tableSection(sec);
   }
 }
 
@@ -931,6 +942,12 @@ function addressMap(d) {
     d.listings.forEach(l => add(l.offset, 'Listing', l.title, '', l.uid));
     d.patches.forEach(p => add(p.offset, 'Patch (' + p.status + ')', (p.original || '') + ' → ' + (p.replacement || ''), p.effect, p.uid));
   }
+  if (reached() >= 9) d.protections.forEach(p => add(p.offset, 'Protection (' + p.kind + ')', p.bypass, p.how, p.uid));
+  if (reached() >= 10) d.frames.forEach(f => add(f.offset, 'Stack frame', f.name, f.frameSize, f.uid));
+  if (reached() >= 15) d.switches.forEach(s => {
+    add(s.offset, 'Switch jump', '', s.note, s.uid); add(s.table, 'Switch table', '', s.count ? s.count + ' cases' : '', s.uid); add(s.fallback, 'Switch default', '', '', s.uid);
+    s.cases.forEach(c => add(c.target, 'Switch case ' + c.value, '', c.meaning, s.uid));
+  });
   if (d.target.entry) add(d.target.entry, 'Entry point', '', '', null);
   for (const e of out) e.section = AddrKinds.sectionOf(d, e.k);
   return out.sort((a, b) => (a.k < b.k ? -1 : a.k > b.k ? 1 : 0));
@@ -981,20 +998,50 @@ function toMarkdown(d) {
   const imp = d.imports.filter(i => i.matters);
   if (imp.length) { L.push('### Imports that matter', ''); tbl(['DLL', 'Function', 'Why it matters'], imp.map(i => [i.dll, code(i.name), i.note])); }
   if (d.strings.length) { L.push('### Strings', ''); tbl(['RVA', 'Encoding', 'Text', 'Note', 'Links'], d.strings.map(s => [code(s.offset), s.encoding, code(s.text), s.note, linksOf(s)])); }
-  if (d.runs.length) { L.push('### Runs', ''); tbl(['Input', 'Output', 'Exit code', 'Note'], d.runs.map(r => [code(r.input), r.output, r.exit, r.note])); }
+  if (d.runs.length) { L.push('### Runs', ''); tbl(['Arguments', 'Input', 'Output', 'Exit code', 'Note'], d.runs.map(r => [code(r.args), code(r.input), r.output, r.exit, r.note])); }
   L.push('## Functions', '');
-  tbl(['RVA', 'Name', 'Purpose', 'Confidence', 'How you know', 'Links'], d.functions.map(f => [code(f.offset), code(f.name), f.purpose, f.confidence, f.how, linksOf(f)]));
+  const withKind = reached() >= 12;
+  tbl(['RVA', 'Name', withKind ? 'Code' : null, 'Purpose', 'Confidence', 'How you know', 'Links'].filter(Boolean),
+    d.functions.map(f => [code(f.offset), code(f.name), withKind ? f.kind : null, f.purpose, f.confidence, f.how, linksOf(f)].filter(x => x !== null)));
+  if (show('frames') && d.frames.length) {
+    L.push('## Stack frames', '');
+    d.frames.forEach(fr => {
+      L.push('### ' + code(fr.name || '?') + (fr.offset ? ' at ' + code(fr.offset) : ''), '', [fr.frameSize ? 'Frame: ' + code(fr.frameSize) : '', fr.returns ? 'Returns: ' + fr.returns : ''].filter(Boolean).join('. '), '');
+      tbl(['#', 'Type', 'Name', 'Where', 'Note'], fr.args.map(a => [a.index, code(a.type), code(a.name), code(a.where), a.note]));
+      tbl(['Where', 'Size', 'Type', 'Name', 'Note'], fr.locals.map(l => [code(l.where), l.size, code(l.type), code(l.name), l.note]));
+    });
+  }
   d.functions.filter(f => f.history.length).forEach(f => {
     L.push('Earlier conclusions about ' + code(f.name || f.offset) + ':', '');
     f.history.forEach(x => L.push('- ' + new Date(x.time).toLocaleString() + ': "' + (x.purpose || '?') + '" (' + x.confidence + ')' + (x.reason ? '; changed because ' + x.reason : '')));
     L.push('');
   });
+  if (show('structs') && d.structs.length) {
+    L.push('## Structs', '');
+    d.structs.forEach(st => {
+      L.push('### struct ' + (st.name || '?') + (st.size ? ' (' + st.size + ' bytes)' : '') + (st.archive ? ', in ' + code(st.archive) : ''), '');
+      tbl(['Offset', 'Size', 'Type', 'Name', 'How you know'], st.fields.map(f => [code(f.offset), f.size, code(f.type), code(f.name), f.note]));
+      const ck = structCheck(st); if (ck.notes.length) L.push(...ck.notes.map(n => '- ' + n), '');
+      L.push('```c', structToC(st), '```', '');
+    });
+  }
+  if (show('enums') && d.enums.length) {
+    L.push('## Enums and flags', '');
+    d.enums.forEach(en => { L.push('### ' + en.kind + ' ' + (en.name || '?'), ''); tbl(['Name', 'Value', 'How you know'], en.members.map(m => [code(m.name), code(m.value), m.note])); });
+  }
   if (d.addresses.length) { L.push('## Addresses', ''); tbl(['RVA', 'Kind', 'Label', 'Value', 'Note'], d.addresses.map(a => [code(a.offset), a.kind, code(a.label), code(a.value), a.note])); }
   if (d.evidence.length) {
     L.push('## Evidence', '');
     tbl(['#', 'Title', 'Type', 'RVA', 'Observation', 'Interpretation', 'Links', 'Recorded'], d.evidence.map((e, i) => ['E' + (i + 1), e.title, e.type, code(e.offset), e.observation, e.interpretation, linksOf(e) + (e.attachment ? ' (attachment: ' + e.attachment.name + ')' : ''), new Date(e.time).toLocaleString()]));
   }
   if (show('branches') && d.branches.length) { L.push('## Branches', ''); tbl(['RVA', 'Jump', 'Bytes', 'Jumps if', 'When it jumps', 'When it falls through', 'Note'], d.branches.map(b => [code(b.offset), code(b.jump), code(b.bytes), b.condition, b.taken, b.fallthrough, b.note])); }
+  if (show('switches') && d.switches.length) {
+    L.push('## Switch tables', '');
+    d.switches.forEach(sw => {
+      L.push('### Switch at ' + code(sw.offset || '?'), '', 'Table ' + code(sw.table || '?') + ', lowest case ' + (sw.first || '?') + ', ' + (sw.count || '?') + ' cases, default at ' + code(sw.fallback || '?') + '.', '');
+      tbl(['Case', 'Target', 'What it does'], sw.cases.map(c => [c.value, code(c.target), c.meaning]));
+    });
+  }
   if (show('flows') && d.flows.length) { L.push('## Control-flow diagrams', ''); d.flows.forEach(fl => { L.push('### ' + (fl.title || 'Diagram'), '', Flow.toText(fl) || '(empty)', ''); }); }
   if (show('listings') && d.listings.length) {
     L.push('## Listings', '');
@@ -1006,6 +1053,11 @@ function toMarkdown(d) {
       const fo = AddrKinds.fileOffset(d, Addr.key(p.offset));
       return [code(p.offset), reached() >= 6 ? (fo.off != null ? code(Num.hex(fo.off)) : '') : null, code(p.original), code(p.replacement), p.effect, p.status].filter(x => x !== null);
     }));
+  }
+  if (show('protections') && d.protections.length) { L.push('## Protections', ''); tbl(['RVA', 'Kind', 'How it works', 'How you found it', 'Bypass', 'Status'], d.protections.map(p => [code(p.offset), p.kind, p.how, p.found, p.bypass, p.status])); }
+  if (show('scripts') && d.scripts.length) {
+    L.push('## Scripts', '');
+    d.scripts.forEach(sc => { L.push('### ' + code(sc.name || 'script') + (sc.args ? ' ' + code(sc.args) : ''), '', sc.purpose || '', ''); if (sc.output) L.push('```text', sc.output, '```', ''); if (sc.note) L.push(sc.note, ''); });
   }
   L.push('## Hypotheses', '');
   tbl(['#', 'Hypothesis', 'Evidence', 'Test', 'What it showed', 'Result', 'Revised conclusion'], d.hypotheses.map((x, i) => {
