@@ -2,7 +2,7 @@
 
 This chapter teaches the shapes C control flow takes in machine code. It covers `if` and `if`-`else`, `&&` and `||`, the three kinds of loop, and `switch`. A `switch` compiles either to a chain of compares or to a jump table. You practice on two small programs: a vault menu built on a `switch`, and a door code built and checked by three loops.
 
-**Time:** about 3.5 hours (1 hour reading, 2.5 hours hands-on). **Before this chapter:** [Chapter 14](14-capstone-the-boarding-pass.md); the jumps and flags from [Chapter 4](04-registers-flags-and-jumps.md) are used throughout. **Programs:** `lab/ch15`, built with `make ch15`.
+**Time:** about 4 hours 45 minutes (1 hour reading, 2.5 hours for the exercises and 1 hour 15 minutes of labs). **Before this chapter:** [Chapter 14](14-capstone-the-boarding-pass.md); the jumps and flags from [Chapter 4](04-registers-flags-and-jumps.md) are used throughout. **Programs:** `lab/ch15`, built with `make ch15`.
 
 ## Why am I learning this?
 
@@ -41,7 +41,7 @@ This chapter's two programs each hide one answer. Their sources are in the repo'
 **Compile** with `make`. Open `RE-Portable\Devkit.cmd`; its shell starts in the repo's `lab` folder. Then run:
 
 ```bash
-make ch15     # builds bin/ch15/ex1.exe and ex2.exe
+make ch15     # builds bin/ch15/ex1.exe and ex2.exe, and the lab programs ringtoss.exe and potion.exe
 ```
 
 The executables go into `bin/ch15`. They are built with `-O0` and `-s`, so the code is close to the source and the function names are gone.
@@ -709,6 +709,72 @@ A `test eax, eax` right after a `call` means the result is used as true or false
 
 Inside the callee, `return x;` becomes a load into EAX and a jump to the epilogue. Functions with several `return`s often share one epilogue, so look for several `jmp`s to the same address near the end. A function that calls itself is the subject of [Chapter 16](16-recursion.md).
 
+## Labs
+
+Two labs put this chapter to work on new programs. Build them with `make ch15`.
+
+### Lab 15A: Ring-toss scoring (30 min)
+
+**Program:** `ringtoss.exe`, built at `-O0`.
+
+A carnival's ring-toss booth gives the giant teddy to anyone who scores exactly 100 points with five rings. The booth's scoring machine never says how many points a peg is worth. The stall holder swears it can be done; you want to prove it from the machine's code.
+
+**Goal:** map what every peg does from the switch's jump table, and find five pegs that score exactly 100.
+
+**Hand in:** the range check and the number of table entries, and a table of the pegs and what each does. Add the rule after the switch that adds up the points, and your five pegs.
+
+Keep your notes in the Note Atlas (`Atlas.cmd`) with guided analysis on, and draw the switch as a Control-flow diagram.
+
+<details><summary>Hint 1</summary>
+
+Find `main` from the message for a wrong peg, then the loop that reads the rings. Inside it, find the indirect `jmp` and the compare just before it.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+An instruction before the range check subtracts a constant. Add it back to turn a table index into a peg number. Ghidra's `caseD_` labels already do this, in hex.
+
+</details>
+
+<details><summary>Hint 3</summary>
+
+Most cases only store a number into a local. Two cases do something else as well. Read the code right after the switch to see how that local turns into points, and when a stored bonus is used up.
+
+</details>
+
+<details><summary>Hint 4</summary>
+
+Work out the most five ordinary rings can score. If it is less than 100, you need the special peg, and the order of the rings matters.
+
+</details>
+
+**Done when** `ringtoss.exe` prints `The giant teddy is yours.` for your five pegs.
+
+### Lab 15B: Potion brewing (45 min)
+
+**Program:** `potion.exe`, built at `-O0`.
+
+A small fantasy game has a cauldron you work one letter at a time: add an ingredient, stir, or bottle the brew. Every ingredient makes the same "Bubble, bubble." sound, so the game never tells you whether you are on the right track. Players say only one recipe makes a Silver Draught.
+
+**Goal:** recover the cauldron's commands, its state and the bottling test, and brew a Silver Draught.
+
+Record the states and commands as a Control-flow diagram in the Note Atlas (`Atlas.cmd`), and each guess as a Hypothesis.
+
+<details><summary>Hint 1</summary>
+
+The switch is on a character, so its range check starts at a letter, not at 0. Most table entries share one target. The cases change two globals; draw one box for each value the first can take and an arrow for each command.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+One command calls a function with a loop. Decide which kind of loop it is, and what it does to a global on each pass. The bottling test compares that global with a value computed from the other one.
+
+</details>
+
+**Done when** `potion.exe` prints `A perfect Silver Draught!`.
+
 ## Check yourself
 
 1. The C says `if (n == 0)`. Which conditional jump do you expect at `-O0` before the body, and why?
@@ -780,6 +846,8 @@ Hints and answers for the challenges in [Beyond this chapter](#beyond-this-chapt
 | 15.4 | Look for a jump forward just before each loop body | First loop: `for`, builds 8 digits. Second: `do`-`while`, swaps them end to end. Third: `while`, compares them with your input |
 | 15.4 detail | `0x65` is 101 | `x` starts at `0x2A`; each step is `x = (x*37 + 11) % 101`, and the digit is `x % 10`. That gives `03798311`, reversed to `11389730` |
 | 15.5 | Break when the bytes differ, not when they match | The door code is `11389730` |
+| Lab 15A | Peg 13 triples the next ring that scores | Pegs **13, 14, 13, 14, 12**: two triple 15s and a 10. [walkthrough](../../lab/solutions/ch15/labs.md#lab-15a-ring-toss-scoring) |
+| Lab 15B | The bottle test needs potency 17 | Commands **m, e, n, f, s, 5, b**: four ingredients in order and five turns of the spoon. [walkthrough](../../lab/solutions/ch15/labs.md#lab-15b-potion-brewing) |
 
 ## Key takeaways
 

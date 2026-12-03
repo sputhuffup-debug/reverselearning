@@ -6,7 +6,7 @@ The instruction details below come from MinGW-w64 GCC 13 builds at `-O2`. The ki
 
 ## Lab 14A: Marathon pace band
 
-**Answer:** `1:46:15`. Even pace for 3:30:00 is 298.61 seconds per km; the first half is run 1.2% slower, so 21.0975 km take 6375.53 seconds, truncated to 6375: 1 hour 46 minutes 15 seconds.
+**Answer:** `1:46:15`. Even pace for 3:30:00 is 298.61 seconds per km, and the first half is run 1.2% slower. So 21.0975 km take 6375.53 seconds, truncated to 6375: 1 hour 46 minutes 15 seconds.
 
 **Step by step.**
 

@@ -181,7 +181,7 @@ Press Ctrl+G in the dump and enter `rcx`. The animal names show as plain text in
 
 **Done when** `zoo.exe` prints "Rounds confirmed." for your code.
 
-### Lab 20B: The starship's crew records (1 hour)
+### Lab 20B: The starship's crew records (60 min)
 
 **Programs:** `bin/ch20/roster.exe` and `bin/ch20/airlock.exe`.
 

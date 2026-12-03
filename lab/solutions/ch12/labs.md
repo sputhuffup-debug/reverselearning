@@ -29,7 +29,7 @@ The details below come from MinGW-w64 GCC 13 builds. The kit's w64devkit GCC may
 
 ## Lab 12B: The silent timetable
 
-**Answer:** `17:13`. It is train 14 in the timetable, which also stops at Bramble Siding, so it arrives at Fernhill Junction at 17:57 and leaves 7 minutes to change for the 18:04 express.
+**Answer:** `17:13`. It is train 14 in the timetable, which also stops at Bramble Siding. So it arrives at Fernhill Junction at 17:57, with 7 minutes to change for the 18:04 express.
 
 **Step by step.**
 
@@ -41,7 +41,7 @@ The details below come from MinGW-w64 GCC 13 builds. The kit's w64devkit GCC may
    - **`parse_clock(s, &end)`**: the program's own parser, with the same shape as `strtol`: a string in, a value back and an end pointer through RDX. It checks `HH:MM` digit by digit and returns `hh * 60 + mm`, minutes after midnight.
    - **`train_at(minute)`**: a loop over a table of 17 `int` values in `.rdata`, returning the index that matches, or -1. The values are 375, 422, 469, 520, 575, 620, 665, 730, 780, 827, 874, 921, 965, 1000, 1033, 1078 and 1145: 06:15, 07:02, and so on.
    - `fgets` and `strcspn` are library calls, and `say` calls `fputs` and `fputc`.
-5. After `train_at`, `main` works out the arrival with an inlined rule. Our build computes `train % 3` (with `idiv` in our build, or a magic multiply), then picks 38 or 44 (`0x26` or `0x2c`) with a `cmove`: every third train, index 2, 5, 8 and so on, takes 6 minutes longer.
+5. After `train_at`, `main` works out the arrival with an inlined rule. Our build computes `train % 3` with `idiv`; yours may use a magic multiply. It then picks 38 or 44 (`0x26` or `0x2c`) with a `cmove`. So every third train, index 2, 5, 8 and so on, takes 6 minutes longer.
 6. It subtracts the arrival from `0x43c` (1084, 18:04) and tests `spare - 4 <= 6` with one unsigned compare, the range check from Chapter 11. So the spare time must be 4 to 10 minutes.
 7. Check each train: only index 14, 17:13 (1033), works: 1033 + 44 = 1077, and 1084 - 1077 = 7. Without the Bramble Siding rule it would arrive at 17:51 with 13 minutes to spare and fail; 16:40 arrives at 17:18 and fails too.
 

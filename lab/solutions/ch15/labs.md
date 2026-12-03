@@ -11,7 +11,7 @@ The instruction details below come from MinGW-w64 GCC 13 at `-O0`. The kit's GCC
 **Step by step.**
 
 1. Find `main` from "That's not a peg. Throw again." The input is read with `fgets` and `strtol` inside a loop. The loop's back edge is a `cmp` of the ring count with 4 and a `jle` up to the prompt: `while (thrown < 5)`.
-2. Before the indirect jump: `sub eax, 0xb` (11), `cmp eax, 8`, `ja` to the default. So the table has 9 entries, for pegs 11 to 19, and anything else prints "That's not a peg." and goes back to the loop test without counting the ring (a `continue`).
+2. Before the indirect jump: `sub eax, 0xb` (11), `cmp eax, 8`, `ja` to the default. So the table has 9 entries, for pegs 11 to 19. Anything else prints "That's not a peg." and goes back to the loop test without counting the ring: a `continue`.
 3. Ghidra's `caseD_b` to `caseD_13` labels name the cases in hex: `0xb` is 11 and `0x13` is 19. Each case stores a value into a local that holds the points:
 
    | Peg | What the case does |
@@ -35,7 +35,7 @@ The instruction details below come from MinGW-w64 GCC 13 at `-O0`. The kit's GCC
 
 ## Lab 15B: Potion brewing
 
-**Answer:** `m`, `e`, `n`, `f`, `s`, `5`, `b`, one per line. The stirring can happen at any point after the first ingredient, in one go or several, as long as the turns add up to 5 (for example `m`, `s`, `2`, `e`, `n`, `s`, `3`, `f`, `b`).
+**Answer:** `m`, `e`, `n`, `f`, `s`, `5`, `b`, one per line. The stirring can happen at any point after the first ingredient, in one go or several, as long as the turns add up to 5, or 27 (for example `m`, `s`, `2`, `e`, `n`, `s`, `3`, `f`, `b`).
 
 **Step by step.**
 
@@ -54,7 +54,7 @@ The instruction details below come from MinGW-w64 GCC 13 at `-O0`. The kit's GCC
    They all print the same "Bubble, bubble.", so the output never tells you whether a step worked. Draw the states as boxes: the only path from 0 to 4 is `m`, `e`, `n`, `f`.
 4. `s` refuses to stir when `colour` is 0. Otherwise it reads a number from 1 to 9 and calls a function with it in ECX. That function is a `for` loop at `-O0`: the counter is set to 0, a `jmp` goes forward to the test `cmp counter, turns` with `jl` back up. The body computes `potency * 5 + 3` with `sal eax, 2` and `add`, then `% 23` with the magic multiply `-1307163959` (`0xB21642C9`) and `imul ecx, edx, 23`. So each turn is `potency = (potency * 5 + 3) % 23`.
 5. `b` checks `colour == 4`, then computes `colour * 4 + 1` with `sal eax, 2` and `lea edx, [rax+1]`, and compares it with `potency`. With `colour` at 4 the condition is `potency == 17`. Any other result prints "The potion fizzles" and returns 1.
-6. Run the recurrence from 1: 8, 20, 11, 12, **17**. So the brew needs 5 turns in total. The sequence repeats only every 22 turns, and one stir is at most 9, so 5 is the total that works within a short game.
+6. Run the recurrence from 1: 8, 20, 11, 12, **17**. So the brew needs 5 turns in total. The sequence repeats every 22 turns, so 27 turns (three stirs of 9) also work, but 5 is the shortest.
 7. Stirring doesn't change `colour`, and ingredients don't change `potency`. So the turns can be split, as long as the first stir comes after `m`.
 
 **What this teaches.** A menu over letters becomes a jump table with a `sub` of the lowest letter, and most of its entries lead to the default. When every case prints the same message, the state lives in the globals, and a state diagram is the quickest way to the answer. The bottle test's value is computed from the state, so read the arithmetic, not only the compare.

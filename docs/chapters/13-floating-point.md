@@ -261,7 +261,7 @@ A rooftop solar array reports its output through an inverter, and a monitor prog
 
 **Goal:** recover how the monitor computes the output it expects, and the test it applies to a reading. Then find the whole number of watts it accepts.
 
-**Hand in:** each `double` constant with its value, each function's arguments and the registers they travel in, the accept condition as one line of C, and the reading.
+**Hand in:** each `double` constant with its value, and each function's arguments with their registers. Add the accept condition as one line of C, and the reading.
 
 Keep your notes in the Note Atlas (`Atlas.cmd`) with guided analysis on, and record each constant as an Address.
 

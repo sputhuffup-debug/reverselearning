@@ -112,7 +112,7 @@ An orchard cooperative plans each day's picking with a small program. It asks wh
 
 **Goal:** sort every function `main` calls into library code and the program's own code, and find the crate count the planner accepts. Work in `orchard.exe`, and use `orchardsym.exe` only to check yourself.
 
-**Hand in:** a list of the functions `main` calls, each marked "library" or "own" with the sign that told you, and the crate count with the reason it is right.
+**Hand in:** a list of the functions `main` calls. Mark each one "library" or "own", with the sign that told you. Add the crate count and the reason it is right.
 
 Keep your notes in the Note Atlas (`Atlas.cmd`), with one Functions row per call and its confidence.
 

@@ -110,9 +110,9 @@ Two labs put this chapter to work on new programs. Build them with `make ch14`. 
 
 A running club prints a pace band for each member: a wristband with the times to hit along the course. The club's split timer asks for the halfway split of a 3:30:00 plan, and rejects every split the coaches try. The coaches want to know what it expects, and why.
 
-**Goal:** find the halfway split the timer expects, and explain how it is computed: the constants, the pacing rule and how the time becomes text.
+**Goal:** find the halfway split the timer expects. Then explain how it is computed: the constants, the pacing rule and how the time becomes text.
 
-**Hand in:** the split; the call chain from `main` to `strcmp`; each function's arguments and the registers they travel in; the pacing rule and where it ended up after inlining.
+**Hand in:** the split and the call chain from `main` to `strcmp`. Add each function's arguments with their registers, and the pacing rule with where it ended up after inlining.
 
 Keep your notes in the Note Atlas (`Atlas.cmd`) with guided analysis on. Record the split you read in x64dbg as Evidence, then explain it with a Hypothesis.
 
@@ -148,9 +148,14 @@ A `cvttsd2si` turns the result into whole seconds. The function that formats it 
 
 This lab is a mini checkpoint: solve it on your own, with the method from Chapter 2 and the [notes template](../templates/analysis-notes.md). A karaoke machine at a fictional lounge asks for a singer's name, a song number and an encore code. The right code unlocks an encore. The owner has lost the code book and asks you how the machine decides.
 
-**Goal:** recover how the code is computed from the name and the song, and show that you can produce the code for any singer and song. A code read from a register is a check, not the answer.
+**Goal:** recover how the code is computed from the name and the song. Show that you can produce the code for any singer and song. A code read from a register is a check, not the answer.
 
-**Deliverable:** codes for at least two singers or songs, checked against the program; the formula as pseudo-code or a short Python generator; the call chain and how each argument travels; and what the optimizer inlined.
+**Deliverable:** a short write-up with:
+
+- codes for at least two singers or songs, checked against the program;
+- the formula, as pseudo-code or a short Python generator;
+- the call chain, and how each argument travels;
+- what the optimizer inlined.
 
 Keep your write-up in the Note Atlas (`Atlas.cmd`) and export it with **Export .md** when you are done.
 
