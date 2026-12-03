@@ -19,5 +19,18 @@
         @{ Name = 'checkpoint heavy fragile not held'; Program = 'checkpoint'; Input = @('1211', '167'); Exit = 1; Expect = 'Seal rejected.' }
         @{ Name = 'checkpoint 30 kg read as heavy';    Program = 'checkpoint'; Input = @('1209', '102'); Exit = 1; Expect = 'Seal rejected.' }
         @{ Name = 'checkpoint crate count';           Program = 'checkpoint'; Input = @('1', '1');      Exit = 1; Expect = 'Truck east: 5 crates loaded.' }
+        @{ Name = 'smartlock fob D7250011';      Program = 'smartlock'; Input = @('D7250011');   Exit = 0; Expect = 'Front door unlocked.' }
+        @{ Name = 'smartlock fob with 0x prefix'; Program = 'smartlock'; Input = @('0xd7250011'); Exit = 0; Expect = 'Front door unlocked.' }
+        @{ Name = 'smartlock pet door not undone'; Program = 'smartlock'; Input = @('D7250211');  Exit = 1; Expect = 'expects a different set of permissions' }
+        @{ Name = 'smartlock away mode';         Program = 'smartlock'; Input = @('D7150011');   Exit = 1; Expect = 'only takes fobs in night mode' }
+        @{ Name = 'smartlock slot not enrolled'; Program = 'smartlock'; Input = @('D7240011');   Exit = 1; Expect = 'no fob enrolled' }
+        @{ Name = 'smartlock tamper bit';        Program = 'smartlock'; Input = @('D7258011');   Exit = 1; Expect = 'Tamper alarm.' }
+        @{ Name = 'smartlock guest bit set';     Program = 'smartlock'; Input = @('D7250015');   Exit = 1; Expect = 'Access denied.' }
+        @{ Name = 'smartlock wrong door';        Program = 'smartlock'; Input = @('C7250011');   Exit = 1; Expect = 'Unknown fob.' }
+        @{ Name = 'smartlock mode out of range'; Program = 'smartlock'; Input = @('D7450011');   Exit = 1; Expect = 'Unknown fob.' }
+        @{ Name = 'comics showcase 1212 at 2295'; Program = 'comics'; Input = @('1212', '2295'); Exit = 0; Expect = 'Showcase approved: Night Lantern #1 at 2295 credits.' }
+        @{ Name = 'comics torn issue';           Program = 'comics'; Input = @('1203', '5850'); Exit = 1; Expect = 'Appraisal rejected.' }
+        @{ Name = 'comics variant bonus missed'; Program = 'comics'; Input = @('1212', '1530'); Exit = 1; Expect = 'Appraisal rejected.' }
+        @{ Name = 'comics slabbed runner-up';    Program = 'comics'; Input = @('1206', '1200'); Exit = 1; Expect = 'Appraisal rejected.' }
     )
 }

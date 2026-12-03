@@ -4,7 +4,7 @@ Ghidra reads a program without running it (static analysis). It turns machine co
 
 You then read decompiled code and rename and retype it until it reads like source. These are the first moves on any real target, from a crackme to a malware sample. Chapters 8 and 9 add the debugger and then put both tools together on a harder program.
 
-**Time:** about 2 hours 15 minutes (25 minutes reading, 1 hour 50 minutes hands-on). **Before this chapter:** [Chapter 2](02-approaching-an-unknown-program.md) for the method and the notes template, and Chapters [3](03-numbers-bytes-and-text.md) to [6](06-a-program-in-memory.md) for numbers, registers, assembly and memory. **Programs:** `lab/ch07`, built with `make ch07`.
+**Time:** about 2 hours 15 minutes (25 minutes reading, 1 hour 50 minutes hands-on), plus about 1.25 hours of labs. **Before this chapter:** [Chapter 2](02-approaching-an-unknown-program.md) for the method and the notes template, and Chapters [3](03-numbers-bytes-and-text.md) to [6](06-a-program-in-memory.md) for numbers, registers, assembly and memory. **Programs:** `lab/ch07`, built with `make ch07`.
 
 ## Why am I learning this?
 
@@ -39,7 +39,7 @@ Don't reread a source once it's compiled; the aim is to recover it with the tool
 **Compile** with `make`. Open `RE-Portable\Devkit.cmd`; its shell starts in the repo's `lab` folder. Then run:
 
 ```bash
-make ch07     # builds bin/ch07/ex1.exe and ex2.exe
+make ch07     # builds bin/ch07/ex1.exe and ex2.exe, and the labs' cinema.exe and skilift.exe
 make clean    # deletes them
 ```
 
@@ -290,6 +290,74 @@ Ghidra finds every function and string in a program. The Note Atlas (`Atlas.cmd`
 
 The import never changes what you wrote: a function already in your notes keeps your name, purpose and confidence. Do Exercises 7.1 and 7.2 by hand first; the import is for the programs after that. The **Connections** tab then draws your strings, functions and the links between them.
 
+## Labs
+
+Two labs put this chapter to work on new programs. Build them with `make ch07`.
+
+Both programs are in `bin/ch07` next to `ex1` and `ex2`. Import each into your Ghidra project and analyze it with the defaults, and leave the `.c` files closed.
+
+### Lab 7A: The cinema staff code (30 min)
+
+**Program:** `bin/ch07/cinema.exe`.
+
+The Lantern Picturehouse booking kiosk has a staff menu that unlocks every seat for the late show. The manager has forgotten the staff code. A strings search gives you pieces of it, but not how they fit together.
+
+**Goal:** find the function that checks the staff code, clean it up in Ghidra until it reads like source, and work out the full code.
+
+**Hand in:** the address of the check function, its pseudocode after your renames and retypes, one line per test it makes, and the code.
+
+Keep your notes in the Note Atlas (`Atlas.cmd`) with guided analysis on: the check function in **Functions**, and the strings it uses in **Strings**.
+
+<details><summary>Hint 1</summary>
+
+Start from "Staff menu" in Defined Strings and follow its XREF, as in Exercise 7.1. This `main` compares nothing itself: its branch depends on the result of a call. Double-click that call to open the function.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+Rename the function, for example `staff_code_ok`, and its parameter `code`. If the parameter shows as `longlong`, retype it to `char *` with Ctrl+L, as in Exercise 7.2.
+
+</details>
+
+<details><summary>Hint 3</summary>
+
+The function makes four tests. Write each as a condition on the code: its length, its first characters, one single character, and the rest. Right-click each constant to see it in decimal, or as a character.
+
+</details>
+
+<details><summary>Hint 4</summary>
+
+`strncmp` compares only as many characters as its third argument, in R8D. `code + 8` is the address 8 characters into the code. Line the pieces up by position: which characters does each test cover?
+
+</details>
+
+**Done when:** `cinema.exe` prints `Staff menu: all seats unlocked for the late show.`
+
+### Lab 7B: The ski-lift pass (50 min)
+
+**Program:** `bin/ch07/skilift.exe`.
+
+The Pinecrest chairlift prints each skier's pass number from their name and the day of the season. The printer at the ticket office has broken, but the gate still checks every pass. The office needs a pass generator by tomorrow morning.
+
+**Goal:** recover the pass-number algorithm in Ghidra and write a keygen that takes a name and a day and prints the pass number.
+
+**Done when:** your keygen's pass number opens the gate for three names on three different days, and one of the names is typed in mixed case, such as `Anna` and `aNNA`.
+
+Record the algorithm's start value, loop and constants in the program's notes in the Note Atlas (`Atlas.cmd`).
+
+<details><summary>Hint 1</summary>
+
+Unlike `ex2`, this program reads the pass number in decimal. The checking function takes two arguments; retype and rename both. An imported function is called on each character inside the loop; its name tells you what happens to the case.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+`(h << 5 | h >> 0x1b)` is a rotate left by 5: the 5 bits that fall off the top come back at the bottom. The Listing shows it as one `ROL`. In Python, mask to 32 bits after the shift, as in Exercise 7.2.
+
+</details>
+
 ## Check yourself
 
 1. The programs are stripped, yet `puts` and `strcmp` still show by name. Why?
@@ -342,6 +410,8 @@ Try each exercise for at least 15 minutes before you look here. Addresses depend
 | 7.1 | The password is one of the arguments to `strcmp` | `hunter2-ghidra` |
 | 7.2 | `0x1f` is 31; the result is XORed with `0xC0FFEE`; `h` starts at `0x1337` | `h = 0x1337`, then `h = h*31 + c` for each character, and the result is `h ^ 0xC0FFEE` (32-bit) |
 | 7.2 check | Test your keygen with these names | alice → `cfb71247`, student → `97734cca`, ghidra → `294a7d0c` |
+| Lab 7A | Four tests: the length, the first 7 characters, character 7, and the rest | `BALCONY#projector` ([walkthrough](../../lab/solutions/ch07/labs.md#lab-7a-the-cinema-staff-code)) |
+| Lab 7B | Start at `0x5EED + day * 0x101`; each character is made upper case first | `h = 0x5EED + day * 0x101`, then for each character `h = rol(h, 5) ^ toupper(c)` (32-bit), printed in decimal. `anna` on day 1 → `4274106756`. Keygen: [lab/solutions/ch07/keygen_skilift.py](../../lab/solutions/ch07/keygen_skilift.py) ([walkthrough](../../lab/solutions/ch07/labs.md#lab-7b-the-ski-lift-pass)) |
 
 A keygen for Exercise 7.2 (also in [lab/solutions/ch07/keygen_ex2.py](../../lab/solutions/ch07/keygen_ex2.py)):
 

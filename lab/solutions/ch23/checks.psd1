@@ -15,5 +15,11 @@
         @{ Name = 'checkpoint decoy passphrase';  Program = 'checkpoint'; Input = @('south-relay-folds-at-dusk-17'); Exit = 1; Expect = 'Wrong passphrase.' }
         @{ Name = 'checkpoint one char short';    Program = 'checkpoint'; Input = @('north-relay-holds-at-dawn-4');  Exit = 1; Expect = 'Wrong passphrase.' }
         @{ Name = 'checkpoint table order';       Program = 'checkpoint'; Input = @('e-4n-ty2-wlhaloadra-r-tsohdn'); Exit = 1; Expect = 'Wrong passphrase.' }
+        @{ Name = 'ferry release MZ4-61';        Program = 'ferry'; Input = @('MZ4-61');  Exit = 0; Expect = 'Booking MZ4-61 released. Board at deck 1.' }
+        @{ Name = 'ferry booking not held';      Program = 'ferry'; Input = @('KX4-19');  Exit = 1; Expect = 'Booking KX4-19 is not on hold.' }
+        @{ Name = 'ferry unknown booking';       Program = 'ferry'; Input = @('AB1-23');  Exit = 1; Expect = 'No such booking.' }
+        @{ Name = 'savegame blue flag f7';       Program = 'savegame'; Input = @('f7');   Exit = 0; Expect = 'Game resumed. Blue to move.' }
+        @{ Name = 'savegame captured flag c8';   Program = 'savegame'; Input = @('c8');   Exit = 1; Expect = 'The save stays locked.' }
+        @{ Name = 'savegame red flag d1';        Program = 'savegame'; Input = @('d1');   Exit = 1; Expect = 'The save stays locked.' }
     )
 }
