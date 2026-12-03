@@ -10,7 +10,7 @@ The dumps below come from a MinGW GCC 13 build, where `.rdata` starts at `0x1400
 
 The source is [lab/ch03/labA_lighthouse.c](../../ch03/labA_lighthouse.c).
 
-1. **A string is missing.** `strings -n 6 bin/ch03/lighthouse.exe` shows the banner, the prompt and both messages, but no dashed lower-case words. `grep -e gale -e midnight` finds nothing, of course, and neither does any guess.
+1. **A string is missing.** `strings -n 6 bin/ch03/lighthouse.exe` shows the banner, the prompt and both messages, but no dashed lower-case words: the code is not stored as text.
 2. **The stored bytes.** The start of `.rdata`:
 
    ```

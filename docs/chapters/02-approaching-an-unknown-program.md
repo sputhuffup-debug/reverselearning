@@ -524,7 +524,7 @@ Test the cheapest way: one run per hypothesis, with `echo ... | ./bin/ch02/ticke
 
 <details><summary>Hint 4</summary>
 
-Once one code works, find the code that prints "Zone out of range for this route." in Ghidra. The test just above it decides which zones pass.
+Once one code works, find the code that prints "Zone out of range for this route." in Ghidra. The test right above it decides which zones pass.
 
 </details>
 
@@ -556,7 +556,7 @@ One string looks like a master PIN. Test it and record what happens. Then ask wh
 
 <details><summary>Hint 2</summary>
 
-Find the code that prints "Now playing the tour" and read the compare just above it. It uses the exhibit number, and its constant is in hex.
+Find the code that prints "Now playing the tour" and read the compare right above it. It uses the exhibit number, and its constant is in hex.
 
 </details>
 

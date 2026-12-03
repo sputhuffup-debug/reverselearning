@@ -478,7 +478,7 @@ Run it once, then search its strings for a word like `signal` and for dashed wor
 
 <details><summary>Hint 2</summary>
 
-Dump the start of the read-only data: `objdump -s -j .rdata bin/ch03/lighthouse.exe | head -6`. Look just before the lamp's first message for a short run of bytes that reads as nonsense in the text column. Count them.
+Dump the start of the read-only data: `objdump -s -j .rdata bin/ch03/lighthouse.exe | head -6`. Look right before the lamp's first message for a short run of bytes that reads as nonsense in the text column. Count them.
 
 </details>
 
@@ -516,7 +516,7 @@ Record it in the Note Atlas (`Atlas.cmd`): a program page for `weather`, with th
 
 <details><summary>Hint 1</summary>
 
-The log is not text. Find the loop that reads it from the code that prints the prompt, as in Exercise 1.6. The Decompiler shows how many readings there are and how many bytes each takes. The bytes sit just before the station's first message in `.rdata`.
+The log is not text. Find the loop that reads it from the code that prints the prompt, as in Exercise 1.6. The Decompiler shows how many readings there are and how many bytes each takes. The bytes sit right before the station's first message in `.rdata`.
 
 </details>
 
