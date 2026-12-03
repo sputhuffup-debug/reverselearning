@@ -2,7 +2,7 @@
 
 This chapter closes the first block of the course. Since Chapter 7 you have found things by hand: strings, references, calls, arrays and structs. Now you write Ghidra scripts in Java that do the same work for you. Every script automates a task you first solve by hand, so you always know what the right output looks like.
 
-**Time:** about 6.5 hours (1.5 reading and the tour, 5 hands-on). **Before this chapter:** [Chapter 22](22-just-enough-java.md), and [Chapter 9](09-capstone-solve-and-patch-ex3.md) for `ex3`. **Programs:** `lab/ch23`, built with `make ch23`. Exercises 23.1 to 23.3 also use `ex1` from `lab/ch07` and `ex3` from `lab/ch09`, built with `make ch07` and `make ch09`.
+**Time:** about 6.5 hours (1.5 reading and the tour, 5 hands-on), plus about 2 hours 15 minutes of [labs](#labs). **Before this chapter:** [Chapter 22](22-just-enough-java.md), and [Chapter 9](09-capstone-solve-and-patch-ex3.md) for `ex3`. **Programs:** `lab/ch23`, built with `make ch23`. Exercises 23.1 to 23.3 also use `ex1` from `lab/ch07` and `ex3` from `lab/ch09`, built with `make ch07` and `make ch09`.
 
 ## Why am I learning this?
 
@@ -29,7 +29,7 @@ A script never replaces understanding. It only does what you tell it, so you mus
 **What you need**
 
 - The portable kit built by `Build-PortableRE.ps1`, as in [Chapter 1](01-setting-up-the-lab.md). Ghidra compiles scripts with the kit's JDK, so nothing else needs installing.
-- The course repo. Its `lab/ch23` folder holds this chapter's practice program, and `lab/ch23/scripts` holds the five script skeletons.
+- The course repo. Its `lab/ch23` folder holds this chapter's practice program, and `lab/ch23/scripts` holds the five script skeletons, plus two for the labs.
 - `ex1` from Chapter 7 and `ex3` from Chapter 9, built with `make ch07` and `make ch09`.
 - The skills from Chapters 7 to 9: strings, references and renaming. The struct layouts from [Chapter 19](19-structs-arrays-and-pointers.md) help with the capstone.
 - No Java experience beyond [Chapter 22](22-just-enough-java.md). You need variables, `if`, loops and method calls; this chapter explains anything beyond that.
@@ -69,12 +69,12 @@ This chapter has one new program, a lighthouse keeper's log. It holds 20 short m
 **Compile** with `make`. Open `RE-Portable\Devkit.cmd`; its shell starts in the repo's `lab` folder. Then run:
 
 ```bash
-make ch23     # builds bin/ch23/ex1.exe and checkpoint.exe
+make ch23     # builds bin/ch23/ex1.exe, checkpoint.exe, and ferry.exe and savegame.exe for the labs
 make ch07     # Exercises 23.1 and 23.2 use bin/ch07/ex1.exe
 make ch09     # Exercises 23.2 and 23.3 use bin/ch09/ex3.exe
 ```
 
-`checkpoint.exe` is for the [Checkpoint](#checkpoint) at the end of the chapter. Leave it alone until then. Its source is with the solutions, so don't look for it.
+`checkpoint.exe` is for the [Checkpoint](#checkpoint) at the end of the chapter, and `ferry.exe` and `savegame.exe` are for the [Labs](#labs) after it. Leave them alone until then. Its source is with the solutions, so don't look for it.
 
 Run `bin/ch23/ex1.exe` three times: once with `1`, once with `5`, and once with any word. Note what each run prints. You now know what an open message, a sealed message and a wrong unlock word look like.
 
@@ -96,7 +96,7 @@ Allow about 45 minutes.
 2. **Run a bundled script.** Type `HelloWorld` in the filter at the bottom. Select `HelloWorldScript.java` and click the Run Script button (the green arrow) in the Script Manager's toolbar.
 3. **Find the console.** The script's output appears in the Console window at the bottom of the CodeBrowser. If it is hidden, use Window → Console. Each line starts with the script's name, like `HelloWorldScript.java> Hello World`.
 4. **Add the course's script folder.** Click the Script Directories button in the Script Manager's toolbar; it opens the Bundle Manager. Click the green plus, pick the repo's `lab/ch23/scripts` folder, and close the window. Never add `lab/solutions/ch23` at the same time: its scripts have the same class names, and Ghidra can only load one of each.
-5. **Find the skeletons.** Each skeleton starts with a comment line `//@category Course.Ch23`. That line puts it under Course → Ch23 in the category tree. Select that category; you should see five scripts: `Ch23ListFunctions.java`, `Ch23FindCalls.java`, `Ch23DecodeKey.java` and `Ch23DecodeMessages.java` for the exercises, and `Ch23Checkpoint.java` for the checkpoint.
+5. **Find the skeletons.** Each skeleton starts with a comment line `//@category Course.Ch23`. That line puts it under Course → Ch23 in the category tree. Select that category; you should see seven scripts: `Ch23ListFunctions.java`, `Ch23FindCalls.java`, `Ch23DecodeKey.java` and `Ch23DecodeMessages.java` for the exercises, `Ch23Checkpoint.java` for the checkpoint, and `Ch23LabFerry.java` and `Ch23LabSaveGame.java` for the labs.
 6. **Open the editor.** Select `Ch23ListFunctions.java` and click the Edit Script button. Ghidra opens it in its own simple editor. Save with the editor's Save button, then run from the Script Manager.
 7. **Run the empty skeleton.** Run `Ch23ListFunctions.java` before you change anything. The console shows that it ran and finished, and nothing else. Every skeleton compiles and runs as it is, so any error you see later is in code you wrote.
 8. **Make a mistake on purpose.** Type `x` on an empty line inside `run()`, save and run. The console shows a compile error with a line number. Delete the `x`, save, and run again.
@@ -527,6 +527,72 @@ If a step goes wrong, [When a script goes wrong](#when-a-script-goes-wrong) cove
 
 **Done when** the program accepts your passphrase, and your notes would let someone else repeat the work. Then compare with [checkpoint.md](../../lab/solutions/ch23/checkpoint.md) and [Ch23Checkpoint.java](../../lab/solutions/ch23/Ch23Checkpoint.java) in the solutions.
 
+## Labs
+
+Two labs put this chapter to work on new programs. Build them with `make ch23`. Each has a skeleton in `lab/ch23/scripts`, and each follows the five steps from [How each exercise works](#how-each-exercise-works): by hand first, then the script.
+
+### Lab 23A: The ferry's booking manifest (60 min)
+
+**Program:** `bin/ch23/ferry.exe`. **Skeleton:** `Ch23LabFerry.java`.
+
+A ferry's booking desk lost its screen, and the port authority has put one booking on hold. The desk can release it, but only if you type its reference, and the references aren't in Defined Strings. The manifest holds 16 bookings, and the harbour master wants every one of them listed before the ship sails.
+
+**Goal:** write a script that finds the manifest and its key from the code, lists all 16 bookings, and names the held one. Then release it in `ferry.exe`.
+
+**Hand in:** your finished `Ch23LabFerry.java` with a comment on every line, its output, and the held reference.
+
+Keep your notes in the Note Atlas (`Atlas.cmd`) with guided analysis on; the record layout and the script's output are your evidence.
+
+<details><summary>Hint 1</summary>
+
+By hand first. "No such booking." leads to `main`. Its loop calls one function for each record and then `strcmp` with your line. That function is the decoder: look for its `XOR` with a constant, and for how many bytes it decodes.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+Find the record size where `main` turns the loop counter into an address. It may be two `ADD`s and a `SHL`, not an `IMUL`: work out what number they multiply by together.
+
+</details>
+
+<details><summary>Hint 3</summary>
+
+`main` tests one bit of a byte in the record before it releases a booking. That byte's offset and that bit go into `TODO 1`, with the deck's offset from the message it prints.
+
+</details>
+
+<details><summary>Hint 4</summary>
+
+More than one `LEA` in `main` can point into the manifest, because a field can get its own `LEA` at `-O0`. Keep the lowest `.data` address, as the checkpoint's `TODO 4` does. The first call after the first of those `LEA`s is the decoder.
+
+</details>
+
+**Done when** your script prints 16 bookings and one held reference, and `ferry.exe` prints "released" for that reference.
+
+### Lab 23B: The board game's save slot (75 min)
+
+**Program:** `bin/ch23/savegame.exe`. **Skeleton:** `Ch23LabSaveGame.java`.
+
+A friend's copy of a strategy game, Harbour Siege, won't resume a saved match. The save slot sits in the program's memory, and the game asks the blue player where their own flag stands before it loads. Your friend plays blue and has forgotten. The save holds every piece as one scrambled 16-bit word.
+
+**Goal:** write a script that checks the save slot's header, decodes every piece, prints the board, and names the blue flag's square. Then resume the game. This combines the bit fields from [Chapter 21](21-bit-flags-enums-and-equates.md) with this chapter's scripts.
+
+Keep your notes in the Note Atlas (`Atlas.cmd`), with the slot layout and the piece word's bit ranges.
+
+<details><summary>Hint 1</summary>
+
+The key changes from word to word. Find where the loading function builds it from the loop counter, before the `XOR`, and decode two words by hand before you write the loop.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+Two words describe a blue flag. Read every bit the loading function keeps, not only the board position.
+
+</details>
+
+**Done when** your script prints a board with one blue flag on it, and `savegame.exe` prints "Game resumed." for its square.
+
 ## Check yourself
 
 1. Name the five steps every scripting exercise follows, in order.
@@ -622,6 +688,8 @@ Try each exercise for at least 15 minutes before you look here. Addresses and fu
 | 23.4 Part B | Only one `LEA` in `main` points into `.data`; a `MOV` from `.data` loads an import pointer | Messages 5, 9, 12, 15 and 18 are sealed. Compare with `lab/solutions/ch23/Ch23DecodeMessages.java` |
 | 23.4 Part C | Message 5 names the old word; message 18 says the word ends in a number | Message 15: the unlock word is `brass-lantern-7`. Message 5's `tin-beacon-3` is retired and gives "Wrong unlock word." |
 | Checkpoint | Decode by hand until you can say which records the check skips, and in what order it uses the rest | The passphrase, a model write-up and the common mistakes are in `lab/solutions/ch23/checkpoint.md` |
+| Lab 23A | Record size 12, key `0x5c` from the decoder's `XOR`, flag 0x04 at offset 8 | Booking `MZ4-61` (record 11, deck 1) is held. Compare with `lab/solutions/ch23/Ch23LabFerry.java` ([walkthrough](../../lab/solutions/ch23/labs.md#lab-23a-the-ferrys-booking-manifest)) |
+| Lab 23B | Word i's key is `0x3C5A + i * 0x111`, in 16 bits; bit 15 marks a captured piece | Blue flag on `f7`; the one on `c8` is captured. Compare with `lab/solutions/ch23/Ch23LabSaveGame.java` ([walkthrough](../../lab/solutions/ch23/labs.md#lab-23b-the-board-games-save-slot)) |
 
 ## Key takeaways
 
