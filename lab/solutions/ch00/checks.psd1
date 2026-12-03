@@ -25,5 +25,13 @@
         @{ Name = 'pointers long long step';       Program = 'pointers'; Input = @();          Exit = 0; Expect = 'b + 1 is 8 bytes after b' }
         @{ Name = 'pointers struct layout';        Program = 'pointers'; Input = @();          Exit = 0; Expect = 'struct player: 16 bytes, level at offset 8, score at offset 12' }
         @{ Name = 'pointers level_up through ->';  Program = 'pointers'; Input = @();          Exit = 0; Expect = 'ada has level 4 and score 350' }
+        @{ Name = 'parking 60 cents';              Program = 'parking';  Input = @('60');      Exit = 0; Expect = 'Paid 60 cents: 20 minutes, change 10 cents.' }
+        @{ Name = 'parking cap at 120 minutes';    Program = 'parking';  Input = @('1000');    Exit = 0; Expect = 'Paid 1000 cents: 120 minutes, change 700 cents.' }
+        @{ Name = 'parking not enough';            Program = 'parking';  Input = @('24');      Exit = 1; Expect = 'Not enough: 24 cents returned.' }
+        @{ Name = 'parking negative payment bug';  Program = 'parking';  Input = @('-50');     Exit = 0; Expect = 'Paid -50 cents: -20 minutes, change 0 cents.' }
+        @{ Name = 'arcade tie goes below';         Program = 'arcade';   Input = @('7500');    Exit = 0; Expect = '4. YOU 7500' }
+        @{ Name = 'arcade equal to last is no entry'; Program = 'arcade'; Input = @('1200');   Exit = 1; Expect = 'No new high score.' }
+        @{ Name = 'arcade 99999 is rank 1';        Program = 'arcade';   Input = @('99999');   Exit = 0; Expect = 'New high score! Rank 1.' }
+        @{ Name = 'arcade over 0x1869f';           Program = 'arcade';   Input = @('100000');  Exit = 2; Expect = 'Score too high' }
     )
 }

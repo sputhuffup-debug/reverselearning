@@ -2,7 +2,7 @@
 
 In `ex3.exe`, searching for strings won't turn up the key, and the program refuses to run under a debugger. You will use Ghidra to understand it, x64dbg to get past its defenses, and then save a patched copy that accepts any key. Then `ex4.exe` gives you leads that point the wrong way, and you keep a log of each guess as you test and revise it. A checkpoint program then tests everything from Chapters 7 to 9 without help.
 
-**Time:** about 3 hours (20 minutes reading, 2 hours 40 minutes hands-on, including the 45-minute checkpoint). **Before this chapter:** [Chapter 7](07-first-steps-in-ghidra.md) and [Chapter 8](08-first-steps-in-x64dbg.md). **Programs:** `lab/ch09`, built with `make ch09`.
+**Time:** about 4 hours 40 minutes (20 minutes reading, 4 hours 20 minutes hands-on, including the 45-minute checkpoint and 1 hour 40 minutes of labs). **Before this chapter:** [Chapter 7](07-first-steps-in-ghidra.md) and [Chapter 8](08-first-steps-in-x64dbg.md). **Programs:** `lab/ch09`, built with `make ch09`.
 
 ## Why am I learning this?
 
@@ -18,10 +18,12 @@ You also build the habit that turns a guess into a result. Leads can be wrong, b
 
 [**ex4\_decoy.c**](../../lab/ch09/ex4_decoy.c): a password check with misleading leads, for [Exercise 9.4](#exercise-94-the-decoy-when-the-first-guess-is-wrong-35-min). Don't read it before you have solved it.
 
+[**labA\_gpsunlock.c**](../../lab/ch09/labA_gpsunlock.c) and [**labB\_telescope.c**](../../lab/ch09/labB_telescope.c): the two [Labs](#labs) at the end of the chapter, `gpsunlock.exe` and `telescope.exe`. Don't read them before you have solved them.
+
 From the Devkit shell, in the repo's `lab` folder:
 
 ```bash
-make ch09     # builds bin/ch09/ex3.exe, ex4.exe and checkpoint.exe
+make ch09     # builds bin/ch09/ex3.exe, ex4.exe, checkpoint.exe, gpsunlock.exe and telescope.exe
 ```
 
 `checkpoint.exe` is for the [Checkpoint](#checkpoint) at the end of the chapter. Its source is in `lab/solutions`, so don't open it.
@@ -217,6 +219,78 @@ Work the way [Chapter 2](02-approaching-an-unknown-program.md) describes, and fi
 
 Afterwards, allow 10 minutes to check your work against [lab/solutions/ch09/checkpoint.md](../../lab/solutions/ch09/checkpoint.md), which contains spoilers. It has the answer, a model write-up and the common mistakes.
 
+## Labs
+
+Two labs put this chapter to work on new programs. Build them with `make ch09`.
+
+### Lab 9A: Unlock the offshore charts (40 min)
+
+**Program:** `bin/ch09/gpsunlock.exe`, from [labA\_gpsunlock.c](../../lab/ch09/labA_gpsunlock.c). Don't open the source until you have solved it.
+
+A fishing boat's chart plotter, the TideLine 5, keeps its offshore charts locked until you type an unlock key. The skipper paid for the key, but the note with it went overboard. The plotter also seems to restart whenever an analyst attaches a debugger.
+
+**Goal:** recover the key in Ghidra, confirm it in x64dbg past the debugger check, and save a patched copy that accepts any key.
+
+**Hand in:** the key; how it is hidden (where the bytes are, what each byte is XORed with, and how many bytes); and the two jumps you patched, as offsets with their old and new bytes.
+
+Keep your notes in the Note Atlas (`Atlas.cmd`), with a Hypotheses row for each guess about the decoder.
+
+<details><summary>Hint 1</summary>
+
+The restart message never says "debugger". Start from the imports, as in Exercise 9.1, and follow the unusual API to the message it leads to.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+Find the function called just before `strcmp` and read its loop. The value it XORs each byte with is not a single constant. Write it down as a formula of the loop counter.
+
+</details>
+
+<details><summary>Hint 3</summary>
+
+If only your first decoded character makes sense, you used the first byte's key for every byte. Work out the key again for each position, and keep only the low 8 bits.
+
+</details>
+
+<details><summary>Hint 4</summary>
+
+To confirm in x64dbg, repeat Exercise 9.2: set RAX to 0 on the instruction after the debugger check, then break on the `strcmp` call and follow its arguments in the dump.
+
+</details>
+
+<details><summary>Hint 5</summary>
+
+For the patch, ask of each jump where you want execution to go, then apply the NOP-or-`jmp` rule from Exercise 9.3. The two jumps need different fixes.
+
+</details>
+
+**Done when:** `gpsunlock.exe` prints "Offshore charts unlocked. Tight lines!" and exits with 0 for your key, and your patched copy does the same for any key, both outside and inside x64dbg.
+
+### Lab 9B: The observatory's expired trial (60 min)
+
+**Program:** `bin/ch09/telescope.exe`, from [labB\_telescope.c](../../lab/ch09/labB_telescope.c). Don't open the source until you have solved it.
+
+A small club observatory plans its nights with the Nightglass scheduler. Its trial has ended, and now it asks for an observatory key before it will plan anything. The club treasurer bought a key but can't find it. Under a debugger the scheduler reports a fault with the telescope mount.
+
+**Goal:** two results. First, the observatory key. Second, a patched copy that never asks for a key and goes straight to tonight's schedule, even under x64dbg. Keep a hypothesis log as in Exercise 9.4.
+
+Keep your notes in the Note Atlas (`Atlas.cmd`); its Hypotheses part has the five columns from Exercise 9.4.
+
+**Done when:** `telescope.exe` prints "Key accepted. Full version unlocked." and exits with 0 for your key. Your patched copy prints "Dome opening. Clear skies!" without asking for a key, both outside and inside x64dbg.
+
+<details><summary>Hint 1</summary>
+
+There is no `strcmp` to break on this time. Find the buffer the decoder writes and read it after the decoder returns. Check what your input must look like for the decoder to run at all.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+The trial decision is a compare of one number with 0. You can patch the jump after it, or the stored data the number comes from. Either is fine; write down which you chose and what the patched copy prints as a result.
+
+</details>
+
 ## Check yourself
 
 1. Why doesn't Defined Strings show `ex3`'s key?
@@ -287,6 +361,8 @@ Try each exercise for at least 15 minutes before you look here. Addresses depend
 | 9.2 | `IsDebuggerPresent` returns 1 in RAX when a debugger is attached | Setting RAX to 0 after the call skips the exit; the decoded key is in the second `strcmp` argument (RDX) |
 | 9.3 | Patch the jumps, not the calls. Ask where each jump goes | The jump after `IsDebuggerPresent` (`je`/`jz`) skips the "Debugger detected" exit, so its target is the path you want: change it to an unconditional `jmp`. NOPing it, or reversing it, sends every run into the exit. The jump after `strcmp` (`jne`/`jnz`) leads to "Bad license key", so NOP it. Saving with Patch File keeps the original intact |
 | 9.4 | The compare in the function `main` calls after the length check is `cmp cl, al`; read CL and AL | The password is `b4ckTr4k`. `OpenSesame2024` only picks a log line in the function tagged `[verify_password]`, which passes any printable input. `self_test` also prints "Access granted." but only for `--self-test`, with exit code 2. After a length check of 8, each input byte XOR `0x06` must equal `d2emRt2m`, so `d2emRt2m` itself fails. A model log is in [lab/solutions/ch09/decoy.md](../../lab/solutions/ch09/decoy.md) |
+| Lab 9A | The XOR key changes with the byte's position | The key is **`Sh04l-W4ter`**: 11 bytes, byte *i* XOR `0x21 + 3*i`. Change the `je` after `IsDebuggerPresent` to `jmp`, and NOP the `jne` after `strcmp`. [walkthrough](../../lab/solutions/ch09/labs.md#lab-9a-unlock-the-offshore-charts) |
+| Lab 9B | Type 12 characters, so the decoder runs; read its output buffer | The key is **`Andr0meda-31`**: the XOR key starts at `0x5A` and becomes `k*5 + 1` after each byte. Patch the `je` after `IsDebuggerPresent` to `jmp`, and the `jg` after the trial compare to `jmp` (or change the stored nights). [walkthrough](../../lab/solutions/ch09/labs.md#lab-9b-the-observatorys-expired-trial) |
 
 ## Cheat sheet
 
@@ -325,7 +401,7 @@ A study guide for this chapter. Read it before you move on, and come back to it 
 
 ### What's useful
 
-- **Build the programs.** From the Devkit shell, `make ch09` builds `bin/ch09/ex3.exe`, `ex4.exe` and `checkpoint.exe`.
+- **Build the programs.** From the Devkit shell, `make ch09` builds `bin/ch09/ex3.exe`, `ex4.exe` and `checkpoint.exe`, and the labs `gpsunlock.exe` and `telescope.exe`.
 - **Check the imports.** In the Symbol Tree, open Imports and look for anything unusual. An API such as `IsDebuggerPresent` suggests anti-debugging.
 - **Set RAX after the call.** Break on the instruction after the call before you change RAX. Set it on the `call` and the call overwrites it.
 - **Hide debugger (PEB).** Debug → Advanced → Hide debugger (PEB) hides x64dbg from this kind of check. Try it after you have done the bypass by hand.
@@ -334,6 +410,7 @@ A study guide for this chapter. Read it before you move on, and come back to it 
 - **Hypothesis log.** Five entries per guess: hypothesis, evidence, test, what the test showed, revised conclusion. Keep it in the Note Atlas's Hypotheses part (`Atlas.cmd`) or the notes template.
 - **Testing a lead.** Run it with the guess, show the references to the string to see what the code does with it, and break on the compare in x64dbg to see both values.
 - **Same message, many checks.** When several checks print the same failure, the output can't say which one failed. Read the branches or break on each check.
+- **Patch the data or the code.** A check on a stored value falls to a patch of its jump or of the value it reads. Say which you chose; they can print different things.
 - **Report offsets.** Subtract the base from each x64dbg address, so your write-up matches Ghidra's addresses minus `0x140000000`.
 
 ### The context

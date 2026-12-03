@@ -31,5 +31,14 @@
         @{ Name = 'lv2 n=100 scaled'; Program = 'lv2'; Input = @('100'); Exit = 0; Expect = 'Scaled: 500' }
         @{ Name = 'lv2 seconds';     Program = 'lv2'; Input = @('7');   Exit = 0; Expect = 'Seconds per day: 86400' }
         @{ Name = 'lv2 out of range'; Program = 'lv2'; Input = @('0');   Exit = 1; Expect = 'Out of range.' }
+        @{ Name = 'wristband valid ID';       Program = 'wristband'; Input = @('42424242');     Exit = 0; Expect = 'Wristband valid.' }
+        @{ Name = 'wristband another valid ID'; Program = 'wristband'; Input = @('20012005');   Exit = 0; Expect = 'Wristband valid.' }
+        @{ Name = 'wristband digit sum off';  Program = 'wristband'; Input = @('42424243');     Exit = 1; Expect = 'Wristband not valid.' }
+        @{ Name = 'wristband out of range';   Program = 'wristband'; Input = @('12345678');     Exit = 1; Expect = 'Wristband not valid.' }
+        @{ Name = 'dragonegg emberwing';      Program = 'dragonegg'; Input = @('emberwing', '102930'); Exit = 0; Expect = 'A baby dragon named emberwing hatches!' }
+        @{ Name = 'dragonegg wrong code';     Program = 'dragonegg'; Input = @('emberwing', '102931'); Exit = 1; Expect = 'The egg stays cold.' }
+        @{ Name = 'dragonegg capital letter'; Program = 'dragonegg'; Input = @('Emberwing');    Exit = 1; Expect = 'lowercase letters only' }
+        @{ Name = 'dragonegg keygen code for scorchy'; Program = 'dragonegg'; Input = @('scorchy', '{keygen}'); Exit = 0; Expect = 'named scorchy hatches!'
+           Keygen = 'dragonegg_keygen.py'; KeygenArgs = @('scorchy') }
     )
 }

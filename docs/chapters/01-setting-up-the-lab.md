@@ -4,7 +4,7 @@ In this chapter you build the lab the whole course runs in: a Windows VM with sn
 
 Real reverse engineering starts the same way. You need a disposable machine, tools you can trust, and a way to roll back when something goes wrong. You build everything once now, so later chapters can start straight on the programs.
 
-**Time:** about 1 hour 25 minutes (15 minutes reading, 1 hour 10 minutes hands-on). **Before this chapter:** nothing. If your C is rusty, [Chapter 0: A C refresher](00-a-c-refresher.md) is an optional warm-up. **Programs:** `lab/ch01`, built with `make ch01`. Exercise 1.5 also builds `lab/ch00` and `lab/ch02`.
+**Time:** about 2 hours 5 minutes (15 minutes reading, 1 hour 10 minutes hands-on, 40 minutes of labs). **Before this chapter:** nothing. If your C is rusty, [Chapter 0: A C refresher](00-a-c-refresher.md) is an optional warm-up. **Programs:** `lab/ch01`, built with `make ch01`. Exercise 1.5 also builds `lab/ch00` and `lab/ch02`.
 
 ## Why am I learning this?
 
@@ -158,7 +158,7 @@ If a launcher misbehaves, read its log first, or run it with `/check`. The [trou
 Open `RE-Portable\Devkit.cmd`. Its shell starts in the repo's `lab` folder. Then run:
 
 ```bash
-make ch00 ch01 ch02   # Chapter 0's C examples, bin/ch01/first.exe, bin/ch02/sample.exe and bin/ch02/checkpoint.exe
+make ch00 ch01 ch02   # Chapter 0's C examples, bin/ch01/first.exe, bin/ch02/sample.exe, bin/ch02/checkpoint.exe and the labs' programs
 make                  # builds every chapter's programs, into bin/ch00, bin/ch01, bin/ch02, ...
 ```
 
@@ -172,7 +172,7 @@ The Makefile compiles with `-O0`, which keeps the code close to the source, and 
 ./bin/ch02/sample.exe
 ```
 
-`sample`'s source, [lab/ch02/sample.c](../../lab/ch02/sample.c), is open on purpose: Chapter 2 uses it to show what each triage step finds. `checkpoint`'s source is in `lab/solutions/ch02`, and you don't open it until the end of Chapter 2. Leave `lab/ch01/first.c` closed too: Exercise 1.6 asks you to find what it hides.
+`sample`'s source, [lab/ch02/sample.c](../../lab/ch02/sample.c), is open on purpose: Chapter 2 uses it to show what each triage step finds. `checkpoint`'s source is in `lab/solutions/ch02`, and you don't open it until the end of Chapter 2. Leave `lab/ch01/first.c` closed too: Exercise 1.6 asks you to find what it hides. The same goes for the lab sources in `lab/ch01` and `lab/ch02`.
 
 To put the programs somewhere else, pass `OUT`, with forward slashes and no spaces: `make OUT=E:/RE-Portable/lab` builds into `E:/RE-Portable/lab/ch02/` and so on.
 
@@ -265,6 +265,74 @@ Ignore the other panes for now. Chapter 7 explains Ghidra properly, and Chapter 
 
 You just reverse engineered a program. Chapters 3 to 6 explain what the machine code underneath looks like, and Chapter 7 returns to this route with the full set of Ghidra's tools.
 
+## Labs
+
+Two labs put this chapter to work on new programs. Build them with `make ch01`. Use only the route from Exercise 1.6: Defined Strings, the XREF, the Decompiler and `strcmp`. Leave the sources in `lab/ch01` closed.
+
+### Lab 1A: The bakery order counter (15 min)
+
+A bakery's pickup counter asks for an order code before it hands over a bag. A customer has lost the code from their receipt, and the bakery's owner asks you to find the code the counter accepts today.
+
+**Program:** `bin/ch01/bakery.exe`. When an order is ready, the counter prints a line that starts with `Order ready`.
+
+**Goal:** find the pickup code with Ghidra.
+
+**Hand in:** the code, the name Ghidra gives the function that checks it, and one sentence on why the bread names the program prints are not the answer.
+
+Record it in the Note Atlas (`Atlas.cmd`): a program page for `bakery`, with the code under Answer.
+
+<details><summary>Hint 1</summary>
+
+Run it first with any guess, and write down everything it prints. Several words in its output look like they could be codes.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+Import `bakery.exe` into your `ch01` project and analyze it, as in steps 2 to 4 of Exercise 1.6.
+
+</details>
+
+<details><summary>Hint 3</summary>
+
+In Defined Strings, filter for `Order ready`. Double-click the row, then double-click the function name in its `XREF`.
+
+</details>
+
+<details><summary>Hint 4</summary>
+
+In the Decompiler, find the `strcmp` call whose result decides whether `Order ready` is printed. The answer is its quoted argument.
+
+</details>
+
+**Done when:** `./bin/ch01/bakery.exe` prints the line that starts with `Order ready` and `echo $?` prints `0`.
+
+### Lab 1B: The library card checker (25 min)
+
+The town library's self-service desk asks for a card number, then a branch code. A member's card stopped working after a system update, and the librarian wants to know which card number and branch code the desk accepts.
+
+**Program:** `bin/ch01/library.exe`. An accepted card makes it print a line that starts with `Welcome back`.
+
+**Goal:** find the card number and the branch code that let the member borrow books.
+
+**Hand in:** both answers, in the order the program asks for them, and a list of every `strcmp` in the function with what happens when it returns 0.
+
+Record it in the Note Atlas (`Atlas.cmd`): a program page for `library`, with one hypothesis per `strcmp`.
+
+<details><summary>Hint 1</summary>
+
+The function has more than one `strcmp`. Read them from top to bottom, and for each one note which message follows. `!= 0` means "not equal", so that branch runs when the strings differ.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+One card number in the strings is a trap. Check where its `strcmp` leads before you try it.
+
+</details>
+
+**Done when:** you type your card number, then your branch code, and the program prints the line that starts with `Welcome back` with exit code 0.
+
 ## How this course works
 
 The course is one sequence of chapters. Each chapter teaches one topic end to end, with the background built in where it is needed, followed by exercises on small programs you build yourself.
@@ -319,6 +387,7 @@ Every chapter has the same parts:
 
 - **The time line** under the title: an estimate of reading and hands-on time, the chapters to finish first, and the programs it uses with the `make` target that builds them.
 - **Exercises**, numbered by chapter: 2.1, 2.2 and so on. Each has steps, and most say why it matters, what you should see and what to do if it doesn't match.
+- **Labs**: two themed programs that put the chapter to work. Lab NA comes with hints; Lab NB is on your own. Their walkthroughs are in `lab/solutions/chNN/labs.md`.
 - **Check yourself**: short questions on the chapter, with answers in a closed block.
 - **Beyond this chapter**: optional challenges, harder in turn. Their hints and expected results are in `lab/solutions/chNN/extra-credit.md`.
 - **Answer key**: the exercise answers. Try each exercise before you look.
@@ -407,6 +476,8 @@ Ghidra, x64dbg and x32dbg start without changes: the launchers fix their paths o
 | Exercise 1.4 | Ghidra starts once; `Atlas.cmd` opens the Note Atlas in the browser; `/check` and the `logs` folder explain any launcher problem; a snapshot called "kit ready" |
 | Exercise 1.5 | `make ch00 ch01 ch02` builds Chapter 0's programs, `bin/ch01/first.exe`, `bin/ch02/sample.exe` and `bin/ch02/checkpoint.exe`; `sample.exe` prints `Config line: ` |
 | Exercise 1.6 | The password is `first-light`, the second argument of `strcmp` in the function that prints `Unlocked: you reversed your first program!`. A wrong guess prints `Wrong password. Try again.` and exits with code 1. A walkthrough is in [lab/solutions/ch01/first.md](../../lab/solutions/ch01/first.md). |
+| Lab 1A | `golden-crust-12`, the quoted argument of the `strcmp` before `Order ready`. [walkthrough](../../lab/solutions/ch01/labs.md#lab-1a-the-bakery-order-counter) |
+| Lab 1B | Card number `LC-2417`, then branch code `north-wing`. `LC-0000` is a demo card that is turned away. [walkthrough](../../lab/solutions/ch01/labs.md#lab-1b-the-library-card-checker) |
 
 ## Key takeaways
 
@@ -434,6 +505,7 @@ A study guide for this chapter. Read it before you move on, and come back to it 
 - **Note Atlas.** `Atlas.cmd` opens your notes at `http://localhost:8765/`. Notes are JSON files in `notes\`, and a rebuild never touches them.
 - **Ghidra's first route.** New project in `projects\`, File → Import File, analyze with the defaults, Window → Defined Strings, filter, double-click, follow the XREF, read the Decompiler.
 - **Predict first.** Write down what you expect before you run or open anything, then check.
+- **Read every check in the function.** A program can compare input more than once, and a string in the list can be a trap. Note what each `strcmp` leads to before you test it.
 - **When something breaks.** Read the launcher's log, then follow the [troubleshooting guide](../troubleshooting.md). "make: command not found" means you are not in `Devkit.cmd`. "running scripts is disabled" means `-ExecutionPolicy Bypass` was left out.
 
 ### The context

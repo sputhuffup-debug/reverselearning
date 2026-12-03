@@ -19,5 +19,15 @@
         @{ Name = 'checkpoint 5 is not a move';   Program = 'checkpoint'; Args = @('65');           Input = @(); Exit = 1; Expect = 'Unknown move.' }
         @{ Name = 'checkpoint too many moves';    Program = 'checkpoint'; Args = @('6464646464646'); Input = @(); Exit = 1; Expect = 'Too many moves.' }
         @{ Name = 'checkpoint no argument';       Program = 'checkpoint';                           Input = @(); Exit = 2; Expect = 'Usage: checkpoint <moves>' }
+        @{ Name = 'kiosk french curator tour';    Program = 'kiosk'; Args = @('francais', '8937');         Input = @(); Exit = 0; Expect = 'tour unlocked.' }
+        @{ Name = 'kiosk wrong pin';              Program = 'kiosk'; Args = @('francais', '8936');         Input = @(); Exit = 1; Expect = 'Wrong PIN' }
+        @{ Name = 'kiosk english has no tour';    Program = 'kiosk'; Args = @('english', '2676');          Input = @(); Exit = 1; Expect = 'Standard audio guide selected.' }
+        @{ Name = 'kiosk unknown language';       Program = 'kiosk'; Args = @('klingon', '1234');          Input = @(); Exit = 1; Expect = 'Language not available' }
+        @{ Name = 'kiosk no arguments';           Program = 'kiosk';                                       Input = @(); Exit = 2; Expect = 'Usage: kiosk <language> <pin>' }
+        @{ Name = 'feeder sir whiskers schedule'; Program = 'feeder'; Args = @('sir whiskers', '07:00', '11:30', '16:00'); Input = @(); Exit = 0; Expect = 'Schedule saved for sir whiskers: 3 meals' }
+        @{ Name = 'feeder meals too close';       Program = 'feeder'; Args = @('sir whiskers', '07:00', '11:00', '16:00'); Input = @(); Exit = 1; Expect = 'Schedule rejected.' }
+        @{ Name = 'feeder too early';             Program = 'feeder'; Args = @('sir whiskers', '05:30', '11:30', '16:00'); Input = @(); Exit = 1; Expect = 'Schedule rejected.' }
+        @{ Name = 'feeder name not quoted';       Program = 'feeder'; Args = @('sir', 'whiskers', '07:00', '11:30', '16:00'); Input = @(); Exit = 1; Expect = 'No such pet' }
+        @{ Name = 'feeder no arguments';          Program = 'feeder';                                      Input = @(); Exit = 2; Expect = 'Usage: feeder <pet>' }
     )
 }

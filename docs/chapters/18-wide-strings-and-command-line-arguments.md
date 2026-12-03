@@ -4,7 +4,7 @@ So far every program has read its input from the keyboard, as 8-bit text. Real W
 
 Windows' own functions work in UTF-16, so most Windows code does too. Search such a program for 8-bit strings only and you miss most of its text. Miss its arguments, and a tool that prints nothing when double-clicked looks broken.
 
-**Time:** about 2 hours (30 minutes reading, 1.5 hours hands-on, including the 45-minute checkpoint). **Before this chapter:** [Chapter 17](17-global-data-and-strings.md); the calling convention from [Chapter 10](10-the-stack-and-calling-convention.md). **Programs:** `lab/ch18`, built with `make ch18`.
+**Time:** about 2 hours (30 minutes reading, 1.5 hours hands-on, including the 45-minute checkpoint), plus about 1.25 hours of labs. **Before this chapter:** [Chapter 17](17-global-data-and-strings.md); the calling convention from [Chapter 10](10-the-stack-and-calling-convention.md). **Programs:** `lab/ch18`, built with `make ch18`.
 
 ## Why am I learning this?
 
@@ -29,12 +29,14 @@ The worked example follows the conventions in [How to read the worked examples](
 In the Devkit shell (`RE-Portable\Devkit.cmd`, which starts in the repo's `lab` folder), run:
 
 ```bash
-make ch18     # builds bin/ch18/ex5.exe and checkpoint.exe
+make ch18     # builds bin/ch18/ex5.exe, checkpoint.exe, kiosk.exe and feeder.exe
 ```
 
-Both are built with `-O0` and `-s`. `ex5` also gets `-municode`, which [wmain](#wmain-wide-arguments) explains.
+All are built with `-O0` and `-s`. `ex5` and `kiosk` also get `-municode`, which [wmain](#wmain-wide-arguments) explains.
 
 The build also makes `checkpoint.exe`, the program for the [Checkpoint](#checkpoint). Its source is with the spoilers, so don't look for it, and don't open the program until then.
+
+`kiosk.exe` and `feeder.exe` are for the [Labs](#labs), after the checkpoint. Leave them until you get there.
 
 `ex5` reads nothing from the keyboard: run it once with no arguments, and once as `bin/ch18/ex5.exe alice 1234`. Write down what it prints each time.
 
@@ -256,6 +258,78 @@ You have 45 minutes for one program you haven't seen, with no source and no hint
 
 When the time is up, compare your notes with the answer and model write-up in [lab/solutions/ch18/checkpoint.md](../../lab/solutions/ch18/checkpoint.md). Where your notes differ, find which chapter covers the step you missed.
 
+## Labs
+
+Two labs put this chapter to work on new programs. Build them with `make ch18`.
+
+### Lab 18A: The museum kiosk (35 min)
+
+**Program:** `bin/ch18/kiosk.exe`, from [labA\_kiosk.c](../../lab/ch18/labA_kiosk.c). Don't read the source until you have finished.
+
+A museum's visitor kiosk greets people in five languages. In one of them it also plays a recorded tour by the curator, behind a four-digit PIN. The front desk lost the PIN, and the kiosk takes its language and PIN on the command line.
+
+**Goal:** find the language that has the curator's tour, and its PIN.
+
+**Hand in:** the full command line, which of the program's strings are wide, and the rule that turns a welcome text into a PIN.
+
+Keep your notes in the Note Atlas (`Atlas.cmd`) with guided analysis on.
+
+<details><summary>Hint 1</summary>
+
+Run it with no arguments and read the usage line. Then check the imports for `__wgetmainargs`, and sort Defined Strings by the Data Type column. Note which strings are `unicode`.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+Find `wmain` from "Wrong PIN for the curator's tour." Follow `argv[1]` into the function it is passed to, and make the table it loops over an array of pointers. The index that function returns is used with two more tables in `wmain`.
+
+</details>
+
+<details><summary>Hint 3</summary>
+
+One of those tables holds 4-byte flags; only one entry lets you past the "Standard audio guide" message. The other holds pointers to longer wide texts. The function that gets one of them returns the PIN.
+
+</details>
+
+<details><summary>Hint 4</summary>
+
+The PIN function is a wide-string loop: `word ptr` and a doubled index, as in the worked example. Note what each character is multiplied by before it is added. `imul` by `0x68db8bad`, a `sar`, then `imul` by `0x2710` and a `sub` make a remainder; `0x2710` is 10000.
+
+</details>
+
+<details><summary>Hint 5</summary>
+
+`argv[2]` goes through `wcstol`, the wide twin of `strtol`: it turns text into a number. Compute the PIN with a few lines of Python. One welcome text has a character outside ASCII, so read its 2-byte value from the dump, not from the text column.
+
+</details>
+
+**Done when:** `kiosk.exe <language> <pin>` prints `Curator's tour unlocked.`
+
+### Lab 18B: The cat café feeder (40 min)
+
+**Program:** `bin/ch18/feeder.exe`, from [labB\_feeder.c](../../lab/ch18/labB_feeder.c). Don't read the source until you have finished.
+
+A cat café's automatic feeder takes its schedule on the command line: the pet's name, then one meal time per argument. It rejects most schedules with the same message and never says why. Sir Whiskers, the café's oldest cat, needs a new schedule tonight.
+
+**Goal:** work out the feeder's rules for Sir Whiskers, and give it a schedule it saves. This lab combines `argc` and `argv` with the string and `int` tables of [Chapter 17](17-global-data-and-strings.md).
+
+**Done when:** `feeder.exe` prints `Schedule saved for sir whiskers`.
+
+Keep your notes in the Note Atlas (`Atlas.cmd`) with guided analysis on.
+
+<details><summary>Hint 1</summary>
+
+Work out how many arguments the feeder expects for each pet. `argc` counts the program's name too. A name with a space in it must reach the program as one argument.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+Each meal time goes through a parser. In `main`, find the two time limits as minutes after midnight, and the table, read with the pet's index, that decides how far apart the meals must be.
+
+</details>
+
 ## Check yourself
 
 1. A dump shows `4F 00 4B 00 00 00`. What is it, how many bytes does it take, and what does `strlen` return for its address?
@@ -305,6 +379,8 @@ Hints and answers for the challenge in [Beyond this chapter](#beyond-this-chapte
 | 18.1 import | Its name ends in a letter | `OutputDebugStringW`, from `kernel32.dll`, with the wide text "Badge reader started." |
 | 18.2 | RCX is the first argument of `wcscmp`, RDX the second | RCX holds your code (`argv[2]`), RDX the expected code, built in a local array on the stack |
 | Checkpoint | No hints here | The answer and a model write-up are in [lab/solutions/ch18/checkpoint.md](../../lab/solutions/ch18/checkpoint.md) |
+| Lab 18A | The PIN is a weighted sum of the welcome text's UTF-16 values, modulo 10000 | `kiosk.exe francais 8937`. Only French has the curator's tour; its welcome text, "Bienvenue au musée", gives 8937. [walkthrough](../../lab/solutions/ch18/labs.md#lab-18a-the-museum-kiosk) |
+| Lab 18B | Sir Whiskers needs 3 meals, 270 minutes apart, between 06:00 and 21:30 | `feeder.exe "sir whiskers" 07:00 11:30 16:00`, or any schedule that keeps those rules. The quotes keep the name one argument. [walkthrough](../../lab/solutions/ch18/labs.md#lab-18b-the-cat-café-feeder) |
 
 ## Update your notes
 
@@ -332,6 +408,7 @@ A study guide for this chapter. Read it before you move on, and come back to it 
 - **Read wide text in x64dbg.** Right-click the dump and switch the text view to Unicode, so `o.p.e.n.` reads plainly.
 - **Set the command line.** At the system breakpoint, use File → Change Command Line, keep the program's path first and add the arguments. After a restart (Ctrl+F2), check that x64dbg kept it.
 - **See the command line in memory.** Type `dump [[peb()+0x20]+0x78]` in the Command box to show the command line the program will split into `argv`.
+- **Quote an argument with a space.** `feeder.exe "sir whiskers" ...` passes the name as one argument. Without the quotes, the runtime splits it in two and `argc` grows by one.
 - **Read `argv` at the entry.** Break on the first instruction of `main` or `wmain`, read ECX, then follow RDX in the dump to the array of 8-byte pointers.
 - **Work a checkpoint to the clock.** Use the method from Chapter 2 and the [analysis notes template](../templates/analysis-notes.md). Stop at 45 minutes and write down where you got to.
 

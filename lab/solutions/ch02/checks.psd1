@@ -14,5 +14,17 @@
         @{ Name = 'checkpoint wrong code';   Program = 'checkpoint'; Input = @('1234');            Exit = 1; Expect = 'Wrong code.' }
         @{ Name = 'checkpoint hex form';     Program = 'checkpoint'; Input = @('0x2a5f');          Exit = 2; Expect = 'Not a number.' }
         @{ Name = 'checkpoint decoy string'; Program = 'checkpoint'; Input = @('debug-override');  Exit = 3; Expect = 'Maintenance mode is disabled' }
+        @{ Name = 'ticket harbour zone 2';   Program = 'ticket';     Input = @('harbour:2');       Exit = 0; Expect = 'Ticket valid for zone 2. Doors opening.' }
+        @{ Name = 'ticket harbour zone 3';   Program = 'ticket';     Input = @('harbour:3');       Exit = 0; Expect = 'Ticket valid for zone 3.' }
+        @{ Name = 'ticket zone too high';    Program = 'ticket';     Input = @('harbour:4');       Exit = 1; Expect = 'Zone out of range for this route.' }
+        @{ Name = 'ticket zone 0';           Program = 'ticket';     Input = @('harbour:0');       Exit = 1; Expect = 'Zone out of range for this route.' }
+        @{ Name = 'ticket decoy route';      Program = 'ticket';     Input = @('hillside:2');      Exit = 3; Expect = 'not served by this bus today' }
+        @{ Name = 'ticket no colon';         Program = 'ticket';     Input = @('harbour');         Exit = 2; Expect = 'Bad ticket: expected ROUTE:ZONE.' }
+        @{ Name = 'audioguide exhibit 12';   Program = 'audioguide'; Input = @('12', '384');       Exit = 0; Expect = 'Now playing the tour for exhibit 12.' }
+        @{ Name = 'audioguide exhibit 1';    Program = 'audioguide'; Input = @('1', '307');        Exit = 0; Expect = 'Now playing the tour for exhibit 1.' }
+        @{ Name = 'audioguide wrong PIN';    Program = 'audioguide'; Input = @('12', '1234');      Exit = 1; Expect = 'Wrong PIN for this exhibit.' }
+        @{ Name = 'audioguide hex PIN';      Program = 'audioguide'; Input = @('12', '0x180');     Exit = 2; Expect = 'A PIN is digits only.' }
+        @{ Name = 'audioguide decoy';        Program = 'audioguide'; Input = @('12', 'museum-staff'); Exit = 3; Expect = 'Staff guides are handed out' }
+        @{ Name = 'audioguide exhibit 41';   Program = 'audioguide'; Input = @('41');              Exit = 2; Expect = 'Exhibit numbers run from 1 to 40.' }
     )
 }

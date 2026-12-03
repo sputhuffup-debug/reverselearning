@@ -13,5 +13,14 @@
         @{ Name = 'ex2 short name';     Program = 'ex2'; Input = @('bob');                 Exit = 1; Expect = 'at least 4 characters' }
         @{ Name = 'ex2 keygen serial for reverser'; Program = 'ex2'; Input = @('reverser', '{keygen}'); Exit = 0; Expect = 'Valid serial.'
            Keygen = 'keygen_ex2.py'; KeygenArgs = @('reverser') }
+        @{ Name = 'cinema staff code';  Program = 'cinema'; Input = @('BALCONY#projector'); Exit = 0; Expect = 'Staff menu: all seats unlocked' }
+        @{ Name = 'cinema two words only'; Program = 'cinema'; Input = @('BALCONYprojector'); Exit = 1; Expect = 'Unknown code.' }
+        @{ Name = 'cinema wrong separator'; Program = 'cinema'; Input = @('BALCONY-projector'); Exit = 1; Expect = 'Unknown code.' }
+        @{ Name = 'skilift anna day 1'; Program = 'skilift'; Input = @('anna', '1', '4274106756'); Exit = 0; Expect = 'Gate open. Enjoy the slopes!' }
+        @{ Name = 'skilift Anna day 1 (case)'; Program = 'skilift'; Input = @('Anna', '1', '4274106756'); Exit = 0; Expect = 'Gate open.' }
+        @{ Name = 'skilift wrong pass'; Program = 'skilift'; Input = @('anna', '2', '4274106756'); Exit = 1; Expect = 'Pass not valid today.' }
+        @{ Name = 'skilift day 121';    Program = 'skilift'; Input = @('anna', '121');       Exit = 1; Expect = 'No lift runs on that day.' }
+        @{ Name = 'skilift keygen pass for reverser day 42'; Program = 'skilift'; Input = @('reverser', '42', '{keygen}'); Exit = 0; Expect = 'Gate open.'
+           Keygen = 'keygen_skilift.py'; KeygenArgs = @('reverser', '42') }
     )
 }

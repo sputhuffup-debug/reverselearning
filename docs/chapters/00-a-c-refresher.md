@@ -4,7 +4,7 @@ This chapter teaches the C you need to read the rest of the course. It is not a 
 
 If you know some Python or JavaScript, most of C will look familiar. The parts that differ are the ones reverse engineers care about most: fixed-size types, characters that are numbers, strings that end in a zero byte, and pointers that hold addresses. This chapter covers each one with small programs whose output you predict before you run them.
 
-**Time:** about 2 hours (1 hour reading, 40 minutes paper exercises, 20 minutes hands-on after Chapter 1). **Before this chapter:** basic programming in any language: variables, `if`, loops and functions. **Programs:** `lab/ch00`, built with `make ch00` after [Chapter 1](01-setting-up-the-lab.md).
+**Time:** about 2 hours (1 hour reading, 40 minutes paper exercises, 20 minutes hands-on after Chapter 1), plus 50 minutes of labs after Chapter 1. **Before this chapter:** basic programming in any language: variables, `if`, loops and functions. **Programs:** `lab/ch00`, built with `make ch00` after [Chapter 1](01-setting-up-the-lab.md).
 
 ## Why am I learning this?
 
@@ -503,6 +503,138 @@ void FUN_1400014a0(longlong param_1)
 
 Hints, if you are stuck: `0 < x` is the same test as `x > 0`. In the second function, `param_1` holds an address, and `*(int *)(param_1 + 8)` means "the `int` 8 bytes after that address". `0xc` is 12. Look back at `struct player`.
 
+## Labs
+
+Two labs put this chapter to work on new programs. Build them with `make ch00`. Both run after [Chapter 1](01-setting-up-the-lab.md), in the Devkit shell, and both follow the same rule: predict on paper first, then run.
+
+### Lab 0A: The parking meter (20 min)
+
+The town's new parking meter takes coins and prints a ticket. The council asks you to check its logic before the meters go on the street. You have its source, so you can predict every answer before you put a single coin in.
+
+**Program:** `bin/ch00/parking.exe`, from [lab/ch00/labA_parking.c](../../lab/ch00/labA_parking.c). Read the source this time.
+
+**Goal:** predict the meter's output and exit code for each of these inputs: `60`, `1000`, `24`, `75p` and `-50`. Then find the input that a fair meter should refuse but this one accepts.
+
+**Hand in:** a table with one row per input: your predicted lines, your predicted exit code, and what the program really did. Add one sentence on the input the meter should refuse, and the one-line change to the source that would refuse it.
+
+Record it in the Note Atlas (`Atlas.cmd`): make a program page for `parking` and add each prediction as a hypothesis.
+
+<details><summary>Hint 1</summary>
+
+Start with `minutes_for`. Trace it by hand for `60`: write down `blocks`, then `minutes`. Integer division drops the remainder, as `7 / 2` did in `types.c`.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+For `1000`, follow the `if` inside `minutes_for` carefully. Then compute `change` in `main` with the `minutes` that came back, not the one before the `if`.
+
+</details>
+
+<details><summary>Hint 3</summary>
+
+`75p` is text. Re-read what `atoi` does when it meets a character that is not a digit.
+
+</details>
+
+<details><summary>Hint 4</summary>
+
+The `for` loop that prints `#` adds 30 to `i` each pass. Make a table with one row per pass, as in [Loops](#loops-for-while-and-do-while), and stop when `i < minutes` is false.
+
+</details>
+
+<details><summary>Hint 5</summary>
+
+For `-50`, C division of a negative number also drops the remainder, toward zero. Then ask: which test in `main` decides that the payment was not enough, and which values does it let through?
+
+</details>
+
+**Done when:** your five predictions match the program's output and exit codes, run with `echo 60 | ./bin/ch00/parking.exe; echo $?` and so on, and you have named the input the meter wrongly accepts.
+
+### Lab 0B: The arcade high-score table (30 min)
+
+An arcade cabinet keeps the top five scores. A player says the machine put their score in the wrong place. You don't get the source this time, only Ghidra's decompiled code for two pieces of the program. Read it as C, predict what the cabinet does, then run it.
+
+**Program:** `bin/ch00/arcade.exe`. Its source is in `lab/ch00`, but leave it closed until you have finished.
+
+When the program starts, the table in memory holds these five entries, best first:
+
+| Rank | Initials | Score |
+| --- | --- | --- |
+| 1 | `ACE` | 9000 |
+| 2 | `BOB` | 7500 |
+| 3 | `CAT` | 7500 |
+| 4 | `DOT` | 4000 |
+| 5 | `EVE` | 1200 |
+
+Here is the function that places a new score, and the part of `main` that uses it. This is representative Ghidra output for the `-O0` build; your version may show it a little differently.
+
+```c
+int FUN_140001450(longlong param_1,int param_2,char *param_3)
+{
+  int local_10;
+  int local_c;
+
+  if (0x1869f < param_2) {
+    return -1;
+  }
+  for (local_c = 0; (local_c < 5 && (param_2 <= *(int *)(param_1 + (longlong)local_c * 8 + 4)));
+      local_c = local_c + 1) {
+  }
+  if (local_c == 5) {
+    return 0;
+  }
+  for (local_10 = 4; local_c < local_10; local_10 = local_10 + -1) {
+    *(undefined8 *)(param_1 + (longlong)local_10 * 8) =
+         *(undefined8 *)(param_1 + (longlong)local_10 * 8 + -8);
+  }
+  strcpy((char *)(param_1 + (longlong)local_c * 8),param_3);
+  *(int *)(param_1 + (longlong)local_c * 8 + 4) = param_2;
+  return local_c + 1;
+}
+```
+
+```c
+  /* in main, after reading a line into local_28 */
+  iVar1 = atoi(local_28);
+  iVar2 = FUN_140001450(&DAT_140003020,iVar1,"YOU");
+  if (iVar2 < 0) {
+    puts("Score too high: the machine logs a glitch.");
+    return 2;
+  }
+  if (iVar2 == 0) {
+    puts("No new high score.");
+  }
+  else {
+    printf("New high score! Rank %d.\n",iVar2);
+  }
+  /* ... then prints the five entries as "rank. initials score" ... */
+  if (iVar2 < 1) {
+    return 1;
+  }
+  return 0;
+```
+
+**Goal:** from the listing alone, say how one table entry is laid out in memory, then predict the cabinet's message, the new table and the exit code for the scores `9001`, `7500`, `1200`, `99999` and `100000`. Finally, write `FUN_140001450` again as C with good names, as in Exercise 0.7.
+
+**Hand in:** the entry layout (size, and each field's offset and type), your five predictions next to the real runs, and your rewritten function. Say in one sentence where a new score goes when it ties an existing one.
+
+Record it in the Note Atlas (`Atlas.cmd`): a program page for `arcade`, with the function in the Functions table under your name for it.
+
+<details><summary>Hint 1</summary>
+
+Each entry is 8 bytes, because the code multiplies the index by 8. The `strcpy` writes text at offset 0 of an entry, and the score is the `int` at offset 4. `0x1869f` is a constant in hex. Convert it in the Devkit shell with `echo $((0x1869f))`.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+The first loop has no body. It keeps going while both parts of its condition are true, so the entry it stops at is the first one whose score is less than `param_2`. Check what `<=` does with a tie.
+
+</details>
+
+**Done when:** your predictions match `echo 9001 | ./bin/ch00/arcade.exe; echo $?` and the other four runs, including the exit codes.
+
 ## Check yourself
 
 1. How many bytes is a `long` in a 64-bit Windows program? A `long long`? A `char *`?
@@ -564,6 +696,8 @@ Try each exercise before you look here. Addresses change between runs and builds
 | 0.5 | `p` holds the address of `x`, and after `*p = 7` both `x` and `*p` are 7. The elements are 4 bytes apart; `*(q + 1)` is 20 and `q[2]` is 30. The steps are 4 bytes (`int *`), 8 (`long long *`) and 1 (`char *`), and `*(c + 1)` is `b`. The walk prints `total 100` |
 | 0.6 | `struct player: 16 bytes, level at offset 8, score at offset 12` and `after level_up: ada has level 4 and score 350`. The 4 bytes at `p + 12` are `score` |
 | 0.7 | The first function adds up the positive values in an array: `int sum_positive(int *values, int count)` with `total` and `i`, returning `total`. The second is `level_up` from `pointers.c`: `param_1` is a `struct player *`, offset 8 is `level` (plus 1) and offset 12 is `score` (plus 100) |
+| Lab 0A | `60` pays for 20 minutes with 10 cents change; `1000` is capped at 120 minutes with 700 cents change; `24` is not enough (exit 1); `75p` reads as 75; `-50` is accepted with -20 minutes and exit 0, the input a fair meter must refuse. [walkthrough](../../lab/solutions/ch00/labs.md#lab-0a-the-parking-meter) |
+| Lab 0B | Entries are 8 bytes: initials at offset 0, score (`int`) at offset 4. `9001` is rank 1, `7500` rank 4 (a tie goes below), `1200` makes no entry (exit 1), `99999` is rank 1, `100000` is over `0x1869f` and exits 2. [walkthrough](../../lab/solutions/ch00/labs.md#lab-0b-the-arcade-high-score-table) |
 | Beyond | See [lab/solutions/ch00/extra-credit.md](../../lab/solutions/ch00/extra-credit.md) |
 
 ## Key takeaways
@@ -587,6 +721,7 @@ A study guide for this chapter. Read it before you move on, and come back to it 
 - **Hex constants.** Ghidra shows constants in hex. `0x4d2` is 1234; convert before you decide a number means nothing.
 - **Offsets are fields.** `*(int *)(param_1 + 8)` is "an `int` field at offset 8 of the struct `param_1` points at".
 - **Predict, then run.** Write down what a program will print before you run it. Each wrong prediction shows you a rule you didn't know yet.
+- **Try the edges.** Zero, a negative number, exactly the limit and one past it. Most surprises in a check hide there, as `-50` showed in Lab 0A.
 - **Build and run.** After Chapter 1, `make ch00` in the Devkit shell, then `echo input | ./bin/ch00/<name>.exe; echo $?` for the output and the exit code.
 
 ### The context

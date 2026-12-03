@@ -4,7 +4,7 @@ This chapter teaches a repeatable method for the first hour with a program you k
 
 Every later chapter uses the same method, up to the final capstone on a program you have never seen. Real reverse engineering goes faster when you follow the same steps every time, and your notes become something another person can check.
 
-**Time:** about 2 hours (30 minutes reading, 1.5 hours hands-on). **Before this chapter:** [Chapter 1](01-setting-up-the-lab.md). **Programs:** `lab/ch02`, built with `make ch02`.
+**Time:** about 2 hours (30 minutes reading, 1.5 hours hands-on), plus 1 hour 25 minutes of labs. **Before this chapter:** [Chapter 1](01-setting-up-the-lab.md). **Programs:** `lab/ch02`, built with `make ch02`.
 
 A few terms come up before [Chapter 6](06-a-program-in-memory.md) explains them in full. A **section** is a named block of the file, such as `.text` for code or `.rdata` for read-only data. **Imports** are the functions a program asks Windows to load for it from DLLs. The **IAT** (import address table) is where the loader writes their addresses.
 
@@ -488,6 +488,80 @@ Suggested timing:
 
 Hints in order, and a model write-up, are in [lab/solutions/ch02/checkpoint.md](../../lab/solutions/ch02/checkpoint.md), which contains spoilers.
 
+## Labs
+
+Two labs put this chapter to work on new programs. Build them with `make ch02`. Treat both as unknown programs: their sources are in `lab/ch02`, but leave them closed and work from the `.exe` with the method.
+
+### Lab 2A: The bus ticket validator (40 min)
+
+The validator on a city bus rejects tickets, and the depot has lost its manual. Drivers want to know which ticket codes this bus accepts, so they can tell passengers what to buy. You have the validator's program and nothing else.
+
+**Program:** `bin/ch02/ticket.exe`.
+
+**Goal:** find every ticket code the validator accepts. A run proves one code works; the full set needs the code that decides.
+
+**Hand in:** a notes file with the Target and Triage parts (the imports and strings that matter), at least three hypotheses with their tests and results, `main` in the Functions table, and the full list of accepted codes with the decompiled line that proves it.
+
+Keep your notes in the Note Atlas (`Atlas.cmd`) with guided analysis on.
+
+<details><summary>Hint 1</summary>
+
+Do Steps 1 to 5 of Exercise 2.1 on `ticket.exe`. Reuse `~/scratch/base.txt` to remove the runtime imports. Which of the imports left over turns text into a number?
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+One string tells you the input's format. Two others look like route names. Write one hypothesis for the format and one for each route.
+
+</details>
+
+<details><summary>Hint 3</summary>
+
+Test the cheapest way: one run per hypothesis, with `echo ... | ./bin/ch02/ticket.exe; echo $?`. Record every message and exit code. The validator has four different exit codes.
+
+</details>
+
+<details><summary>Hint 4</summary>
+
+Once one code works, find the code that prints "Zone out of range for this route." in Ghidra. The test just above it decides which zones pass.
+
+</details>
+
+<details><summary>Hint 5</summary>
+
+The decompiler may write a test backwards, such as `3 < x` for `x > 3`, and join two tests with `||`. Read each half on its own, then ask which numbers pass both.
+
+</details>
+
+**Done when:** every code on your list prints "Ticket valid" with exit code 0, a code one step outside your range prints "Zone out of range for this route." with exit code 1, and your notes give the decompiled test.
+
+### Lab 2B: The museum audio-guide PIN (45 min)
+
+A museum's audio guide asks for the exhibit number, then a PIN printed on a card at that exhibit. A visitor standing at exhibit 12 has lost the card. The museum wants the PIN for exhibit 12, and the rule behind it, so staff can answer the next visitor too.
+
+**Program:** `bin/ch02/audioguide.exe`. It reads two lines; send both with `printf '12\n1234\n' | ./bin/ch02/audioguide.exe; echo $?`.
+
+**Goal:** find the PIN for exhibit 12, and the rule that gives the PIN for any exhibit.
+
+**Hand in:** your notes (Target, Triage, hypotheses with their tests, `main` in the Functions table), the PIN for exhibit 12, and the rule, checked on one more exhibit of your choice.
+
+Keep your notes in the Note Atlas (`Atlas.cmd`) with guided analysis on.
+
+<details><summary>Hint 1</summary>
+
+One string looks like a master PIN. Test it and record what happens. Then ask what the program's number-reading import means for the real PIN.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+Find the code that prints "Now playing the tour" and read the compare just above it. It uses the exhibit number, and its constant is in hex.
+
+</details>
+
+**Done when:** exhibit `12` with your PIN prints "Now playing the tour for exhibit 12." with exit code 0, and your rule gives a working PIN for another exhibit from 1 to 40.
+
 ## Check yourself
 
 1. `objdump -f` prints `file format pei-i386`. Which debugger do you open the program in, and why?
@@ -565,6 +639,8 @@ Try each step yourself before you look here. Addresses depend on your compiler, 
 | Step 8 | At the second `strcmp`, RCX points at your value and RDX at `stable` |
 | Answer | `channel=stable` prints "Config OK: channel is stable." and exits with 0 |
 | Checkpoint | See [lab/solutions/ch02/checkpoint.md](../../lab/solutions/ch02/checkpoint.md) |
+| Lab 2A | `harbour:1`, `harbour:2` and `harbour:3`. The decompiled test rejects a zone below 1 or above 3; `hillside` is a decoy route (exit 3). [walkthrough](../../lab/solutions/ch02/labs.md#lab-2a-the-bus-ticket-validator) |
+| Lab 2B | Exhibit 12 takes PIN `384`. The rule is PIN = exhibit × 7 + 300 (`0x12c`); `museum-staff` is a decoy (exit 3). [walkthrough](../../lab/solutions/ch02/labs.md#lab-2b-the-museum-audio-guide-pin) |
 
 ## Key takeaways
 
@@ -586,6 +662,7 @@ A study guide for this chapter. Read it before you move on, and come back to it 
 - **Triage commands.** In the Devkit shell, `objdump -f` gives the file kind, `objdump -h` the sections, `objdump -p` the imports and `strings -n 6` the strings.
 - **A baseline build.** Build a program that does almost nothing with the same compiler, and remove its imports from the target's list with `comm -13`. What is left is the target's own.
 - **Run it first.** Running with a chosen input is the cheapest test. `echo input | ./program.exe; echo $?` shows the output and the exit code.
+- **From one answer to all of them.** A run proves that one input works. To list every input that passes, read the test that decides, as in Lab 2A.
 - **From a string to the code in Ghidra.** Window → Defined Strings, then References → Show References to (Ctrl+Shift+F). The decision is usually right before the message.
 - **From a call to its arguments in x64dbg.** Search for → Current Module → String references, F2 on the `call`, F9 to run, then Follow in Dump on RCX and RDX.
 - **Naming conventions.** Verb and noun for functions you understand, `maybe_` for guesses, `lib_` for runtime, `g_` for globals. Rename with `L` in Ghidra and `:` in x64dbg.

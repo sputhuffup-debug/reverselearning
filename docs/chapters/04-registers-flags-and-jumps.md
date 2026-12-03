@@ -4,7 +4,7 @@ This chapter covers the CPU's own storage: the general-purpose registers, their 
 
 Almost every check a reverser cares about ends in a compare and a conditional jump. In [Chapter 8](08-first-steps-in-x64dbg.md) you will read RCX, RDX and RAX at a `call` in x64dbg and flip ZF to change a branch. Knowing which flag each jump reads, and whether it compares signed or unsigned values, is what makes that work.
 
-**Time:** about 1.5 hours (20 minutes reading, 70 minutes hands-on). **Before this chapter:** [Chapter 3](03-numbers-bytes-and-text.md). **Programs:** `bin/ch02/sample.exe` from Chapter 2, and small programs you write in `~/scratch`.
+**Time:** about 1.5 hours (20 minutes reading, 70 minutes hands-on), plus about an hour of labs. **Before this chapter:** [Chapter 3](03-numbers-bytes-and-text.md). **Programs:** `bin/ch02/sample.exe` from Chapter 2, small programs you write in `~/scratch`, and the two lab programs in `lab/ch04`, built with `make ch04`.
 
 The exercises run in the Devkit shell. Two of them use a few lines of assembly in a `.s` file, which `gcc` assembles and links with a small C program. You don't need to know assembly yet: each file is given in full, and you change only the line the step names.
 
@@ -479,6 +479,78 @@ Three new things in the Note Atlas (`Atlas.cmd`) go with this chapter:
 - In a program's notes: the **Branches** part. Record each jump that decides something, with what happens on each side; choosing the jump fills in its condition. Record the two branches you find in Exercise 4.5 there.
 - In a program's notes: **Control-flow diagrams**. Draw the boxes and arrows of a decision in your own words (Start, Read the input, Compare it, then one arrow per outcome) and give each box its RVA. Explaining the flow is the point; Ghidra's graph view shows every instruction. Before you trust a jump on the Tools page, predict it with the **Practice** card first: it explains which flags decided it.
 
+## Labs
+
+Two labs put this chapter to work on new programs. Build them with `make ch04`.
+
+```bash
+make ch04     # builds bin/ch04/elevator.exe and toll.exe
+```
+
+Both programs are stripped, like `sample`. You find the code the way you did in Exercise 4.5: a string's address in `.rdata`, then the `lea` that loads it. Don't open the `.c` files in `lab/ch04`; the aim is to read the answer from the jumps.
+
+### Lab 4A: The elevator that goes below zero (30 min)
+
+**Program:** `bin/ch04/elevator.exe`.
+
+A building manager calls you about car 2 in Skyline Tower. Its panel takes floors 0 to 12, but a contractor says he reached the locked service shaft by typing a floor number. The source is lost, so you have only the program.
+
+**Goal:** find which floor numbers unlock the service shaft, and explain why from the jumps that decide it.
+
+**Hand in:** the address of each `cmp` and jump that decides the outcome, and whether each jump is signed or unsigned. Add a table for the inputs 5, 13 and your answer, with the flags each jump reads and whether it is taken. End with one sentence on how the programmer should have written the check.
+
+Record the two jumps in the **Branches** part of the program's notes in the Note Atlas (`Atlas.cmd`), with guided analysis on.
+
+<details><summary>Hint 1</summary>
+
+Run the program with a few ordinary floors and with 13, and write down each message. Then find the addresses of "Floor out of range." and the maintenance message in `.rdata`, as in [Exercise 3.4](03-numbers-bytes-and-text.md#exercise-34-strings-in-samples-read-only-data-15-min).
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+Save the disassembly with `objdump -d -M intel` and `grep -B4` for the address of "Floor out of range.", as in Exercise 4.5. The `cmp` and the jump just above the `lea` decide whether you see that message.
+
+</details>
+
+<details><summary>Hint 3</summary>
+
+Two compares use the same constant, one after the other. Look up the jump after each in the jump table: which column, signed or unsigned, is it in? Write down where each jump goes, and what it skips.
+
+</details>
+
+<details><summary>Hint 4</summary>
+
+For each jump, ask which values make it fall through to the message below it. Then try -1 on paper: it is `0xFFFFFFFF`. Work out the flags of each `cmp`, and read them with each jump's rule. Predict the message before you run it.
+
+</details>
+
+**Done when:** the program prints `Maintenance mode: service shaft unlocked.`, and you predicted it from the two jumps before you ran it.
+
+### Lab 4B: The toll tag that pays nothing (35 min)
+
+**Program:** `bin/ch04/toll.exe`.
+
+Northgate toll plaza reads a 32-bit code from each car's tag; for testing, you type it in hex. The operator has seen the barrier open for tags with no credit on them. Find out which tag codes open the barrier, and why.
+
+**Goal:** list every range of tag codes that opens the barrier, in hex. For the first and last code of each range, give the credit the program sees, in decimal. Then open the barrier with a tag that pays nothing.
+
+Keep your notes in the Note Atlas (`Atlas.cmd`): each deciding jump in **Branches**, and the ranges as answers.
+
+<details><summary>Hint 1</summary>
+
+Two compares decide. Convert their constants to decimal, and check each jump in the jump table. A compare can be one off from the number you expect: `cmp x, 349` and then a jump on "greater" means x >= 350.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+After the first jump, the program treats the same 32 bits as a signed `int`. Read the codes from `0x80000000` up as signed numbers, as in [Signed and unsigned numbers](03-numbers-bytes-and-text.md#signed-and-unsigned-numbers).
+
+</details>
+
+**Done when:** `toll.exe` prints `Barrier open.` for a tag that pays no toll, and the code just outside each of your ranges is refused.
+
 ## Check yourself
 
 1. Which registers hold the first four integer arguments in Windows x64 code? Which holds the return value?
@@ -542,6 +614,8 @@ Try each exercise before you look here.
 | 4.3 | See the output below. `jl` and `jb` disagree on `-1, 1` (`jl` jumps, `jb` doesn't: as unsigned, -1 is 4,294,967,295) and on `1, -1` (`jb` jumps, `jl` doesn't: 1 is below 4,294,967,295). On `-2147483648, 1` the result overflows, so SF is 0 but OF is 1; SF ≠ OF, so `jl` still jumps correctly |
 | 4.4 | `less_signed` uses `jge` and `less_unsigned` uses `jae`: each jumps to the `return 0` code when a < b is false. `is_zero` compares with 0 and uses `jne`, which jumps past `return 1` when x is not zero. With `a <= b`, MinGW GCC 13 swaps the operands: `cmp DWORD PTR [rbp+0x18],eax` computes b − a, and `jb` jumps to `return 0` when b < a, that is, when a > b. Another version may keep `cmp eax, b` and use `ja`; both mean the same |
 | 4.5 | The first check (`channel`) ends in `je` to the code after "Unknown key."; the second (`stable`) ends in `jne` to the "Config rejected." code. With `channel=beta`, the first `strcmp` returns 0, so ZF = 1 and `je` jumps past "Unknown key.". The second returns nonzero, so ZF = 0 and `jne` jumps to "Config rejected.". Set ZF to 1 at the second jump (the `jne`) and it falls through to "Config OK" |
+| Lab 4A | Any negative floor, such as `-1`: the first check (`jle`) is signed and lets it through, the second (`jbe`) is unsigned and sends it to the service shaft ([walkthrough](../../lab/solutions/ch04/labs.md#lab-4a-the-elevator-that-goes-below-zero)) |
+| Lab 4B | Staff tags `ffffff01` to `ffffffff` (credit -255 to -1) open the barrier for free; `15e` to `7fffffff` pay the toll; everything else is refused ([walkthrough](../../lab/solutions/ch04/labs.md#lab-4b-the-toll-tag-that-pays-nothing)) |
 | Beyond | See [lab/solutions/ch04/extra-credit.md](../../lab/solutions/ch04/extra-credit.md) |
 
 Exercise 4.3's output:
