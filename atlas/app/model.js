@@ -27,6 +27,7 @@ const RECORD_LISTS = [
   ['functions', 'Function'], ['strings', 'String'], ['addresses', 'Address'], ['branches', 'Branch'],
   ['hypotheses', 'Hypothesis'], ['evidence', 'Evidence'], ['listings', 'Listing'], ['patches', 'Patch'],
   ['questions', 'Question'], ['journal', 'Journal entry'], ['flows', 'Diagram'], ['imports', 'Import'], ['runs', 'Run'],
+  ['protections', 'Protection'], ['frames', 'Stack frame'], ['switches', 'Switch'], ['structs', 'Struct'], ['enums', 'Enum'], ['scripts', 'Script'],
 ];
 
 function migrateModel(doc) {
@@ -39,7 +40,13 @@ function migrateModel(doc) {
       if (!Array.isArray(r.links)) r.links = [];
     }
   }
+  for (const r of doc.runs) if (r.args == null) r.args = '';
+  for (const fr of doc.frames) { if (!Array.isArray(fr.args)) fr.args = []; if (!Array.isArray(fr.locals)) fr.locals = []; }
+  for (const st of doc.structs) { if (!Array.isArray(st.fields)) st.fields = []; if (st.archive == null) st.archive = ''; }
+  for (const en of doc.enums) { if (!Array.isArray(en.members)) en.members = []; if (!en.kind) en.kind = 'flags'; }
+  for (const sw of doc.switches) if (!Array.isArray(sw.cases)) sw.cases = [];
   for (const f of doc.functions) {
+    if (!f.kind) f.kind = 'unknown';
     if (f.confidence === 'guess' || !f.confidence) f.confidence = 'hypothesis';
     if (f.confidence === 'known') f.confidence = 'verified';
     if (!Array.isArray(f.history)) f.history = [];
@@ -88,7 +95,13 @@ function allRecords(doc) {
         case 'journal': label = short(r.kind === 'investigation' ? r.investigation : r.text, 50) || 'entry ' + new Date(r.time).toLocaleDateString(); break;
         case 'flows': label = r.title || 'diagram ' + (i + 1); break;
         case 'imports': label = r.name + ' (' + r.dll + ')'; break;
-        case 'runs': label = 'run: ' + short(r.input, 30); break;
+        case 'runs': label = 'run: ' + short((r.args ? r.args + ' ' : '') + (r.input || ''), 30); break;
+        case 'protections': label = (r.kind || 'protection') + ' at ' + (r.offset || '?'); break;
+        case 'frames': label = 'frame of ' + (r.name || r.offset || '?'); break;
+        case 'switches': label = 'switch at ' + (r.offset || '?'); break;
+        case 'structs': label = 'struct ' + (r.name || '?'); break;
+        case 'enums': label = (r.kind || 'enum') + ' ' + (r.name || '?'); break;
+        case 'scripts': label = 'script ' + (r.name || '?'); break;
         default: label = list;
       }
       out.push({ uid: r.uid, list, type, label: label || type, offset: r.offset || '', rec: r, index: i });

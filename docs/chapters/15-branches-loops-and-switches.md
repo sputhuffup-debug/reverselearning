@@ -709,6 +709,10 @@ A `test eax, eax` right after a `call` means the result is used as true or false
 
 Inside the callee, `return x;` becomes a load into EAX and a jump to the epilogue. Functions with several `return`s often share one epilogue, so look for several `jmp`s to the same address near the end. A function that calls itself is the subject of [Chapter 16](16-recursion.md).
 
+## In the Note Atlas
+
+The **Switch tables** part records a switch compiled to a jump table: where the jump and the table are, the lowest case and the number of cases, where default goes, and each case's target and meaning. On the **Tools** page, the **Jump-table decoder** turns the table's bytes from a dump into case → target.
+
 ## Labs
 
 Two labs put this chapter to work on new programs. Build them with `make ch15`.

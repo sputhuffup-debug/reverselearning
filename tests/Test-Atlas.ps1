@@ -114,7 +114,7 @@ try {
     $r = Invoke-Http GET '/'
     Write-Result ($r.Status -eq 200 -and $r.Body -match '<title>Note Atlas</title>' -and $r.Type -match 'text/html') 'GET / serves index.html'
     Write-Result ($r.Csp -match "default-src 'self'") 'pages carry a Content-Security-Policy'
-    foreach ($f in 'app.js', 'atlas.css', 'markdown.js', 'pe.js', 'tools.js', 'util.js', 'model.js', 'flow.js', 'guide.js', 'quiz.js', 'sessions.js', 'graph.js', 'import.js', 'icon.svg') {
+    foreach ($f in 'app.js', 'atlas.css', 'markdown.js', 'pe.js', 'tools.js', 'util.js', 'model.js', 'flow.js', 'guide.js', 'quiz.js', 'sessions.js', 'graph.js', 'import.js', 'tools-more.js', 'parts.js', 'icon.svg') {
         $r = Invoke-Http GET "/$f"
         Write-Result ($r.Status -eq 200) "GET /$f" "($($r.Status))"
     }

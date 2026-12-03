@@ -133,6 +133,10 @@ If Commit to Archive isn't offered for `item`, that copy isn't linked to `wareho
 
 Before you close Ghidra, save each program and `warehouse.gdt`. [Chapter 21](21-bit-flags-enums-and-equates.md) adds an enum to the archive in its extra credit.
 
+## In the Note Atlas
+
+Each struct gains a **Type archive** field: the `.gdt` it lives in, so you can find it again for another program. On the **Tools** page, **Field address** turns a struct pointer from a register and a field offset into the address to look at in x64dbg, and explains how to walk a linked list.
+
 ## Labs
 
 Two labs put this chapter to work on new programs. Build them with `make ch20`.

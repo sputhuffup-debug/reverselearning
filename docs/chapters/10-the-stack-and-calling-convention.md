@@ -516,6 +516,10 @@ Add these rows to your cheat sheet.
 
 **Remember for x64:** arguments 1 to 4 in RCX, RDX, R8, R9; arguments 5 and 6 at `[rsp+0x20]` and `[rsp+0x28]` at the call; 32 bytes of shadow space; the result in RAX; RBX, RBP, RDI, RSI and R12 to R15 survive calls.
 
+## In the Note Atlas
+
+The **Stack frames** part keeps one card per function you study: its frame size, each argument (type, name, and where it arrives), its locals (where on the stack, size, type, name) and what it returns. **Fill in where each argument is** writes RCX, RDX, R8, R9 (XMM0 to XMM3 for doubles) and the stack slots `[rbp+0x30]` and up for you. On the **Tools** page, **Where an argument lives** explains the slot for any argument number, at the call and inside the callee.
+
 ## Labs
 
 Two labs put this chapter to work on new programs. Build them with `make ch10`.

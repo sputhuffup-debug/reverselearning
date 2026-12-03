@@ -188,6 +188,10 @@ Close the Decompiler window before you start (Window → Decompiler opens it aga
 
 **If you get stuck.** Follow the three passes from the tree walk example. Annotate each instruction with `;` as you go: "arg n", "first result", and so on. Then check your C by hand for the two smallest inputs, comparing it with what the Listing would return for them.
 
+## In the Note Atlas
+
+Draw a recursive function's calls as a **control-flow diagram**, one box per call with its argument, as you would a call tree on paper. Say in its Purpose that it is recursive, and what its base case is.
+
 ## Labs
 
 Two labs put this chapter to work on new programs. Build them with `make ch16`.

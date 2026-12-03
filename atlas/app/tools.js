@@ -364,5 +364,6 @@ const Tools = (() => {
     { id: 'short-jump', chapter: 5, title: 'Jump decoder and patches', about: 'Decode a conditional jump and list same-length patches', render: shortJump },
   ];
   list.sort((a, b) => a.chapter - b.chapter);
-  return { list, flagsOf, explainFlags };
+  const ui = { field, inp, sel, table, out, live, msg, explain, sizes };
+  return { list, flagsOf, explainFlags, ui };
 })();

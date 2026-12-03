@@ -28,7 +28,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$AtlasVersion = '2.1.0'
+$AtlasVersion = '2.2.0'
 $SchemaVersion = 2      # the notes format; the app migrates older files when it opens them
 $AppDir = Join-Path $PSScriptRoot 'app'
 if (-not $Notes) { $Notes = Join-Path (Split-Path $PSScriptRoot -Parent) 'notes' }

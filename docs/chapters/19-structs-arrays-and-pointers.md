@@ -614,6 +614,10 @@ struct dnode {          /* size 0x18 (24) */
 
 To tell which is which, find the code that walks from the head. The field it follows to reach the second node is `next`.
 
+## In the Note Atlas
+
+The **Structs** part records each layout you recover: name, size, and each field's offset, size, type and name, with how you know. Gaps and overlaps are flagged, so missing fields stand out. **Copy as C** gives a definition to paste into Ghidra's Parse C Source. On the **Tools** page, **Struct layout** shows the offsets, padding and size of a struct you type, under 64-bit Windows rules.
+
 ## Labs
 
 Two labs put this chapter to work on new programs. Build them with `make ch19`.

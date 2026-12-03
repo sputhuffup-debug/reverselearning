@@ -527,6 +527,10 @@ If a step goes wrong, [When a script goes wrong](#when-a-script-goes-wrong) cove
 
 **Done when** the program accepts your passphrase, and your notes would let someone else repeat the work. Then compare with [checkpoint.md](../../lab/solutions/ch23/checkpoint.md) and [Ch23Checkpoint.java](../../lab/solutions/ch23/Ch23Checkpoint.java) in the solutions.
 
+## In the Note Atlas
+
+The **Scripts** part is a log of the Ghidra scripts you ran on a program: the script, what it does, its arguments and what it printed. Paste the console output there; link the script with ⛓ to the strings, functions or evidence it found. The Chapter 7 **Import from Ghidra** script (`ExportToAtlas.java`) is a script you can read now, too.
+
 ## Labs
 
 Two labs put this chapter to work on new programs. Build them with `make ch23`. Each has a skeleton in `lab/ch23/scripts`, and each follows the five steps from [How each exercise works](#how-each-exercise-works): by hand first, then the script.
