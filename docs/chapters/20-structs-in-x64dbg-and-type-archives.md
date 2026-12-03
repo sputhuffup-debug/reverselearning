@@ -4,7 +4,7 @@
 
 Both skills scale up. In real work a debugger confirms what static analysis guessed, and programs from one code base share headers. A structure recovered once fits every program that uses it, so you only want to rebuild it once.
 
-**Time:** about 1.5 hours (30 minutes reading, 1 hour hands-on). **Before this chapter:** [Chapter 19](19-structs-arrays-and-pointers.md). **Programs:** `lab/ch20`, built with `make ch20`; this chapter also uses `ex1` and `ex2` from `bin/ch19`.
+**Time:** about 1.5 hours (30 minutes reading, 1 hour hands-on), plus about 1 hour 40 minutes of [labs](#labs). **Before this chapter:** [Chapter 19](19-structs-arrays-and-pointers.md). **Programs:** `lab/ch20`, built with `make ch20`; this chapter also uses `ex1` and `ex2` from `bin/ch19`.
 
 ## Why am I learning this?
 
@@ -25,10 +25,12 @@ This chapter's source is in the repo's `lab/ch20` folder. As before, don't rerea
 
 [**ex3\_restock.c**](../../lab/ch20/ex3_restock.c): a second warehouse that uses the same part record as `ex1`, reached through an array of pointers
 
+The build also makes `zoo.exe`, `roster.exe` and `airlock.exe` for the [Labs](#labs) at the end of the chapter. Leave their sources closed too.
+
 In the Devkit shell, in the repo's `lab` folder, run:
 
 ```bash
-make ch20     # builds bin/ch20/ex3.exe
+make ch20     # builds bin/ch20/ex3.exe, plus zoo, roster and airlock for the labs
 ```
 
 The build uses `-O0 -s`, as in Chapter 19. Run `ex3` once with a wrong answer; it asks for a part number and a quantity. Then close the `.c` file.
@@ -131,6 +133,78 @@ If Commit to Archive isn't offered for `item`, that copy isn't linked to `wareho
 
 Before you close Ghidra, save each program and `warehouse.gdt`. [Chapter 21](21-bit-flags-enums-and-equates.md) adds an enum to the archive in its extra credit.
 
+## Labs
+
+Two labs put this chapter to work on new programs. Build them with `make ch20`.
+
+### Lab 20A: The zoo's feeding rounds (40 min)
+
+**Program:** `bin/ch20/zoo.exe`.
+
+The zoo's new feeding terminal won't let the keepers start their day. It asks for a keeper code, and the keeper who knew it is on holiday. A note taped to the screen says the code is "each portion, one digit per stop, in the order we feed". The rounds only exist while the program runs: it builds them on the heap, then changes them before it asks.
+
+**Goal:** find the keeper code by walking the feeding list in x64dbg, as in Exercise 20.1.
+
+**Hand in:** a walk table (stop, node address, time, animal, portion) and the keeper code.
+
+Keep your notes in the Note Atlas (`Atlas.cmd`) with guided analysis on, and put the walk table in your evidence.
+
+<details><summary>Hint 1</summary>
+
+Run `zoo.exe` once. The first line says how many stops there are today, so your walk table should end with that many rows. In Ghidra, find `main` from "Wrong keeper code." and list the functions it calls.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+One function takes the list head and your input, like `matches` in `ex2`. Rename it `check_code` and break on its call in x64dbg. At that moment RCX holds the list exactly as the program checks it.
+
+</details>
+
+<details><summary>Hint 3</summary>
+
+The `calloc` size in `main` is the node size. In `check_code`, find the offset of the byte compared with your digit, and the offset of the pointer the loop follows to the next node.
+
+</details>
+
+<details><summary>Hint 4</summary>
+
+Press Ctrl+G in the dump and enter `rcx`. The animal names show as plain text in the dump, even though Defined Strings doesn't list them. Add a watch on the portion with a `byte:` read, then follow `next` with a bracket expression until it is 0.
+
+</details>
+
+<details><summary>Hint 5</summary>
+
+`main` calls one more function between building the list and checking it. It takes a node out. If your table has one row more than the program announced, you read the table in `.data`, not the live list.
+
+</details>
+
+**Done when** `zoo.exe` prints "Rounds confirmed." for your code.
+
+### Lab 20B: The starship's crew records (1 hour)
+
+**Programs:** `bin/ch20/roster.exe` and `bin/ch20/airlock.exe`.
+
+You are a starship's systems officer. The airlock's night override asks for a crew ID and a PIN, and it accepts only the crew member who holds the last watch of the night. Both programs come from the ship's one code base and share a crew record. `roster.exe` is the crew lookup terminal; it prints most of a record and hides nothing.
+
+**Goal:** recover the crew record in `roster`, save it in a new type archive `starship.gdt`, apply it in `airlock`, and find the ID and PIN the override accepts. This uses the records and arrays of pointers from [Chapter 19](19-structs-arrays-and-pointers.md) and both halves of this chapter.
+
+Record the two programs in the Note Atlas (`Atlas.cmd`), with the shared layout in each one's notes.
+
+<details><summary>Hint 1</summary>
+
+`airlock` reads a field that `roster` never touches. Add it to the copy under `airlock.exe`, commit it to `starship.gdt`, and save the archive. The watch list is a second, smaller record that only `airlock` has.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+The watch list is built on the heap, sorted by an hour the program computes. Walking it in x64dbg once it is built is quicker than doing the arithmetic. Then read what `main` does with the last node before it compares your answer.
+
+</details>
+
+**Done when** `airlock.exe` prints "Override accepted." and `starship.gdt` holds the crew record with every field either program reads.
+
 ## Check yourself
 
 1. A `short` field is at offset 4 of the struct RAX points at. Which x64dbg expression reads just that field, and what goes wrong with `[rax+4]`?
@@ -217,6 +291,8 @@ Try each exercise for at least 15 minutes before you look here. Offsets are for 
 | 20.1 | Stop when `next` is 0 | 13 nodes; pick code `W4LK-TH3-L1ST` |
 | 20.3 shelf | The shelf holds 6 pointers, the records array has 7 entries | Part `7007` has the biggest gap but isn't on the shelf; `7003` isn't tracked (flags 0) |
 | 20.3 answer | The gap is `reorder - stock`, only for parts with flag 0x01 | Part `7002` ("valve"): reorder 15, stock 2, quantity `13` |
+| Lab 20A | The vet visit removes one stop before the check | 8 stops; keeper code `21567849` ([walkthrough](../../lab/solutions/ch20/labs.md#lab-20a-the-zoos-feeding-rounds)) |
+| Lab 20B | The last watch hands over to its relief, if it has one | Crew ID `4203` (Castillo), PIN `4754` ([walkthrough](../../lab/solutions/ch20/labs.md#lab-20b-the-starships-crew-records)) |
 
 ## Key takeaways
 
@@ -241,6 +317,7 @@ A study guide for this chapter. Read it before you move on, and come back to it 
 - **A walk table.** When you follow a list, note node number, address, key and letter for each node. It keeps you from getting lost and checks your reading of the code.
 - **Create or open an archive.** The arrow menu at the top right of the Data Type Manager has New File Archive and Open File Archive. Keep `warehouse.gdt` in the kit's `projects` folder so it moves with the kit.
 - **Save after every archive change.** Drag a type onto the archive, or commit to it, then right-click the archive → Save Archive. A `.gdt` that was never saved opens empty.
+- **Recover a shared type where it is plainest.** When two programs share a record, start in the one that prints or uses most of it. Then carry it to the harder program through the archive.
 - **When Commit to Archive is missing.** That copy was built fresh in the program and isn't linked. Delete it, apply the type from the archive again, and edit that copy.
 
 ### The context
