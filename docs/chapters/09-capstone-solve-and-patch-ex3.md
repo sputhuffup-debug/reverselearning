@@ -243,7 +243,7 @@ The restart message never says "debugger". Start from the imports, as in Exercis
 
 <details><summary>Hint 2</summary>
 
-Find the function called just before `strcmp` and read its loop. The value it XORs each byte with is not a single constant. Write it down as a formula of the loop counter.
+Find the function called right before `strcmp` and read its loop. The value it XORs each byte with is not a single constant. Write it down as a formula of the loop counter.
 
 </details>
 

@@ -10,7 +10,7 @@ Addresses, offsets and frame sizes below come from MinGW GCC 13 at `-O0`. They a
 
 **The chain.** `main` reads the line, parses it with `strtoul` (base 10), checks that the whole line was a number, and calls `verify_booking(ref)`. `verify_booking` calls `booking_ref` with seven arguments, then passes your number and the result to a two-argument function, `reference_matches(typed, expected)`, which is a `cmp` and `sete`.
 
-**The arguments.** In `verify_booking`, just before `call booking_ref` (it reserves `sub rsp, 0x50`):
+**The arguments.** In `verify_booking`, right before `call booking_ref` (it reserves `sub rsp, 0x50`):
 
 | # | At the `call` | Instruction | Value |
 | --- | --- | --- | --- |

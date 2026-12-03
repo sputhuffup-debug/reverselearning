@@ -540,7 +540,7 @@ Map the chain first, as in Exercise 10.1. Start from "No booking with that refer
 
 <details><summary>Hint 2</summary>
 
-Count the registers and stack slots written just before that `call`. Arguments 5 and up are at `[rsp+0x20]` and the slots above it. Right-click each constant to see it in decimal.
+Count the registers and stack slots written right before that `call`. Arguments 5 and up are at `[rsp+0x20]` and the slots above it. Right-click each constant to see it in decimal.
 
 </details>
 
