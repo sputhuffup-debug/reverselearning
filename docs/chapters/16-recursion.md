@@ -6,7 +6,7 @@ This chapter shows how to read such a function, and you solve one from the Listi
 
 Recursion turns up in parsers, tree and directory walkers, sorting, and puzzle checks. It is easy to read once you separate the two jobs: the **base case** that stops, and the **recursive case** that combines smaller answers. Obfuscated code or an unusual compiler can leave you with no useful decompiler output. The habit of reading the Listing first pays off well beyond this chapter.
 
-**Time:** about 1 hour (20 minutes reading, 40 minutes hands-on). **Before this chapter:** [Chapter 15](15-branches-loops-and-switches.md); stack frames from [Chapter 10](10-the-stack-and-calling-convention.md). **Programs:** `lab/ch16`, built with `make ch16`.
+**Time:** about 1 hour (20 minutes reading, 40 minutes hands-on), plus about 1.25 hours of labs. **Before this chapter:** [Chapter 15](15-branches-loops-and-switches.md); stack frames from [Chapter 10](10-the-stack-and-calling-convention.md). **Programs:** `lab/ch16`, built with `make ch16`.
 
 ## Why am I learning this?
 
@@ -27,10 +27,12 @@ The worked examples follow the conventions in [How to read the worked examples](
 
 [**ex3\_tower.c**](../../lab/ch16/ex3_tower.c): a level number checked with a recursive function. Don't read the source until you have finished with the tools.
 
+The build also makes two programs for the [Labs](#labs), `origami.exe` and `family.exe`. Leave them until you get there.
+
 In the Devkit shell (`RE-Portable\Devkit.cmd`, which starts in the repo's `lab` folder), run:
 
 ```bash
-make ch16     # builds bin/ch16/ex3.exe
+make ch16     # builds bin/ch16/ex3.exe, origami.exe and family.exe
 ```
 
 It is built with `-O0` and `-s`, like the earlier programs. Run `bin/ch16/ex3.exe` once with a wrong answer and write down what it prints: the exercise starts by finding `main` from that message.
@@ -186,6 +188,78 @@ Close the Decompiler window before you start (Window → Decompiler opens it aga
 
 **If you get stuck.** Follow the three passes from the tree walk example. Annotate each instruction with `;` as you go: "arg n", "first result", and so on. Then check your C by hand for the two smallest inputs, comparing it with what the Listing would return for them.
 
+## Labs
+
+Two labs put this chapter to work on new programs. Build them with `make ch16`.
+
+### Lab 16A: The origami fold counter (30 min)
+
+**Program:** `bin/ch16/origami.exe`, from [labA\_origami.c](../../lab/ch16/labA_origami.c). Don't read the source until you have finished.
+
+A paper-craft club checks its models with a small fold counter. It tells you how many folds the paper crane needs, then asks how many creases the unfolded sheet will show. Nobody in the club can work it out, and the counter won't say.
+
+**Goal:** find the crease count the counter expects, by reading its recursive function in the Listing. Keep the Decompiler window closed, as in Exercise 16.1.
+
+**Hand in:** your C for the recursive function, its base case, and the crease count.
+
+Keep your notes in the Note Atlas (`Atlas.cmd`) with guided analysis on.
+
+<details><summary>Hint 1</summary>
+
+Find `main` from "The fold counter disagrees." in Defined Strings. Your answer goes through `atoi`. Find the value it is compared with, and where that value comes from.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+The value comes back from a function that `main` calls with a local holding the number of folds. That function calls itself. Find its base case first: the test on the argument, and what it returns without calling.
+
+</details>
+
+<details><summary>Hint 3</summary>
+
+After the self-call, look at the first instruction that uses EAX or RAX. `lea r8d, [rax+rax]` is one way to keep `result + result` while the function works on something else. Your build may use another register.
+
+</details>
+
+<details><summary>Hint 4</summary>
+
+`imul` by `0x55555556` followed by a shift is division by 3; see division by a constant in [Chapter 15](15-branches-loops-and-switches.md#loops-in-the-listing-and-in-x64dbg). The `add` and `sub` after it turn the quotient into a remainder. Then the code picks one of two small constants and adds the saved result.
+
+</details>
+
+<details><summary>Hint 5</summary>
+
+Write the function as three lines of C. Work it out by hand for 1, 2 and 3 folds and check each against the Listing. Then let a few lines of Python compute it for the crane's number of folds.
+
+</details>
+
+**Done when:** `origami.exe` prints `Perfect crane!` for your number.
+
+### Lab 16B: The family-tree explorer (45 min)
+
+**Program:** `bin/ch16/family.exe`, from [labB\_family.c](../../lab/ch16/labB_family.c). Don't read the source until you have finished.
+
+A town archive keeps its oldest family tree in a small explorer program. The archive opens only for the founder of the family line, and only with that person's lineage score. The archivist lost the notes that explain both.
+
+**Goal:** find who the program treats as the founder, and the lineage score it expects. This lab combines recursion with the loops of [Chapter 15](15-branches-loops-and-switches.md) and the `int` tables of [Chapter 5](05-reading-assembly.md).
+
+**Done when:** `family.exe` prints `The family archive opens.`
+
+Keep your notes in the Note Atlas (`Atlas.cmd`) with guided analysis on.
+
+<details><summary>Hint 1</summary>
+
+The tree lives in global `int` tables of 12 entries, where -1 means "nobody". One gives each person's first child, the other the next brother or sister. Draw the tree on paper before you compute anything.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+The recursive function takes a person and a generation number, and loops over that person's children. Write its call tree for one small branch first. Then copy the tables into a few lines of Python to score the whole tree.
+
+</details>
+
 ## Check yourself
 
 1. How do you recognize a recursive function in the Listing?
@@ -255,6 +329,8 @@ Hints and answers for the challenges in [Beyond this chapter](#beyond-this-chapt
 | Exercise | Hint | Answer |
 | --- | --- | --- |
 | 16.1 | The test at the start checks for `n < 2` | `weave(n)` is `n + 2` for `n < 2`, else `weave(n-1) + weave(n-2) + n`. The constant is `0xA4B5` (42165), and the level is `19` |
+| Lab 16A | The base case is `n <= 0`, and every third fold adds one more | `creases(n)` is 0 for `n <= 0`, else `2 * creases(n-1) + (n % 3 == 0 ? 2 : 1)`. The crane has 11 folds, so the answer is `2339`. [walkthrough](../../lab/solutions/ch16/labs.md#lab-16a-the-origami-fold-counter) |
+| Lab 16B | The founder is a global index, and each person scores their generation plus 1 | The founder is `hollis` (index 7), and the lineage score is `33`. [walkthrough](../../lab/solutions/ch16/labs.md#lab-16b-the-family-tree-explorer) |
 
 ## Key takeaways
 
@@ -277,6 +353,7 @@ A study guide for this chapter. Read it before you move on, and come back to it 
 - **Check your C by hand.** Work out your version for the two smallest inputs and compare it with what the Listing would return. Then a few lines of Python can compute it for a range of inputs.
 - **Use the Call Stack tab.** In x64dbg it shows one line per call still waiting. When you are lost, press Ctrl+F9 until you are back in a frame you recognize.
 - **Open Function Call Trees.** Window → Function Call Trees shows Incoming Calls and Outgoing Calls for the function under the cursor.
+- **Draw a tree stored in tables.** When a recursive function follows "first child" and "next sibling" tables, sketch the tree on paper first. Then the recursion has a shape you can check.
 - **Condition on the first instruction.** A breakpoint condition on an argument, such as `ecx == 1`, belongs on the function's first instruction, before the prologue copies ECX away.
 
 ### The context

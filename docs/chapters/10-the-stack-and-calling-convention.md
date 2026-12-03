@@ -2,7 +2,7 @@
 
 This chapter explains how functions use the stack, and how they pass arguments and results on 64-bit Windows. You learn to read a stack frame: the return address, saved registers, local variables and the shadow space. You follow arguments five and up, which travel on the stack, and you set function signatures in Ghidra so the decompiler shows the right arguments.
 
-**Time:** about 2 hours 15 minutes (55 minutes reading, 1 hour 20 minutes hands-on). **Before this chapter:** [Chapter 9](09-capstone-solve-and-patch-ex3.md). **Programs:** `lab/ch10`, built with `make ch10`.
+**Time:** about 3 hours 40 minutes (55 minutes reading, 2 hours 45 minutes hands-on, including 1 hour 25 minutes of labs). **Before this chapter:** [Chapter 9](09-capstone-solve-and-patch-ex3.md). **Programs:** `lab/ch10`, built with `make ch10`.
 
 ## Why am I learning this?
 
@@ -14,22 +14,24 @@ The stack holds the rest of the story. Reading a frame tells you what a function
 
 ## The program
 
-This chapter uses one new program. Its source is in the repo's `lab/ch10` folder.
+This chapter uses one new program, plus two for the [Labs](#labs). Their sources are in the repo's `lab/ch10` folder.
 
 | Program | Source | Built with | What it is |
 | --- | --- | --- | --- |
 | `ex4.exe` | [ex4\_chain.c](../../lab/ch10/ex4_chain.c) | `-O0` | An access code checked through a chain of calls |
+| `hutbook.exe` | [labA\_hutbook.c](../../lab/ch10/labA_hutbook.c) | `-O0` | Lab 10A: a booking reference built from seven arguments |
+| `chessclock.exe` | [labB\_chessclock.c](../../lab/ch10/labB_chessclock.c) | `-O0` | Lab 10B: preset codes from out-parameters |
 
-Don't open `ex4_chain.c` yet. The aim is to recover it with the tools.
+Don't open `ex4_chain.c` or the lab sources yet. The aim is to recover it with the tools.
 
 **Compile** with `make`. Open `RE-Portable\Devkit.cmd`; its shell starts in the repo's `lab` folder. Then run:
 
 ```bash
 make ch09     # rebuilds bin/ch09/ex3.exe if you cleaned it; the worked example below uses it
-make ch10     # builds bin/ch10/ex4.exe
+make ch10     # builds bin/ch10/ex4.exe, hutbook.exe and chessclock.exe
 ```
 
-The executable goes into `bin/ch10`, built with the usual `-O0 -s -Wall`. Plain `make` builds every chapter at once.
+The executables go into `bin/ch10`, built with the usual `-O0 -s -Wall`. Plain `make` builds every chapter at once.
 
 As in every chapter, work in your Windows VM, take a snapshot before you start, and only analyze the course's practice programs.
 
@@ -514,6 +516,72 @@ Add these rows to your cheat sheet.
 
 **Remember for x64:** arguments 1 to 4 in RCX, RDX, R8, R9; arguments 5 and 6 at `[rsp+0x20]` and `[rsp+0x28]` at the call; 32 bytes of shadow space; the result in RAX; RBX, RBP, RDI, RSI and R12 to R15 survive calls.
 
+## Labs
+
+Two labs put this chapter to work on new programs. Build them with `make ch10`.
+
+### Lab 10A: Find a lost hut booking (35 min)
+
+**Program:** `bin/ch10/hutbook.exe`, from [labA\_hutbook.c](../../lab/ch10/labA_hutbook.c). Don't open the source until you have solved it.
+
+Kestrel Hut sits high on a mountain ridge and takes bookings by reference number. A group of four booked two nights in August, but the email with their reference never arrived. The hut's program builds each reference from the booking's details, all passed to one function.
+
+**Goal:** recover every argument of that function and where each one travels, then compute the reference.
+
+**Hand in:** a table with one row per argument (its position, the register or stack slot at the `call`, and its value), the formula as pseudo-code, and the reference.
+
+Keep your notes in the Note Atlas (`Atlas.cmd`), with guided analysis on if you want a checklist.
+
+<details><summary>Hint 1</summary>
+
+Map the chain first, as in Exercise 10.1. Start from "No booking with that reference." in `main` and follow the program's own calls until you reach the one with the most arguments. Rename each function as you leave it.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+Count the registers and stack slots written right before that `call`. Arguments 5 and up are at `[rsp+0x20]` and the slots above it. Right-click each constant to see it in decimal.
+
+</details>
+
+<details><summary>Hint 3</summary>
+
+One argument is not a number but an address. Double-click it to see what it points at, and look for how the callee loops over it.
+
+</details>
+
+<details><summary>Hint 4</summary>
+
+Set the callee's signature with Edit Function Signature, with as many parameters as you counted. Then read the formula in the decompiler, and compute it in Python, masking each step with `& 0xFFFFFFFF`. To check it, break in x64dbg on the small function that receives your number and the expected one, and read ECX and EDX.
+
+</details>
+
+**Done when:** `hutbook.exe` prints "Booking confirmed: 4 bunks, 2 nights." and exits with 0 for your reference.
+
+### Lab 10B: Unlock the tournament presets (50 min)
+
+**Program:** `bin/ch10/chessclock.exe`, from [labB\_chessclock.c](../../lab/ch10/labB_chessclock.c). Don't open the source until you have solved it.
+
+A chess club's tournament clock keeps five presets locked behind a code per slot. The arbiter needs slot 4, the classical setting, before Saturday's match. The clock fills in a preset's settings through pointers, then turns them into the slot's code.
+
+**Goal:** get the code for slot 4. Write down the four settings the helper writes through its pointers, where each pointer travels at the `call`, and the six arguments that turn them into the code.
+
+Keep your notes in the Note Atlas (`Atlas.cmd`), with one function entry for each function in the chain.
+
+**Done when:** with slot 4 and your code, `chessclock.exe` prints "Preset 4 loaded" and exits with 0, and the settings it prints match your notes.
+
+<details><summary>Hint 1</summary>
+
+A pointer to one of the caller's locals is an out-parameter when the callee writes through it. Paused on the `call`, follow each pointer argument in the dump, step over the call with F8, and read what was written there.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+A pointer can be a fifth argument too. At the `call`, `[rsp+0x20]` then holds an address, not a value, so follow it in the dump like the others.
+
+</details>
+
 ## Check yourself
 
 1. Before a `call`, RSP is `0x5FF900`. What is RSP at the callee's first instruction, and what is stored there?
@@ -577,6 +645,8 @@ Try each exercise for at least 15 minutes before you look here. Addresses and ex
 | 10.2 | `0xc0de` is 49374 and `0x2026` is 8230 | `zone_key(7, 4, 12, 5, 0xC0DE, 0x2026)`: 7, 4, 12, 5 in ECX, EDX, R8D, R9D; `0xC0DE` at `[rsp+0x20]` and `0x2026` at `[rsp+0x28]`. Inside `zone_key` they are read at `[rbp+0x30]` and `[rbp+0x38]`. The code is **25039268** |
 | 10.2 formula | `rotl(x, n)` rotates `x` left by `n` bits | `k = zone*1000003 + floor*7919 + door`, then `k = rotl(k, shift) ^ salt`, then the code is `(k + pepper) % 100000000` (32-bit) |
 | 10.3 | ECX is the first argument of `check_door` | ECX holds your number and EDX the code, `0x17E11A4` = 25039268 |
+| Lab 10A | Seven arguments: four in registers, three at `[rsp+0x20]`, `[rsp+0x28]` and `[rsp+0x30]` | `booking_ref("Kestrel Hut", 8, 14, 4, 2, 2731, 0x1D5)`; the reference is **84771822**. [walkthrough](../../lab/solutions/ch10/labs.md#lab-10a-find-a-lost-hut-booking) |
+| Lab 10B | Step over the helper and read the locals its pointers point at | Slot 4 holds 90 min, 30 s increment, 0 s delay and 40 moves; `preset_code(90, 30, 0, 40, 4, 0x7A11)` gives **519525**. [walkthrough](../../lab/solutions/ch10/labs.md#lab-10b-unlock-the-tournament-presets) |
 
 A script that computes the access code for Exercise 10.2 is in [lab/solutions/ch10/ex4\_code.py](../../lab/solutions/ch10/ex4_code.py).
 
@@ -600,6 +670,7 @@ A study guide for this chapter. Read it before you move on, and come back to it 
 - **Stack argument formula.** At the `call`, argument *n* (for *n* ≥ 5) is at `[rsp + 0x20 + 8*(n-5)]`. Inside the callee, before its prologue, add 8 for the return address.
 - **Ghidra's local names.** Ghidra counts stack offsets from RSP at entry, so in a GCC `-O0` function `[rbp-0x40]` is `Stack[-0x48]`, named `local_48`. These names stay the same at `-O0` and `-O2`.
 - **Edit Function Signature.** Right-click the function name in the Decompiler → Edit Function Signature and type the prototype as C. Do it when a call shows fewer arguments than the registers loaded, or the callee reads `in_stack_...` slots.
+- **Out-parameters.** A pointer to a caller's local is an out-parameter when the callee writes through it. Follow the pointer at the `call`, step over it, and read what was written.
 - **The Call Stack tab.** In x64dbg it lists the return addresses that led to the current instruction. Double-click a line to go to that place in the caller.
 - **Labels and comments in x64dbg.** Press `:` to label an address and `;` to add a comment. Labels show up in the Call Stack tab.
 - **Watch a frame being built.** Break on a function's `push rbp` and step with F8 over the prologue. Watch RSP drop by 8, then by the `sub rsp` amount.

@@ -44,7 +44,7 @@ function Write-Result {
 
 function Invoke-Program {
     # Runs $Exe with $InputLines on stdin. Returns @{ Code; Output }.
-    param([string]$Exe, [string[]]$InputLines, [string[]]$Arguments = @(), [string]$WorkingDirectory = '')
+    param([string]$Exe, [string[]]$InputLines, [string[]]$Arguments = @(), [string]$WorkingDirectory = '', [int]$TimeoutSec = 15)
     # Feed stdin from a file of raw ASCII bytes. Redirecting through Process.StandardInput on
     # Windows PowerShell 5.1 sends a UTF-8 BOM first, which corrupts the first line read.
     $base = Join-Path $OutDir ('run-' + [IO.Path]::GetRandomFileName())
@@ -56,7 +56,7 @@ function Invoke-Program {
     if ($WorkingDirectory)      { $sp.WorkingDirectory = $WorkingDirectory }
     $p = Start-Process @sp
     $null = $p.Handle   # cache the handle so ExitCode is available after exit
-    $done = $p.WaitForExit(15000)
+    $done = $p.WaitForExit($TimeoutSec * 1000)
     if (-not $done) { $p.Kill() }
     $p.WaitForExit()    # the untimed overload also waits until redirected output is fully written
     $out = ((Get-Content -LiteralPath $stdout -Raw) + (Get-Content -LiteralPath $stderr -Raw))
@@ -172,7 +172,8 @@ if ($OutDir -match ' ') {
     Write-Result $false 'make lab' "(OUT path has a space, which make can't handle: $OutDir; pass -OutDir)"
 } else {
     $outArg = 'OUT=' + ($OutDir.TrimEnd('\') -replace '\\', '/')
-    $r = Invoke-Program $make @() -Arguments @('-C', "`"$LabSource`"", $outArg)
+    # The whole lab is close to a hundred programs, so give make far longer than a single program.
+    $r = Invoke-Program $make @() -Arguments @('-C', "`"$LabSource`"", $outArg) -TimeoutSec 900
     Write-Host $r.Output
     $built = $r.Code -eq 0
     $tail = (($r.Output -split "`n") | Select-Object -Last 12) -join "`n"
@@ -274,6 +275,19 @@ foreach ($chDir in Get-ChildItem -LiteralPath $LabSource -Directory | Where-Obje
             $inputLines = @($inputLines | ForEach-Object { $_.Replace('{keygen}', $keygenOut) })
         }
         Test-Program "$ch $($c.Name)" $exe $inputLines $c.Exit $c.Expect @($c.Args)
+    }
+}
+
+# --- Java programs (Chapter 22's labs) -------------------------------------------
+# Each lab\solutions\chNN\java.psd1 lists Java sources (in that folder) to run with the kit's JDK as
+# single-file programs (java File.java args); each passes like a practice-program check.
+$javaExe = Join-Path $Kit 'jdk\bin\java.exe'
+foreach ($jf in @(Get-ChildItem -LiteralPath (Join-Path $LabSource 'solutions') -Recurse -Filter 'java.psd1' -ErrorAction SilentlyContinue)) {
+    Write-Host "Java programs: $(Split-Path $jf.DirectoryName -Leaf)"
+    foreach ($c in @((Import-PowerShellDataFile -LiteralPath $jf.FullName).Java)) {
+        $src = Join-Path $jf.DirectoryName $c.Source
+        if (-not (Test-Path -LiteralPath $src)) { Write-Result $false "java $($c.Name)" "(missing $src)"; continue }
+        Test-Program "java $($c.Name)" $javaExe @($c.Input) $c.Exit $c.Expect (@($src) + @($c.Args))
     }
 }
 

@@ -4,7 +4,7 @@ Ghidra scripts are written in Java. This chapter teaches the Java you need for [
 
 Scripting is how real analysis scales. A script can check every function or decode every record of a table in a second, but only if you can read and write the few lines it needs. Later scripting chapters build on the same basics.
 
-**Time:** about 1 hour (30 minutes reading, 30 minutes hands-on). **Before this chapter:** [Chapter 21](21-bit-flags-enums-and-equates.md). Numbers, hex and XOR come from [Chapter 3](03-numbers-bytes-and-text.md), and record layouts from [Chapter 19](19-structs-arrays-and-pointers.md).
+**Time:** about 1 hour (30 minutes reading, 30 minutes hands-on), plus about 1.5 hours of [labs](#labs). **Before this chapter:** [Chapter 21](21-bit-flags-enums-and-equates.md). Numbers, hex and XOR come from [Chapter 3](03-numbers-bytes-and-text.md), and record layouts from [Chapter 19](19-structs-arrays-and-pointers.md).
 
 ## Why am I learning this?
 
@@ -347,6 +347,78 @@ Predict each value on paper first. Then put the lines in a `main` method and pri
 
 **If it doesn't match:** recheck [Bytes are signed](#variables-and-types) and the [Hex formatting](#hex-formatting) table. Most surprises come from a byte that was not masked.
 
+## Labs
+
+Two labs put this chapter to work on new programs. These are Java programs you write yourself, not programs to reverse, so there is nothing to `make`. Run them with the kit's JDK, as in Exercise 22.1. The starter files are in the repo's [lab/ch22](../../lab/ch22) folder; copy them to your scratch folder first.
+
+Three small pieces of Java are new here, and each lab says where it needs them:
+
+- **`args`** is the `String[]` that `main` receives. `java Telemetry.java A5 07` makes `args[0]` the text `"A5"` and `args[1]` the text `"07"`.
+- **`Integer.parseInt(text, 16)`** reads hex text and returns an `int`: `Integer.parseInt("E8", 16)` is 232. Text that isn't hex throws a `NumberFormatException`.
+- **`System.exit(1)`** ends the program at once with exit code 1. Use it to report a bad input, as the C programs in this course return 1.
+
+### Lab 22A: The satellite's telemetry packet (45 min)
+
+**Program:** your own `Telemetry.java`, from the starter [lab/ch22/Telemetry.java](../../lab/ch22/Telemetry.java).
+
+A small research satellite sends a telemetry packet on every pass, and the ground station's decoder crashed. You have the packet as hex bytes, and the format on a sheet of paper, which the starter's header comment copies. Write the decoder again, so tonight's pass can be read.
+
+**Goal:** decode the sample packet `A5 07 04 E8 E4 02 03 AB` into its fields, and refuse a packet whose checksum is wrong.
+
+**Hand in:** your finished `Telemetry.java`, with a comment on every line you wrote, and its output for the sample packet.
+
+Keep a short entry in the Note Atlas (`Atlas.cmd`) with the packet layout and what each field decoded to.
+
+<details><summary>Hint 1</summary>
+
+Fill the five `TODO`s in order, and run after each one. Print the `int[]` after `TODO 1` to check that `E8` became 232 and not -24.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+The checksum is one variable that starts at 0, with `^=` for every byte except the last. Compare it with the last byte; both are already 0 to 255.
+
+</details>
+
+<details><summary>Hint 3</summary>
+
+The temperature is a signed byte, but your array holds 0 to 255. A cast to `byte` keeps the low 8 bits and gives the sign back, as in [Casting](#casting).
+
+</details>
+
+<details><summary>Hint 4</summary>
+
+The power byte holds two fields. A mask of `0x7f` keeps bits 0 to 6, and `& 0x80` tests bit 7. The altitude's high byte moves up with `<< 8` before you `|` the low byte in.
+
+</details>
+
+**Done when** the sample packet prints six lines ending with `Checksum OK`, the temperature is below zero, and the battery reads 100 %. Then change the last argument to `AC`: the program must print `Checksum mismatch` and exit with 1. A second packet to try: `A5 0C 04 15 37 01 F4 7A`.
+
+### Lab 22B: The puzzle box combination (45 min)
+
+**Program:** your own `PuzzleBox.java`, from the starter [lab/ch22/PuzzleBox.java](../../lab/ch22/PuzzleBox.java).
+
+A puzzle box from a flea market came with its maker's note: eleven bytes of hex and a line about how they were scrambled. The starter's header comment has the format. Some bytes are decoys, put there to mislead. The box has one combination, and the starter has a method that tells you when you have it.
+
+**Goal:** decode the note, set the decoys aside, and print the combination and the number of decoys. This uses XOR from [Chapter 3](03-numbers-bytes-and-text.md) and the masks and shifts from [Chapter 21](21-bit-flags-enums-and-equates.md).
+
+Add the note's format and your decoded bytes to the Note Atlas (`Atlas.cmd`), as you would for a program.
+
+<details><summary>Hint 1</summary>
+
+Decode by hand the first two bytes on paper before you write a loop. Each byte has its own key, so check your key for byte 1, not only byte 0.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+A `Set<Integer>` of dial numbers catches a decoy you forgot to skip: its `add` returns `false` for a dial it has seen.
+
+</details>
+
+**Done when** your program prints the combination, the decoy count, and `The lid clicks open.`
+
 ## Check yourself
 
 1. What must the class name of `Ch23ListFunctions.java` be?
@@ -387,6 +459,8 @@ These are optional, in plain Java like the exercises. There is no hints file: ru
 | 22.1 | The file name must match the class name | `SignedBytes`: `-61`, `195`. `Loops`: `values[0] = 3` to `values[2] = 1`, then `small 3`, `big 9`, `small 1`. `XorDemo`: `Hello`, `key = 0x62`. `Collections101`: `2 main`, `false true`, `main`, `decode` |
 | 22.2 | Fix only the first error, then run again | Line 3 needs a `;` after `0`. Line 4: `byte b = (byte) 200;` (reads as -56) or `int b = 200;`. Line 6: `nmae` should be `name`. Then it prints `strcmp` |
 | 22.3 | Arithmetic on a byte happens in `int` | `-100`, `156`, `-3`, `ffffff9c`, `9c`, `true` |
+| Lab 22A | Cast the temperature to `byte`; mask the battery with `0x7f` | Satellite 7, -24 C, battery 100 %, solar panels deployed, altitude 515 km, checksum `ab`. The second packet: satellite 12, 21 C, 55 %, stowed, 500 km ([walkthrough](../../lab/solutions/ch22/labs.md#lab-22a-the-satellites-telemetry-packet)) |
+| Lab 22B | Byte i's key is `(0x5A + 3 * i) & 0xff`; bit 7 marks a decoy | Combination `4-7-1-9-2-6`, 5 decoys ([walkthrough](../../lab/solutions/ch22/labs.md#lab-22b-the-puzzle-box-combination)) |
 
 In 22.3, the last line is `true` because `.equals` compares the text. Use `.equals` even when `==` happens to work.
 
@@ -412,6 +486,7 @@ A study guide for this chapter. Read it before you move on, and come back to it 
 - **Use a `List` or a `Set`.** An `ArrayList` grows as you add. A `HashSet` keeps each value once, and its `add` returns `false` for one it has seen. Collections hold `Long` and `Integer`, not `long` and `int`.
 - **Loop with for-each.** `for (Type x : collection)` works on arrays and on any `Iterable`, including many Ghidra results. Use the counting `for` when you need the index.
 - **Read a compiler error.** Messages look like `file:line: error: message`, with a caret under the spot. Fix the first error first; `';' expected`, `possible lossy conversion` and `cannot find symbol` are the common three.
+- **Run a program with arguments.** `java Telemetry.java A5 07` hands `main` its `args`. `Integer.parseInt(text, 16)` reads hex text, and `System.exit(1)` reports a failure.
 - **Find the API.** The pages at [ghidra.re/ghidra_docs/api](https://ghidra.re/ghidra_docs/api/) list every class, and the Script Manager's Help button opens them offline. FlatProgramAPI methods such as `getBytes` are called directly, without a dot.
 
 ### The context

@@ -18,5 +18,11 @@
         @{ Name = 'checkpoint wrong code';    Program = 'checkpoint'; Input = @('Br34kp01nx'); Exit = 1; Expect = 'Wrong code.' }
         @{ Name = 'checkpoint table as text'; Program = 'checkpoint'; Input = @('Bs57ou68v}'); Exit = 1; Expect = 'Wrong code.' }
         @{ Name = 'checkpoint wrong length';  Program = 'checkpoint'; Input = @('Br34k');      Exit = 1; Expect = 'Wrong length.' }
+        @{ Name = 'gpsunlock right key';      Program = 'gpsunlock'; Input = @('Sh04l-W4ter');  Exit = 0; Expect = 'Offshore charts unlocked.' }
+        @{ Name = 'gpsunlock wrong key';      Program = 'gpsunlock'; Input = @('Sh04l-W4tex');  Exit = 1; Expect = 'Unlock key rejected.' }
+        @{ Name = 'telescope right key';      Program = 'telescope'; Input = @('Andr0meda-31'); Exit = 0; Expect = 'Key accepted. Full version unlocked.' }
+        @{ Name = 'telescope wrong key';      Program = 'telescope'; Input = @('Andr0meda-32'); Exit = 1; Expect = 'Invalid observatory key.' }
+        @{ Name = 'telescope key too short';  Program = 'telescope'; Input = @('Andr0meda-3');  Exit = 1; Expect = 'Invalid observatory key.' }
+        @{ Name = 'telescope trial expired';  Program = 'telescope'; Input = @('x');            Exit = 1; Expect = 'Trial ended 12 nights ago.' }
     )
 }

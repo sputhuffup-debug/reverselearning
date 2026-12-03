@@ -8,5 +8,11 @@
         @{ Name = 'first right password'; Program = 'first'; Input = @('first-light');  Exit = 0; Expect = 'Unlocked: you reversed your first program!' }
         @{ Name = 'first wrong password'; Program = 'first'; Input = @('hunter2');      Exit = 1; Expect = 'Wrong password. Try again.' }
         @{ Name = 'first wrong case';     Program = 'first'; Input = @('First-Light');  Exit = 1; Expect = 'Wrong password. Try again.' }
+        @{ Name = 'bakery right code';    Program = 'bakery';  Input = @('golden-crust-12');         Exit = 0; Expect = 'Order ready: two sourdough loaves' }
+        @{ Name = 'bakery menu word';     Program = 'bakery';  Input = @('sourdough');               Exit = 1; Expect = 'No order with that code.' }
+        @{ Name = 'library card and branch'; Program = 'library'; Input = @('LC-2417', 'north-wing'); Exit = 0; Expect = 'Welcome back! You may borrow up to 6 books.' }
+        @{ Name = 'library demo card';    Program = 'library'; Input = @('LC-0000');                 Exit = 1; Expect = 'Demo card: borrowing is switched off.' }
+        @{ Name = 'library wrong branch'; Program = 'library'; Input = @('LC-2417', 'south-wing');   Exit = 1; Expect = 'This card belongs to another branch.' }
+        @{ Name = 'library order swapped'; Program = 'library'; Input = @('north-wing', 'LC-2417');  Exit = 1; Expect = 'Card not recognised.' }
     )
 }

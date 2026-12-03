@@ -4,7 +4,7 @@
 
 File formats, network protocols and Windows APIs are full of flag words and packed fields, so this reading comes up in almost every real program. The chapter ends the data-structures block with a blind checkpoint that uses everything from Chapters 19 to 21.
 
-**Time:** about 2 hours (30 minutes reading, 1.5 hours hands-on). **Before this chapter:** [Chapter 20](20-structs-in-x64dbg-and-type-archives.md). **Programs:** `lab/ch21`, built with `make ch21`.
+**Time:** about 2 hours (30 minutes reading, 1.5 hours hands-on), plus about 1 hour 45 minutes of [labs](#labs). **Before this chapter:** [Chapter 20](20-structs-in-x64dbg-and-type-archives.md). **Programs:** `lab/ch21`, built with `make ch21`.
 
 ## Why am I learning this?
 
@@ -25,12 +25,12 @@ This chapter's source is in the repo's `lab/ch21` folder. As before, don't rerea
 
 [**ex4\_flags.c**](../../lab/ch21/ex4_flags.c): a staff badge that packs bit flags, an enum and other fields into one access code
 
-The build also makes `checkpoint.exe`, the program for the [Checkpoint](#checkpoint) at the end of the chapter. Its source is in the solutions folder. Don't open it, and don't run the program until the checkpoint.
+The build also makes `smartlock.exe` and `comics.exe` for the [Labs](#labs), and `checkpoint.exe`, the program for the [Checkpoint](#checkpoint) at the end of the chapter. Its source is in the solutions folder. Don't open it, and don't run the program until the checkpoint.
 
 In the Devkit shell, in the repo's `lab` folder, run:
 
 ```bash
-make ch21     # builds bin/ch21/ex4.exe and checkpoint.exe
+make ch21     # builds bin/ch21/ex4.exe, smartlock.exe, comics.exe and checkpoint.exe
 ```
 
 The build uses `-O0 -s`, as in Chapter 19. Run `ex4` once with a wrong answer; it asks for an access code in hex. Then close the `.c` file.
@@ -166,6 +166,78 @@ Then compare with the model write-up in [lab/solutions/ch21/checkpoint.md](../..
 
 Keep your checkpoint notes with the rest of your notes for Chapters 19 to 21. Before you close Ghidra, save each program and `warehouse.gdt`.
 
+## Labs
+
+Two labs put this chapter to work on new programs. Build them with `make ch21`.
+
+### Lab 21A: The smart lock's fob code (45 min)
+
+**Program:** `bin/ch21/smartlock.exe`.
+
+A neighbour's smart lock lost its pairing after a power cut, and the front door won't open. The lock takes a fob code in hex. It unpacks the code into a door number, a mode, a user slot and a permission word, lets the mode change the permissions, then decides. Their fob was set up in night mode.
+
+**Goal:** find the fob code that prints "Front door unlocked.", and name every number in Ghidra on the way.
+
+**Hand in:** each field's bit range, the `mode` enum, a `perms` enum with one name per bit the code uses, one equate, and the fob code.
+
+Keep your notes in the Note Atlas (`Atlas.cmd`) with guided analysis on; the bit fields belong in your evidence.
+
+<details><summary>Hint 1</summary>
+
+Find `main` from "Front door unlocked.". It reads your code with `%x`, clears a small local with `memset`, and passes both to a function. That function's `shr` and `and` pairs give you the fields, as in Exercise 21.1.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+One field is compared with a constant: give that constant an equate such as `DOOR_ID`. The `ja` after another field's compare marks the enum; `main` prints its name from a table of strings, which names each value for you.
+
+</details>
+
+<details><summary>Hint 3</summary>
+
+The user slot is checked against a constant bitmap: the code shifts the bitmap right by the slot and tests bit 0. Write the bitmap in binary to see which slot is enrolled.
+
+</details>
+
+<details><summary>Hint 4</summary>
+
+The mode function is a `switch`. Note what each case does to the permission word. One case may show `xor ah, 2`: AH is bits 8 to 15 of AX, so that flips bit 9 (0x200).
+
+</details>
+
+<details><summary>Hint 5</summary>
+
+Read the checks after the `switch` from top to bottom: a sign test, a mode compare, a mask with a compare, then an exact compare. Work out the permission word the last check needs, then undo your mode's change to get the word you type.
+
+</details>
+
+**Done when** `smartlock.exe` prints "Front door unlocked." for your code, and the decompiler shows the mode `switch` with names instead of numbers.
+
+### Lab 21B: The comic shop's showcase (60 min)
+
+**Program:** `bin/ch21/comics.exe`.
+
+A comic shop's collection index picks one issue for the window showcase every week, and shows its appraised value. This week the screen froze before it printed the pick. The owner needs the catalog number and the value to label the window.
+
+**Goal:** find the showcase pick and its value. Each issue packs a grade, an era and a set of flags into one word; this combines the records from [Chapter 19](19-structs-arrays-and-pointers.md), the jump tables from [Chapter 15](15-branches-loops-and-switches.md) and this chapter's flags and enums.
+
+Record it in the Note Atlas (`Atlas.cmd`) as a new program, with the record layout and your enums.
+
+<details><summary>Hint 1</summary>
+
+Build the record and two enums first, then let the decompiler do the reading. The issue that looks most valuable is not always one the showcase accepts.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+The appraisal adds a bonus for one flag and half again for another. Apply them in the order the code does.
+
+</details>
+
+**Done when** `comics.exe` prints "Showcase approved:" with the title and value.
+
 ## Check yourself
 
 1. A byte of flags holds 0x0b. What does it hold after `flags &= ~0x02`? Does `test al, 4` on the result set ZF?
@@ -205,6 +277,8 @@ Try each exercise for at least 15 minutes before you look here. Offsets are for 
 | 21.1 levels | The cases write "visitor", "staff", "supervisor", "manager", "auditor" | 0 visitor: `perms &= 0x01`. 1 staff: `\|= 0x01`. 2 supervisor: `\|= 0x03`. 3 manager: `&= 0x7f`, clearing 0x80. 4 auditor: `^= 0x10` |
 | 21.1 checks | Bit 0x80 must be clear (`test al, al`, `jns`) and bit 0x08 set | Then zone 7, level 4 (auditor) and permissions exactly 0x1c |
 | 21.1 answer | The auditor's XOR flips 0x10, so you type 0x1c ^ 0x10 | Permissions 0x0c; access code `5744740C` |
+| Lab 21A | Night mode toggles the pet door bit (0x200), so you type 0x211 ^ 0x200 | Door 0xD7 (bits 24–31), mode 2 night (20–23), slot 5 (16–19), permissions 0x0011: fob code `D7250011` ([walkthrough](../../lab/solutions/ch21/labs.md#lab-21a-the-smart-locks-fob-code)) |
+| Lab 21B | The torn and the restored issues fail the mask test | Catalog `1212` ("Night Lantern #1"), value `2295` ([walkthrough](../../lab/solutions/ch21/labs.md#lab-21b-the-comic-shops-showcase)) |
 | Checkpoint | Work it blind first | The answer, the recovered record and a model write-up are in [lab/solutions/ch21/checkpoint.md](../../lab/solutions/ch21/checkpoint.md) |
 
 ## Key takeaways

@@ -4,7 +4,7 @@ Globals live in the program's data sections, not on the stack. They hold what a 
 
 This chapter shows how code reaches globals and how string loops and tables of strings look in the Listing. It also shows how to turn raw bytes into a named array of pointers. You recover a passphrase from a word table and an order table, and meet Ghidra's Function Call Trees.
 
-**Time:** about 1 hour (20 minutes reading, 40 minutes hands-on). **Before this chapter:** [Chapter 16](16-recursion.md); sections and where variables live from [Chapter 6](06-a-program-in-memory.md). **Programs:** `lab/ch17`, built with `make ch17`.
+**Time:** about 1 hour (20 minutes reading, 40 minutes hands-on), plus about 1.5 hours of labs. **Before this chapter:** [Chapter 16](16-recursion.md); sections and where variables live from [Chapter 6](06-a-program-in-memory.md). **Programs:** `lab/ch17`, built with `make ch17`.
 
 ## Why am I learning this?
 
@@ -25,10 +25,12 @@ The worked examples follow the conventions in [How to read the worked examples](
 
 [**ex4\_phrase.c**](../../lab/ch17/ex4_phrase.c): a passphrase made of words from a global table. Don't read the source until you have finished with the tools.
 
+The build also makes two programs for the [Labs](#labs), `playlist.exe` and `departures.exe`. Leave them until you get there.
+
 In the Devkit shell (`RE-Portable\Devkit.cmd`, which starts in the repo's `lab` folder), run:
 
 ```bash
-make ch17     # builds bin/ch17/ex4.exe
+make ch17     # builds bin/ch17/ex4.exe, playlist.exe and departures.exe
 ```
 
 It is built with `-O0` and `-s`, like the earlier programs. Run `bin/ch17/ex4.exe` once with a wrong answer; it gives you three tries. Write down what it prints: the exercise starts by finding `main` from one of those messages.
@@ -174,6 +176,72 @@ The `char` argument arrived in DL and was saved as a single byte at `[rbp+0x18]`
 
 **Common mistakes.** The order of the words in Defined Strings is the order they are stored, not the order of the passphrase. Another trap is calling the pointer table a string: before you press `P`, its bytes look like gibberish, because they are little-endian addresses. The Listing's left margin and the Memory Map both tell you a global's section; the "In Ghidra" section of [Chapter 6](06-a-program-in-memory.md) lists the clues.
 
+## Labs
+
+Two labs put this chapter to work on new programs. Build them with `make ch17`.
+
+### Lab 17A: The midnight set (35 min)
+
+**Program:** `bin/ch17/playlist.exe`, from [labA\_playlist.c](../../lab/ch17/labA_playlist.c). Don't read the source until you have finished.
+
+A late-night radio station takes requests through a phone dial. Each caller turns the dial a few clicks, and the station plays whatever song the dial lands on. The station manager wants the three songs of the midnight set to play in the right order, but nobody remembers which turns give them.
+
+**Goal:** find the three turns of the dial (0 to 9 each) that play the midnight set.
+
+**Hand in:** the three turns, the section of each global the program uses, and the formula that turns the dial position into a song.
+
+Keep your notes in the Note Atlas (`Atlas.cmd`) with guided analysis on.
+
+<details><summary>Hint 1</summary>
+
+Find `main` from "Midnight set complete." in Defined Strings. Open Function Call Trees on it: besides the library functions, `main` calls two small functions of its own. Each turn of the dial goes to the first, and the second returns a song.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+List the globals the two functions read and write. One starts with a value, one starts at zero, and two are tables. Check each one's section in the Memory Map: here the tables sit in a different section from the table in `ex4`. Ask yourself why.
+
+</details>
+
+<details><summary>Hint 3</summary>
+
+Both functions take a remainder by 10, written with `imul` by `0x66666667` and a shift, as in [Chapter 15](15-branches-loops-and-switches.md#loops-in-the-listing-and-in-x64dbg). Write each function as one line of C before you go on.
+
+</details>
+
+<details><summary>Hint 4</summary>
+
+`main` compares the song it gets with an entry of the song table, chosen through a small `int` table at the number of songs played so far. Read that `int` table first: it is the set list. Then work out, for each song, which dial position picks it, and what turn gets you there from where the dial is.
+
+</details>
+
+**Done when:** `playlist.exe` prints `Midnight set complete.` after your three turns.
+
+### Lab 17B: The departure board (45 min)
+
+**Program:** `bin/ch17/departures.exe`, from [labB\_departures.c](../../lab/ch17/labB_departures.c). Don't read the source until you have finished.
+
+An airport's departure board has a small service keypad. Technicians use a short key sequence to show a test card and confirm they are in service mode. The board accepts at most six key presses, and the only person who knew the sequence has retired.
+
+**Goal:** find a key sequence of six presses or fewer that makes the board report service mode with the test card on screen. This lab combines this chapter's globals with the jump tables of [Chapter 15](15-branches-loops-and-switches.md).
+
+**Done when:** `departures.exe` prints `Technician mode verified.`
+
+Keep your notes in the Note Atlas (`Atlas.cmd`) with guided analysis on.
+
+<details><summary>Hint 1</summary>
+
+Each key goes through a `switch` that changes one of four globals. Draw them as a state machine, as in the worked example: what each key does to each global, and what each global starts at.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+Find which entry of the screen table is the test card. Then work backwards from the index formula and the service-mode condition to the moves you need.
+
+</details>
+
 ## Check yourself
 
 1. How can you tell a global from a local in the Listing at a glance?
@@ -230,6 +298,8 @@ Hints and answers for the challenges in [Beyond this chapter](#beyond-this-chapt
 | --- | --- | --- |
 | 17.1 | The order table holds indexes into the word table | `order` is {5, 2, 7, 0}, so the passphrase is `meadow-falcon-tundra-amber`. Words are separated by `-`. Case doesn't matter, because the input is made lower case first |
 | 17.1 globals | Check each `DAT_` address against the Memory Map | The word table, `order` and the try counter (starts at 3) are in `.data`; the input buffer is in `.bss`; the words themselves are in `.rdata` |
+| Lab 17A | The song is `songs[(dial * 3 + 1) % 10]`, and the dial starts at 3 | Turn `6`, then `2`, then `5`. The song table and the set list are `const`, so they are in `.rdata`; the dial is in `.data` and the play count in `.bss`. [walkthrough](../../lab/solutions/ch17/labs.md#lab-17a-the-midnight-set) |
+| Lab 17B | Key `5` sets service mode only when the row is 3 | `252` is the shortest sequence: row 3, service on, then row 2 of page 1, the test card. [walkthrough](../../lab/solutions/ch17/labs.md#lab-17b-the-departure-board) |
 
 ## Key takeaways
 

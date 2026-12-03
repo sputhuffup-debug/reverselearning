@@ -4,7 +4,7 @@ Most of a small program is not its author's code. MinGW links in startup code, w
 
 In this chapter you learn to tell the startup and library code from the program's own code, both with symbol names and without them.
 
-**Time:** about 45 minutes (15 minutes reading, 30 minutes hands-on). **Before this chapter:** [Chapter 11](11-optimized-code.md). **Programs:** `lab/ch12`, built with `make ch12`.
+**Time:** about 2 hours (15 minutes reading, 30 minutes for the exercise and 1 hour 15 minutes of labs). **Before this chapter:** [Chapter 11](11-optimized-code.md). **Programs:** `lab/ch12`, built with `make ch12`.
 
 ## Why am I learning this?
 
@@ -16,20 +16,22 @@ Strings won't always lead you in, either. Some programs hide every message or bu
 
 ## The program
 
-The `lab/ch12` folder holds no source of its own. Its Makefile builds Chapter 7's serial check again, keeping its symbol names:
+The exercise program has no source of its own: the Makefile builds Chapter 7's serial check again, keeping its symbol names. The folder also holds the two [labs](#labs)' programs.
 
 | Program | Source | Built with | What it is |
 | --- | --- | --- | --- |
 | `ex2sym.exe` | [ex2\_serial.c](../../lab/ch07/ex2_serial.c) | `-O0`, no `-s` | Chapter 7's serial check, with its symbol names kept |
+| `orchard.exe`, `orchardsym.exe` | `labA_orchard.c` | `-O0`; with and without `-s` | Lab 12A: an orchard's harvest planner |
+| `railway.exe` | `labB_railway.c` | `-O2` | Lab 12B: a model railway's timetable |
 
 **Compile** with `make`. Open `RE-Portable\Devkit.cmd`; its shell starts in the repo's `lab` folder. Then run:
 
 ```bash
 make ch07     # rebuilds bin/ch07/ex2.exe if you cleaned it
-make ch12     # builds bin/ch12/ex2sym.exe
+make ch12     # builds bin/ch12/ex2sym.exe and the lab programs
 ```
 
-Every program normally gets `-O0 -s -Wall`. For `ex2sym`, the Makefile leaves out `-s`, so the symbol names stay in the file. `make` prints the `gcc` command it runs, so you can check.
+Every program normally gets `-O0 -s -Wall`. For `ex2sym` and `orchardsym`, the Makefile leaves out `-s`, so the symbol names stay in the file. `make` prints the `gcc` command it runs, so you can check.
 
 Run `ex2sym.exe` once; it behaves exactly like `ex2.exe`. Then import it into your Ghidra project and analyze it. Leave the analysis options at their defaults for now; Exercise 12.1 looks at them.
 
@@ -98,6 +100,72 @@ Add these rows to your cheat sheet.
 
 **Remember for stripped programs:** the entry point is startup code; `main` is the next call after `__main`, with `argc`, `argv` and `envp` loaded from globals; most functions belong to the runtime.
 
+## Labs
+
+Two labs put this chapter to work on new programs. Build them with `make ch12`.
+
+### Lab 12A: Harvest planner (30 min)
+
+**Programs:** `orchard.exe` and `orchardsym.exe`, built from the same source, without and with symbols.
+
+An orchard cooperative plans each day's picking with a small program. It asks which row to pick first, as a crate count, and only accepts one answer. The farmer who wrote it has moved away, and nobody remembers the rule. You have the stripped program, and a build with its symbols from the farmer's old laptop.
+
+**Goal:** sort every function `main` calls into library code and the program's own code, and find the crate count the planner accepts. Work in `orchard.exe`, and use `orchardsym.exe` only to check yourself.
+
+**Hand in:** a list of the functions `main` calls. Mark each one "library" or "own", with the sign that told you. Add the crate count and the reason it is right.
+
+Keep your notes in the Note Atlas (`Atlas.cmd`), with one Functions row per call and its confidence.
+
+<details><summary>Hint 1</summary>
+
+Start from the "No row in the orchard" message, which you see with a wrong number. List every `call` in `main`. Imports keep their names even in a stripped build, so some of the list sorts itself out.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+Two library functions get the address of a function as their last argument, loaded with `lea`. The library calls that function back, but the program wrote it. Go to that address and decide what it returns for two numbers.
+
+</details>
+
+<details><summary>Hint 3</summary>
+
+One unnamed function has the same shape as a library search: it gets an array, a count and a value. Note its address and go there with `G` in `orchardsym.exe`. Do the same for any function you are unsure about.
+
+</details>
+
+<details><summary>Hint 4</summary>
+
+Find the nine numbers `main` stores in a local array. Sort them in the order the callback decides, then read which position the program's own search must return.
+
+</details>
+
+**Done when** `orchard.exe` prints `Plan accepted` for your crate count, and every call on your list is marked with a reason.
+
+### Lab 12B: The silent timetable (45 min)
+
+**Program:** `railway.exe`, built at `-O2` and stripped.
+
+A model-railway club runs its layout from a timetable program. A visitor wants to catch the evening express at Fernhill Junction, and asks which departure from Elmbrook Halt to take. The program prints its messages, but a strings search finds none of them.
+
+**Goal:** find `main` without the program's strings, sort its calls into library and own code, and recover the rule that decides the departure. Then find the departure time.
+
+Record the timetable and the rule as Hypotheses in the Note Atlas (`Atlas.cmd`), and confirm each with a run.
+
+<details><summary>Hint 1</summary>
+
+At `-O2`, `main` doesn't sit near the program's other functions, so use the startup chain. A Version Tracking session with `orchardsym.exe` as the source names much of the runtime and leaves the program's own functions unnamed.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+One helper turns bytes in `.rdata` into text before it prints them. Another reads the time with the same shape as `strtol`. The departure times are a table, and the travel time comes from a small rule the optimizer copied into `main`.
+
+</details>
+
+**Done when** `railway.exe` prints `Connection made`.
+
 ## Check yourself
 
 1. What does `-s` remove from a program, and what does it leave unchanged?
@@ -147,6 +215,8 @@ Try each exercise for at least 15 minutes before you look here. Addresses and ex
 | --- | --- | --- |
 | 12.1 | Follow the calls from `entry` until one gets three values loaded from globals | With MinGW-w64 GCC 13, `ex2sym` has about 180 named functions, about 55 of them one-instruction import stubs. `main` is at the same address in `ex2` and `ex2sym`. The chain is `mainCRTStartup` → `__tmainCRTStartup` → `__main`, then `main(argc, argv, envp)` with ECX, RDX and R8 loaded from globals; the result goes to `exit`. `main` and `make_serial` take under 400 bytes of a `.text` of about 55 KB, under 1%. Function ID's bundled databases target Visual Studio, so expect few or no names on MinGW code, and check any it gives |
 | 12.1 stretch | Exact Function Bytes Match only pairs identical code | The runtime functions match and take their names from `ex2sym`; `main` does not, because its bytes changed with `-O2` |
+| Lab 12A | The callback passed to `qsort` decides the order | The crate count is **57**: the rows sorted from most crates down, position 4. [walkthrough](../../lab/solutions/ch12/labs.md#lab-12a-harvest-planner) |
+| Lab 12B | Follow the startup chain, then decode one message to check you are in the right place | The departure is **17:13**. [walkthrough](../../lab/solutions/ch12/labs.md#lab-12b-the-silent-timetable) |
 
 ## Key takeaways
 
@@ -171,6 +241,7 @@ A study guide for this chapter. Read it before you move on, and come back to it 
 - **Analysis → One Shot.** It runs a single analyzer once, such as Analysis → One Shot → Function ID. Check every name it gives against what the function does.
 - **Borrow names with Version Tracking.** Exact Function Bytes Match between a build with symbols and a stripped build carries the runtime names across.
 - **List sections.** `objdump -h` in the Devkit shell, or Ghidra's Window → Memory Map, shows each section and its size.
+- **Follow the callbacks.** A function whose address is passed to a library function, such as `qsort`'s comparator, is the program's own code even though no `call` in the program reaches it.
 
 ### The context
 

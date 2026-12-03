@@ -4,7 +4,7 @@ This chapter shows how numbers, text and raw bytes look inside a program, and ho
 
 Every later chapter uses this. Addresses, constants, x64dbg's dump pane and the XOR that hides the key in [Chapter 9](09-capstone-solve-and-patch-ex3.md)'s `ex3` are all hex and bytes. Reading them without a calculator makes every other step faster.
 
-**Time:** about 1.75 hours (35 minutes reading, 70 minutes hands-on). **Before this chapter:** [Chapter 2](02-approaching-an-unknown-program.md). **Programs:** `bin/ch02/sample.exe` from Chapter 2, and small programs you write in `~/scratch`.
+**Time:** about 1.75 hours (35 minutes reading, 70 minutes hands-on), plus 70 minutes of labs. **Before this chapter:** [Chapter 2](02-approaching-an-unknown-program.md). **Programs:** `bin/ch02/sample.exe` from Chapter 2, small programs you write in `~/scratch`, and the labs' programs in `lab/ch03`, built with `make ch03`.
 
 All the exercises run in the Devkit shell (`RE-Portable\Devkit.cmd`), which starts in the repo's `lab` folder. The exercises never change the files in `lab/`; anything you write goes in `~/scratch`, as in Chapter 2.
 
@@ -454,6 +454,80 @@ The Note Atlas's **Tools** page (`Atlas.cmd`) has a calculator for each idea in 
 - **Text and bytes:** the ASCII and UTF-16LE bytes of a string, and the text in a run of bytes.
 - **XOR:** data XORed with a repeating key, as in Exercise 3.5.
 
+## Labs
+
+Two labs put this chapter to work on new programs. Build them with `make ch03`. Their sources are in `lab/ch03`; leave them closed, and work from the bytes in the `.exe`.
+
+### Lab 3A: The lighthouse signal code (30 min)
+
+Ships approaching North Point flash a code word to the lighthouse, and its lamp program answers only the right one. The keeper is ill, and the stand-in keeper can't find tonight's code. The keeper's logbook says only that codes are lower-case words joined by dashes.
+
+**Program:** `bin/ch03/lighthouse.exe`.
+
+**Goal:** recover tonight's signal code from the program's bytes.
+
+**Hand in:** the stored bytes as they appear in the dump, the key and how you found it, and the decoded code.
+
+Record it in the Note Atlas (`Atlas.cmd`): a program page for `lighthouse`, with the stored bytes and the key as evidence.
+
+<details><summary>Hint 1</summary>
+
+Run it once, then search its strings for a word like `signal` and for dashed words. The prompt and the messages are there; the code is not. Exercise 3.5 showed what that usually means.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+Dump the start of the read-only data: `objdump -s -j .rdata bin/ch03/lighthouse.exe | head -6`. Look right before the lamp's first message for a short run of bytes that reads as nonsense in the text column. Count them.
+
+</details>
+
+<details><summary>Hint 3</summary>
+
+Use the logbook. A dash is `0x2D`. Which stored byte appears where dashes would sit, between groups of letters? If that byte is a dash, `key = stored ^ original` gives you the key.
+
+</details>
+
+<details><summary>Hint 4</summary>
+
+Check the key another way. Follow the prompt "Tonight's signal code: " to its code with the route from Exercise 1.6. The Decompiler shows a loop that XORs each stored byte with a constant.
+
+</details>
+
+<details><summary>Hint 5</summary>
+
+XOR every stored byte with the key, in the shell, in Python as in [XOR](#xor), or with the Note Atlas's **XOR** tool. Then read the result as ASCII.
+
+</details>
+
+**Done when:** `./bin/ch03/lighthouse.exe` prints "The lamp answers: signal accepted. Safe passage." for your code, and `echo $?` prints `0`.
+
+### Lab 3B: The weather station logger (40 min)
+
+A hilltop weather station logs one temperature reading per hour overnight. Its display broke, and the forecaster needs tonight's lowest reading before issuing a frost warning. The station's program checks the number you type against its log. The readings are stored in tenths of a degree Celsius, so `-12` means -1.2 °C.
+
+**Program:** `bin/ch03/weather.exe`.
+
+**Goal:** read the night's log from the program's bytes and find the lowest reading.
+
+**Hand in:** every reading as stored bytes, as hex and as a signed decimal number, the reading the program ignores and why, and the answer.
+
+Record it in the Note Atlas (`Atlas.cmd`): a program page for `weather`, with the readings table under Evidence. The **Byte order** and **Number converter** tools check your work.
+
+<details><summary>Hint 1</summary>
+
+The log is not text. Find the loop that reads it from the code that prints the prompt, as in Exercise 1.6. The Decompiler shows how many readings there are and how many bytes each takes. The bytes sit right before the station's first message in `.rdata`.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+One stored value is not a temperature at all. Read how the loop treats it before you decide which reading is lowest, and read every value as signed.
+
+</details>
+
+**Done when:** the program prints "Log confirmed. Frost warning issued." and exits with code 0.
+
 ## Check yourself
 
 1. What is `0x2A` in decimal, and what is it in binary?
@@ -519,6 +593,8 @@ Try each exercise before you look here. Addresses depend on your compiler, so th
 | 3.3 | 1. `p` holds `0x14FE1C`; `*p` is `39 05 00 00`, `0x539`, which is 1337. 2. `name` holds `0x14FE30`, where `41 64 61 00` is the string `"Ada"`. 3. `scores[2]` is at `0x14FE10 + 2 × 4 = 0x14FE18` and holds `0x1E`, 30. 4. `q` holds `0x14FE14`, the address of `scores[1]`; `*q` is 20 and `*(q + 1)` is `scores[2]`, 30. 5. A `char *` reads one byte, `0x39`: 57, the character `'9'`. 6. `pp` holds `0x14FE00`, the address of `p`; `*pp` is `p` itself, `0x14FE1C`; `**pp` is 1337 |
 | 3.4 | "Config line: " ends with the `00` 13 bytes in (offset `+0xd` from the start of `.rdata`). The next bytes, `0d 0a 00`, are `"\r\n"`, the set of characters `strcspn` cuts at. In the GCC 13 build, `channel` starts at `0x140009038` and `stable` at `0x14000904d`. Your build may place them at other addresses |
 | 3.5 | The key from Step 4 is `0x68 ^ 0x32 = 0x5A`. The first three bytes decode to `0x68 0x69 0x64`, `hid`. The program prints `hidden green` |
+| Lab 3A | The 16 stored bytes start `50 56 5B 52 1A`; the key is `0x37` (`0x1A ^ 0x2D`), and the code is `gale-at-midnight`. [walkthrough](../../lab/solutions/ch03/labs.md#lab-3a-the-lighthouse-signal-code) |
+| Lab 3B | Twelve 2-byte readings; `00 80` (-32768) marks an offline hour and is skipped. The lowest reading is `D5 FF`, `0xFFD5`, which is `-43` (not 65493). [walkthrough](../../lab/solutions/ch03/labs.md#lab-3b-the-weather-station-logger) |
 | Beyond | See [lab/solutions/ch03/extra-credit.md](../../lab/solutions/ch03/extra-credit.md) |
 
 ## Key takeaways

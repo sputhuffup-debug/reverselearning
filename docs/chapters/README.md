@@ -1,6 +1,6 @@
 # Chapters
 
-The course in order. Each chapter teaches one topic end to end: the background it needs, then hands-on exercises on practice programs in `lab/`. Each one states how long it takes, ends with questions to check yourself, extra credit and a **Key takeaways** study guide, and builds on the chapters before it. The last chapter of each group ends with a blind **checkpoint**: a program you solve without its source.
+The course in order. Each chapter teaches one topic end to end: the background it needs, then hands-on exercises on practice programs in `lab/`. Each one states how long it takes, has two themed labs that put it to work on new programs, ends with questions to check yourself, extra credit and a **Key takeaways** study guide, and builds on the chapters before it. The last chapter of each group ends with a blind **checkpoint**: a program you solve without its source.
 
 New to C? Start with [Chapter 0](00-a-c-refresher.md), a short refresher on the C that decompilers show. Otherwise start with [Chapter 1](01-setting-up-the-lab.md), which sets up the lab and ends with your first reverse-engineered program. The programs for a chapter are in `lab/chNN/`; build them with `make chNN` from `Devkit.cmd` (or `make` for all of them). Spoilers, answer checks and extra-credit hints are in `lab/solutions/chNN/`.
 

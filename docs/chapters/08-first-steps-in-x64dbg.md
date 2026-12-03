@@ -4,7 +4,7 @@ x64dbg runs the program and lets you pause it at any instruction (dynamic analys
 
 You also change a program's behavior while it runs, and match the same address in both tools so you can switch between them.
 
-**Time:** about 1 hour 55 minutes (20 minutes reading, 1 hour 35 minutes hands-on). **Before this chapter:** [Chapter 7](07-first-steps-in-ghidra.md). **Programs:** `lab/ch07` (`ex1` and `ex2` again), built with `make ch07`.
+**Time:** about 3 hours 10 minutes (20 minutes reading, 2 hours 50 minutes hands-on, including 1 hour 15 minutes of labs). **Before this chapter:** [Chapter 7](07-first-steps-in-ghidra.md). **Programs:** `lab/ch07` (`ex1` and `ex2` again), built with `make ch07`, and the labs in `lab/ch08` (`recycle` and `bikedock`), built with `make ch08`.
 
 ## Why am I learning this?
 
@@ -171,6 +171,72 @@ Two things in the Note Atlas (`Atlas.cmd`) help with Exercise 8.3:
 
 When a debugger session changes your mind, take a snapshot first (**Sessions** tab, "Take a snapshot now"), then edit. Comparing it with now later shows what the session taught you: confidence raised, a purpose rewritten, a hypothesis refuted.
 
+## Labs
+
+Two labs put this chapter to work on new programs. Build them with `make ch08`.
+
+### Lab 8A: A service PIN for the deposit machine (30 min)
+
+**Program:** `bin/ch08/recycle.exe`, from [labA\_recycle.c](../../lab/ch08/labA_recycle.c). Don't open the source until you have solved it.
+
+The RB-9 deposit machine at the community centre pays out tokens for bottles and cans. Its service hatch opens with a PIN, and the technician who knew it has moved away. The machine works the PIN out from its calibration table every time it starts, so the PIN is not stored anywhere as text.
+
+**Goal:** read the PIN from a register at a breakpoint. Don't work out the arithmetic by hand; let the program do it.
+
+**Hand in:** the PIN in decimal, the offset of the instruction where you read it, and the register value you saw there in hex.
+
+Keep your notes in the Note Atlas (`Atlas.cmd`), and enter this run's x64dbg base in the program's Target so your offsets convert for you.
+
+<details><summary>Hint 1</summary>
+
+Start from the strings, as in Exercise 8.1. "Wrong PIN." leads you into `main`. Just above it, find the `call` whose result `main` compares with the number you typed.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+Read the branches before that `call`. Some inputs make `main` skip the call altogether, and then your breakpoint never fires. Make sure what you type reaches it.
+
+</details>
+
+<details><summary>Hint 3</summary>
+
+Set the breakpoint on the instruction right after the `call`, as in Exercise 8.2. That instruction compares EAX with a stack slot. Check which side holds your number and which holds the machine's.
+
+</details>
+
+<details><summary>Hint 4</summary>
+
+The register shows the PIN in hex, and the program reads it in decimal. Convert it with the Atlas's Number converter (Tools page) or `int('...', 16)` in Python, then run `recycle.exe` outside the debugger.
+
+</details>
+
+**Done when:** outside x64dbg, `recycle.exe` accepts your PIN, prints "Service menu open." and exits with 0 (`echo $?` in the Devkit shell).
+
+### Lab 8B: Two codes for the bike dock (45 min)
+
+**Program:** `bin/ch08/bikedock.exe`, from [labB\_bikedock.c](../../lab/ch08/labB_bikedock.c). Don't open the source until you have solved it.
+
+A city-bike dock asks for a member name, then an unlock code, then a ride token. Both codes are worked out from the name. A member called `velo-fan` has lost the card that lists their codes, and the dock's owner wants to know whether you can get the codes for any name.
+
+**Goal:** get both codes for `velo-fan`, then for a name of your own, by reading them at runtime. In Ghidra, find the two functions that compute them and say what each one takes as input.
+
+Keep your notes in the Note Atlas (`Atlas.cmd`), with guided analysis on if you want a checklist.
+
+**Done when:** outside x64dbg, `bikedock.exe` prints "Ride started. Have a good trip!" and exits with 0, both for `velo-fan` and for your own name.
+
+<details><summary>Hint 1</summary>
+
+The token is only checked after the unlock code passes, so one breakpoint is not enough. Set one after each call that computes a code. To reach the second, either restart and type the first code, or flip ZF on the jump after the first compare.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+The two prompts read numbers differently. Look at what reads each one, and remember how `ex2` read its serial in Chapter 7.
+
+</details>
+
 ## Check yourself
 
 1. You flip ZF while paused on `test eax, eax`, press F9, and still see "Access denied.". Why?
@@ -223,6 +289,8 @@ Try each exercise for at least 15 minutes before you look here. Addresses depend
 | 8.1 | At -O0, the result goes into EAX and is followed by `test eax, eax` and `jne`/`jnz` | RCX holds your input and RDX the password; flipping ZF takes the granted branch |
 | 8.2 | Break on the instruction straight after the `call` | RAX holds the serial; for "alice" it's `0xCFB71247` |
 | 8.3 | Use the base of `ex2.exe` from the Symbols tab | The instruction at base + offset in x64dbg is the one at `0x140000000` + offset in Ghidra |
+| Lab 8A | Type digits only, and break on the instruction after the `call` that `main` compares your number with | The PIN is **110674**: EAX is `0x1B052` after the call. [walkthrough](../../lab/solutions/ch08/labs.md#lab-8a-a-service-pin-for-the-deposit-machine) |
+| Lab 8B | One breakpoint after each code's `call`; the token prompt reads hex | For `velo-fan`, the unlock code is **729803** and the ride token is **2e080374** (hex). [walkthrough](../../lab/solutions/ch08/labs.md#lab-8b-two-codes-for-the-bike-dock) |
 
 ## Key takeaways
 
@@ -247,6 +315,7 @@ A study guide for this chapter. Read it before you move on, and come back to it 
 - **Follow in Dump.** Right-click a register → Follow in Dump to see what it points at. Small values such as 9 are counts or sizes, not pointers.
 - **Edit while it runs.** Double-click a register to edit it, double-click a flag to flip it, and press Space to rewrite an instruction.
 - **Set Image Base.** In Ghidra, Window → Memory Map → the house icon sets the base to the one from x64dbg's Symbols tab. A real base ends in `0000`.
+- **One breakpoint per value.** When a second value is only computed after a first check passes, break after each `call`. Flip ZF to get past the first check without its answer.
 - **Escape a DLL.** If F7 lands in `ntdll.dll`, press Ctrl+F9, then F8 to return. Use F8 on calls you don't need to see inside.
 
 ### The context
