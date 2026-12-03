@@ -4,7 +4,7 @@ This chapter brings Chapters 10 to 13 together on two programs built only at `-O
 
 Then comes the checkpoint: a program you haven't seen, which you solve on your own with the method from [Chapter 2](02-approaching-an-unknown-program.md). It needs the calling convention, optimized code and the call stack, so it shows whether the last four chapters have stuck.
 
-**Time:** about 1 hour 45 minutes (10 minutes reading, 1 hour 35 minutes hands-on). **Before this chapter:** [Chapter 13](13-floating-point.md), and Chapters 10 to 12. **Programs:** `lab/ch14`, built with `make ch14`.
+**Time:** about 3 hours (10 minutes reading, 1 hour 35 minutes for the exercises and checkpoint, and 1 hour 20 minutes of labs). **Before this chapter:** [Chapter 13](13-floating-point.md), and Chapters 10 to 12. **Programs:** `lab/ch14`, built with `make ch14`.
 
 ## Why am I learning this?
 
@@ -20,12 +20,14 @@ You also practice two techniques you will use on large programs. Some programs b
 | --- | --- | --- | --- |
 | `ex5.exe` | [ex5\_boarding.c](../../lab/ch14/ex5_boarding.c) | `-O2` | A boarding pass that is never stored as a string |
 | `checkpoint.exe` | not shown | `-O2` | The chapter's checkpoint |
+| `marathon.exe` | `labA_marathon.c` | `-O2` | Lab 14A: a marathon split timer |
+| `karaoke.exe` | not shown | `-O2` | Lab 14B: a karaoke scoring machine, a mini checkpoint |
 
-Don't open `ex5_boarding.c` yet. The aim is to recover it with the tools. The checkpoint's source is in the answer folder, `lab/solutions/ch14`; don't open it at all.
+Don't open `ex5_boarding.c` or `labA_marathon.c` yet. The aim is to recover them with the tools. The sources of the checkpoint and of Lab 14B are in the answer folder, `lab/solutions/ch14`; don't open them at all.
 
 **Compile** with `make`. Open `RE-Portable\Devkit.cmd`; its shell starts in the repo's `lab` folder, then run `make ch14`.
 
-Both executables go into `bin/ch14`. The Chapter 14 Makefile adds `-O2` after the usual `-O0 -s -Wall`, and the last `-O` option wins.
+All four executables go into `bin/ch14`. The Chapter 14 Makefile adds `-O2` after the usual `-O0 -s -Wall`, and the last `-O` option wins.
 
 Run `ex5.exe` once with a wrong answer; it asks for a boarding pass. Import `checkpoint.exe` only when you reach the checkpoint.
 
@@ -98,6 +100,74 @@ Add this row to your cheat sheet.
 | --- | --- | --- |
 | Return to the program's own code | n/a | Alt+F9 (Run to user code) |
 
+## Labs
+
+Two labs put this chapter to work on new programs. Build them with `make ch14`. Both are built only at `-O2`, like the rest of the chapter.
+
+### Lab 14A: Marathon pace band (35 min)
+
+**Program:** `marathon.exe`.
+
+A running club prints a pace band for each member: a wristband with the times to hit along the course. The club's split timer asks for the halfway split of a 3:30:00 plan, and rejects every split the coaches try. The coaches want to know what it expects, and why.
+
+**Goal:** find the halfway split the timer expects, and explain how it is computed: the constants, the pacing rule and how the time becomes text.
+
+**Hand in:** the split; the call chain from `main` to `strcmp`; each function's arguments and the registers they travel in; the pacing rule and where it ended up after inlining.
+
+Keep your notes in the Note Atlas (`Atlas.cmd`) with guided analysis on. Record the split you read in x64dbg as Evidence, then explain it with a Hypothesis.
+
+<details><summary>Hint 1</summary>
+
+The timer has to compare your text with its own at some point. Exercise 14.2's method finds the expected text fast. Get it that way first, then go back to Ghidra to explain it.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+In Ghidra, follow the call that receives your input. It calls three functions. Note what each one receives in ECX, EDX, R8D and the XMM registers, and decode every `double` constant from `.rdata`.
+
+</details>
+
+<details><summary>Hint 3</summary>
+
+One function picks between two constants with a compare on an integer argument. No `call` leads to a separate function for that choice. Ask what a small `static` function looks like after `-O2` copies it into its caller.
+
+</details>
+
+<details><summary>Hint 4</summary>
+
+A `cvttsd2si` turns the result into whole seconds. The function that formats it divides by 3600 and 60 without a `div`. Count its `sprintf` arguments and find the one that goes on the stack.
+
+</details>
+
+**Done when** `marathon.exe` prints `Split matches the plan.`, and you can show the arithmetic that gives the split.
+
+### Lab 14B: Karaoke encore codes (45 min)
+
+**Program:** `karaoke.exe`. Its source is in `lab/solutions/ch14`; don't open it.
+
+This lab is a mini checkpoint: solve it on your own, with the method from Chapter 2 and the [notes template](../templates/analysis-notes.md). A karaoke machine at a fictional lounge asks for a singer's name, a song number and an encore code. The right code unlocks an encore. The owner has lost the code book and asks you how the machine decides.
+
+**Goal:** recover how the code is computed from the name and the song, and show that you can produce the code for any singer and song. A code read from a register is a check, not the answer.
+
+**Deliverable:** codes for at least two singers or songs, checked against the program; the formula as pseudo-code or a short Python generator; the call chain and how each argument travels; and what the optimizer inlined.
+
+Keep your write-up in the Note Atlas (`Atlas.cmd`) and export it with **Export .md** when you are done.
+
+<details><summary>Hint 1</summary>
+
+Two large constants in a loop over the name come from a well-known string hash; searching for them online names it. The result of one function is a `double`, so look for it in XMM0, not RAX.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+The song number changes the result twice: once in a small rule and once at the very end. Check your formula on a song from each range the rule tests.
+
+</details>
+
+**Done when** your generator's code makes `karaoke.exe` print `Encore unlocked!` for a name and song you chose, and for a second pair.
+
 ## Check yourself
 
 1. A function runs `mov dword ptr [rsp+0x28], 0x34333231`. Which four characters does that write, in memory order?
@@ -144,6 +214,8 @@ Try each exercise for at least 15 minutes before you look here. Addresses and ex
 | 14.1 tail call | Where does the second `strcmp` argument live? | The callee gets a pointer into the caller's own frame, so that frame must stay alive until the call returns |
 | 14.2 | `strcmp` gets the input in RCX and the pass in RDX | The chain is `main` → `check_pass` → `same` → `strcmp`; the pass is in `check_pass`'s frame |
 | Checkpoint | Solve it before you look | The answer, grading notes and a model write-up are in [lab/solutions/ch14/checkpoint.md](../../lab/solutions/ch14/checkpoint.md) |
+| Lab 14A | The first half is run slower than even pace | The split is **1:46:15**: 21.0975 km × (12600 / 42.195) s/km × 1.012, truncated to 6375 seconds. [walkthrough](../../lab/solutions/ch14/labs.md#lab-14a-marathon-pace-band) |
+| Lab 14B | Solve it before you look | The code depends on the name and the song, for example Mira, song 12: **318512**. The formula, grading notes and a generator are in the [walkthrough](../../lab/solutions/ch14/labs.md#lab-14b-karaoke-encore-codes-mini-checkpoint) |
 
 Hints and expected results for the extra-credit challenges of Chapters 10 to 14 are in each chapter's `lab/solutions/chNN/extra-credit.md`.
 

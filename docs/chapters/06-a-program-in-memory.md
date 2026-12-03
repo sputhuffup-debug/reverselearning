@@ -414,7 +414,7 @@ Fill in the **Address map** of the program's notes in the Note Atlas (`Atlas.cmd
 
 <details><summary>Hint 1</summary>
 
-Find `main` from a string it prints, then the `jne` just before "Outer door open.". Above it, three instructions read memory through `[rip+...]`; `objdump`'s comment gives each address.
+Find `main` from a string it prints, then the `jne` right before "Outer door open.". Above it, three instructions read memory through `[rip+...]`; `objdump`'s comment gives each address.
 
 </details>
 

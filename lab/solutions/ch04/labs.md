@@ -68,7 +68,7 @@ Addresses and offsets below come from a MinGW GCC 13 build at `-O0`. They are re
 | `80000000` to `ffffff00` | -2,147,483,648 to -256 | Insufficient credit |
 | `ffffff01` to `ffffffff` | -255 to -1 | Staff tag. Barrier open. (no toll taken) |
 
-Any tag from `ffffff01` to `ffffffff` opens the barrier for free. Codes just outside the ranges, such as `15d`, `80000000` and `ffffff00`, are refused.
+Any tag from `ffffff01` to `ffffffff` opens the barrier for free. Codes right outside the ranges, such as `15d`, `80000000` and `ffffff00`, are refused.
 
 **Step by step**
 

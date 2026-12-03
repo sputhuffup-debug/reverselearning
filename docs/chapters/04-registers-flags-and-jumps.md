@@ -509,7 +509,7 @@ Run the program with a few ordinary floors and with 13, and write down each mess
 
 <details><summary>Hint 2</summary>
 
-Save the disassembly with `objdump -d -M intel` and `grep -B4` for the address of "Floor out of range.", as in Exercise 4.5. The `cmp` and the jump just above the `lea` decide whether you see that message.
+Save the disassembly with `objdump -d -M intel` and `grep -B4` for the address of "Floor out of range.", as in Exercise 4.5. The `cmp` and the jump right above the `lea` decide whether you see that message.
 
 </details>
 
@@ -549,7 +549,7 @@ After the first jump, the program treats the same 32 bits as a signed `int`. Rea
 
 </details>
 
-**Done when:** `toll.exe` prints `Barrier open.` for a tag that pays no toll, and the code just outside each of your ranges is refused.
+**Done when:** `toll.exe` prints `Barrier open.` for a tag that pays no toll, and the code right outside each of your ranges is refused.
 
 ## Check yourself
 
