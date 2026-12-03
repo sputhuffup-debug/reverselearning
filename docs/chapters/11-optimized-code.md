@@ -6,7 +6,7 @@ In this chapter you read programs you already solved, rebuilt with `-O2`. You le
 
 Then you build one small program at three levels and compare them, to see why no listing is "the" answer. You also learn to match functions between an `-O0` and an `-O2` build with Ghidra's Version Tracking. And you see when a tail call hides a step from x64dbg's call stack.
 
-**Time:** about 2 hours 55 minutes (1 hour 10 minutes reading, 1 hour 45 minutes hands-on). **Before this chapter:** [Chapter 10](10-the-stack-and-calling-convention.md). **Programs:** `lab/ch11`, built with `make ch11`.
+**Time:** about 4 hours 35 minutes (1 hour 10 minutes reading, 3 hours 25 minutes hands-on, including 1 hour 40 minutes of labs). **Before this chapter:** [Chapter 10](10-the-stack-and-calling-convention.md). **Programs:** `lab/ch11`, built with `make ch11`.
 
 ## Why am I learning this?
 
@@ -18,7 +18,7 @@ Optimization also explains why decompiled output can look nothing like the sourc
 
 ## The programs
 
-The `lab/ch11` folder holds one source of its own, `levels.c`. Its Makefile builds programs from earlier chapters again with `-O2`, and builds `levels.c` at three levels:
+The `lab/ch11` folder holds `levels.c` and the sources of the two [Labs](#labs). Its Makefile builds programs from earlier chapters again with `-O2`, builds `levels.c` at three levels, and builds the labs with `-O2`:
 
 | Program | Source | Built with | What it is |
 | --- | --- | --- | --- |
@@ -27,6 +27,8 @@ The `lab/ch11` folder holds one source of its own, `levels.c`. Its Makefile buil
 | `ex3o2.exe` | [ex3\_crackme.c](../../lab/ch09/ex3_crackme.c) | `-O2` | Chapter 9's hidden key and debugger check |
 | `ex4o2.exe` | [ex4\_chain.c](../../lab/ch10/ex4_chain.c) | `-O2` | Chapter 10's access code, checked through a chain of calls |
 | `lv0.exe`, `lv1.exe`, `lv2.exe` | [levels.c](../../lab/ch11/levels.c) | `-O0`, `-O1`, `-O2` | A small calculation with a helper and a loop, for [Exercise 11.4](#exercise-114-compare-optimization-levels-30-min) |
+| `wristband.exe` | [labA\_wristband.c](../../lab/ch11/labA_wristband.c) | `-O2` | Lab 11A: a gate scanner's rule |
+| `dragonegg.exe` | [labB\_dragonegg.c](../../lab/ch11/labB_dragonegg.c) | `-O2` | Lab 11B: a code from a name, for a keygen |
 
 You know what each of the first four does, so every difference from the earlier builds comes from the optimizer. Exercises 11.1 to 11.3 use `ex2o2` and `ex4o2`, Exercise 11.4 uses the `lv` builds, and `ex1o2` and `ex3o2` are for the extra credit.
 
@@ -34,10 +36,10 @@ You know what each of the first four does, so every difference from the earlier 
 
 ```bash
 make ch07 ch10   # rebuilds bin/ch07/ and bin/ch10/ if you cleaned them
-make ch11        # builds bin/ch11/ex1o2.exe ... ex4o2.exe, and lv0.exe, lv1.exe, lv2.exe
+make ch11        # builds bin/ch11/ex1o2.exe ... ex4o2.exe, lv0.exe, lv1.exe, lv2.exe, wristband.exe and dragonegg.exe
 ```
 
-Every program gets the usual `-O0 -s -Wall`. For the first four, the Chapter 11 Makefile adds `-O2` after it, and the last `-O` option wins. The `lv` builds get `-O0`, `-O1` or `-O2` the same way. `make` prints each `gcc` command it runs, so you can check that the programs got `-O2`.
+Every program gets the usual `-O0 -s -Wall`. For the first four, the Chapter 11 Makefile adds `-O2` after it, and the last `-O` option wins. The `lv` builds get `-O0`, `-O1` or `-O2` the same way, and the two labs get `-O2`. `make` prints each `gcc` command it runs, so you can check that the programs got `-O2`.
 
 Import `ex2o2` and `ex4o2` into your Ghidra project and analyze them with the default options. Keep `ex2.exe` from Chapter 7 and `ex4.exe` from Chapter 10 in the same project, analyzed and renamed.
 
@@ -623,6 +625,78 @@ Add this row to your cheat sheet.
 
 **Remember for `-O2`:** `lea` and shifts are often multiplies; a large constant then a shift is a division; a `push` of RBX or RSI means a value outlives a call; a missing function was probably inlined; a `jmp` at the end of a function is often a tail call.
 
+## Labs
+
+Two labs put this chapter to work on new programs. Build them with `make ch11`. Both are built with `-O2`, so you have no `-O0` build to compare with.
+
+### Lab 11A: The festival wristband rule (40 min)
+
+**Program:** `bin/ch11/wristband.exe`, from [labA\_wristband.c](../../lab/ch11/labA_wristband.c), built with `-O2`. Don't open the source until you have solved it.
+
+A summer festival scans 8-digit wristband IDs at its gates. The machine that prints new wristbands broke, and the organisers need to know which numbers the gate scanner accepts. Only the release build of the scanner is left.
+
+**Goal:** recover the scanner's rule as pseudo-code, with every constant explained. Then make up a valid ID that nobody gave you.
+
+**Hand in:** the rule; each magic number with its shift and divisor; which helper was inlined and which call became a tail call; and two valid IDs.
+
+Keep your notes in the Note Atlas (`Atlas.cmd`), with guided analysis on if you want a checklist.
+
+<details><summary>Hint 1</summary>
+
+Anchor on "Wristband not valid." in `main` and find the one call that decides. The function it calls ends in a `jmp` to another function. Read both.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+The first test subtracts a constant and compares the result with another. Convert both to decimal: which range of IDs gets past it?
+
+</details>
+
+<details><summary>Hint 3</summary>
+
+A loop with `0xCCCCCCCD` and a multiply back by 10 takes a number apart one digit at a time. What does the loop add up, and what does it pass on?
+
+</details>
+
+<details><summary>Hint 4</summary>
+
+For each magic number, add up the shifts and divide 2 to that power by the magic, as in the worked example. One division uses a longer pattern, with a `sub`, a shift by 1, an `add` and another shift. For that one, read the multiply back right after it (`lea` and `sub`): it names the divisor.
+
+</details>
+
+<details><summary>Hint 5</summary>
+
+Write the rule as a small Python function and loop over a range of IDs to find some that pass. Test one, and test its neighbour, which your rule should reject.
+
+</details>
+
+**Done when:** an ID you made up makes `wristband.exe` print "Wristband valid." and exit with 0, and an ID your rule rejects prints "Wristband not valid.".
+
+### Lab 11B: Hatch the dragon egg (60 min)
+
+**Program:** `bin/ch11/dragonegg.exe`, from [labB\_dragonegg.c](../../lab/ch11/labB_dragonegg.c), built with `-O2`. Don't open the source until you have solved it.
+
+In a fantasy game, every dragon egg has a name, and the incubator only warms an egg when you type its code. Players trade codes, and you want one for any egg. The game ships as a release build, so the code comes from a chain of small functions that no longer look like calls.
+
+**Goal:** write a keygen, in Python or C, that prints the incubator code for any valid egg name. Work it out from the `-O2` code, as in Chapter 7's keygen.
+
+Keep your notes in the Note Atlas (`Atlas.cmd`), with a Hypotheses row for each part of the formula you test.
+
+**Done when:** your keygen's codes for `emberwing` and for a name of your own make `dragonegg.exe` print "A baby dragon named ... hatches!" and exit with 0.
+
+<details><summary>Hint 1</summary>
+
+Two of the functions end in a `jmp` to the next one. Follow the chain to the final compare, and track which value travels in ECX, EDX and R8D across each jump.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+Before you trust your keygen, check it for one name in x64dbg: break on the final compare and read both values, as in Chapter 8's serial fishing.
+
+</details>
+
 ## Check yourself
 
 1. What does `lea eax, [rcx+rcx*4]` compute?
@@ -773,6 +847,8 @@ Try each exercise for at least 15 minutes before you look here. Addresses and ex
 | 11.2 | Reference correlators only use matches you have accepted | Exact bytes match the runtime functions; Data Reference Match pairs `main` through its strings; `make_serial` has no partner because it no longer exists in `ex2o2` |
 | 11.3 | Look at the last instruction of each small function | `rotl` was inlined as `rol`; `check_access` and `check_zone` end in `jmp`; arguments 5 and 6 are at `[rbp+0x30]` and `[rbp+0x38]` in `ex4`, and `[rsp+0x28]` and `[rsp+0x30]` in `ex4o2`; the multiply implements `% 100000000` in both builds |
 | 11.4 | Count the `call` instructions in each `main`, and search for `0x15180` | Representative for MinGW GCC 13; your version may differ. `lv0` keeps `square` and `sum_squares` as functions, gives every local a frame slot, and computes `hours * 60 * 60` at runtime (GCC already turns it into `imul ..., 0xe10`, which is 3600, and `copy * 10 / 2` into a shift and an add, even at `-O0`). In `lv1` and `lv2` both helpers are inlined into `main`, `copy`, `hours` and `seconds` have no storage, 86400 (`0x15180`) is a constant, `* 5` is an `imul` or `lea`, the loop runs in registers with its test at the bottom, and the range check is one `cmp` against 99 after subtracting 1. `lv1` and `lv2` differ only in small choices. The decompiler shows the same range check, loop and three `printf` calls for all three. The output and exit code are the same for every input |
+| Lab 11A | Recover each divisor, then read what is compared with what | Valid when 20000000 ≤ ID ≤ 69999999 and `(ID / 1000) % 13 == (digit sum % 7) + 2`, for example **42424242**. Magic numbers: `0xCCCCCCCD` (÷10, the inlined digit sum), `0x10624DD3` (÷1000), `0x4EC4EC4F` (÷13), `0x24924925` with a fix-up (÷7). The function with the range check and the inlined digit sum ends in a tail call to the one that compares. [walkthrough](../../lab/solutions/ch11/labs.md#lab-11a-the-festival-wristband-rule) |
+| Lab 11B | `rune` is inlined into the loop; two functions end in `jmp` | `w = 0x1F`; per letter `w = w*29 + (c*7) % 26`; `w = w / 3`; code = `(w ^ (len * 0x9E37)) % 1000000` (32-bit). `emberwing` gives **102930**. Keygen: [dragonegg\_keygen.py](../../lab/solutions/ch11/dragonegg_keygen.py). [walkthrough](../../lab/solutions/ch11/labs.md#lab-11b-hatch-the-dragon-egg) |
 
 ## Key takeaways
 
@@ -794,6 +870,7 @@ A study guide for this chapter. Read it before you move on, and come back to it 
 
 - **Build the programs.** From the Devkit shell, `make ch11` rebuilds the earlier programs with `-O2` as `ex1o2.exe` to `ex4o2.exe`. Check the file name before you import, so you don't import the `-O0` build twice.
 - **Recover a divisor.** Add up the shifts and divide 2 to that power by the magic number, for example `round(2**37 / 0x88888889)` in Python. A wrong guess is not close to a whole number.
+- **Confirm a divisor from the multiply back.** When a division uses a longer pattern you don't recognise, the `imul`, `lea` or `sub` that multiplies the quotient back names the divisor.
 - **Signed or unsigned.** `movsx`, `sar` instead of `shr`, and a `sar ..., 0x1f` with a `sub` mark a signed division.
 - **Spot a tail call.** A tail call is a `jmp` to the start of another function, usually at the end of a block. In Ghidra its target is a function name, not a `LAB_` label.
 - **Version Tracking.** Tools → Run Tool → Version Tracking pairs functions between two builds and carries your names across. Run Exact Function Bytes Match, then Exact Data Match, accept the data matches, then run Data Reference Match.

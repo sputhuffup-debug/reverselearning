@@ -306,7 +306,7 @@ The PIN function is a wide-string loop: `word ptr` and a doubled index, as in th
 
 **Done when:** `kiosk.exe <language> <pin>` prints `Curator's tour unlocked.`
 
-### Lab 18B: The cat café feeder (40 min)
+### Lab 18B: The cat feeder (40 min)
 
 **Program:** `bin/ch18/feeder.exe`, from [labB\_feeder.c](../../lab/ch18/labB_feeder.c). Don't read the source until you have finished.
 
@@ -380,7 +380,7 @@ Hints and answers for the challenge in [Beyond this chapter](#beyond-this-chapte
 | 18.2 | RCX is the first argument of `wcscmp`, RDX the second | RCX holds your code (`argv[2]`), RDX the expected code, built in a local array on the stack |
 | Checkpoint | No hints here | The answer and a model write-up are in [lab/solutions/ch18/checkpoint.md](../../lab/solutions/ch18/checkpoint.md) |
 | Lab 18A | The PIN is a weighted sum of the welcome text's UTF-16 values, modulo 10000 | `kiosk.exe francais 8937`. Only French has the curator's tour; its welcome text, "Bienvenue au musée", gives 8937. [walkthrough](../../lab/solutions/ch18/labs.md#lab-18a-the-museum-kiosk) |
-| Lab 18B | Sir Whiskers needs 3 meals, 270 minutes apart, between 06:00 and 21:30 | `feeder.exe "sir whiskers" 07:00 11:30 16:00`, or any schedule that keeps those rules. The quotes keep the name one argument. [walkthrough](../../lab/solutions/ch18/labs.md#lab-18b-the-cat-café-feeder) |
+| Lab 18B | Sir Whiskers needs 3 meals, 270 minutes apart, between 06:00 and 21:30 | `feeder.exe "sir whiskers" 07:00 11:30 16:00`, or any schedule that keeps those rules. The quotes keep the name one argument. [walkthrough](../../lab/solutions/ch18/labs.md#lab-18b-the-cat-feeder) |
 
 ## Update your notes
 

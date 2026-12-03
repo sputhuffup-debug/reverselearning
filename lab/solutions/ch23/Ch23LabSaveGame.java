@@ -1,5 +1,5 @@
 // SPOILER: complete solution for Chapter 23, Lab 23B.
-// Rebuilds the board from bin/ch23/savegame.exe's save slot: finds main from the "save stays locked"
+// Rebuilds the board from bin/ch23/savegame.exe's save slot: finds main from the "Wrong square."
 // string, finds the slot as the .data address main takes with LEA, checks its header, then undoes
 // each piece word's rolling XOR key and unpacks its bit fields.
 //@category Course.Ch23
@@ -27,7 +27,7 @@ public class Ch23LabSaveGame extends GhidraScript {
     @Override
     protected void run() throws Exception {
         // TODO 2: find main from the string it prints for a wrong square.
-        Address text = findBytes(currentProgram.getMinAddress(), "The save stays locked");
+        Address text = findBytes(currentProgram.getMinAddress(), "Wrong square");
         if (text == null) {
             println("String not found. Is this Chapter 23's savegame.exe?");
             return;

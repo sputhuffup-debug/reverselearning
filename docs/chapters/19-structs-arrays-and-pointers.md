@@ -4,7 +4,7 @@ Until now you have read code that works on single values. This chapter is about 
 
 Real programs keep almost everything in records: file headers, packets, settings, C++ objects. A stripped program shows them only as offsets like `+0x18`. Once you rebuild a record as a type, every function that uses it reads better, and later chapters on C++ objects, the PE format and file formats build on this skill directly.
 
-**Time:** about 3.5 hours (1.5 reading, 2 hands-on). **Before this chapter:** [Chapter 18](18-wide-strings-and-command-line-arguments.md). **Programs:** `lab/ch19`, built with `make ch19`.
+**Time:** about 3.5 hours (1.5 reading, 2 hands-on), plus about 1.75 hours of labs. **Before this chapter:** [Chapter 18](18-wide-strings-and-command-line-arguments.md). **Programs:** `lab/ch19`, built with `make ch19`.
 
 ## Why am I learning this?
 
@@ -26,7 +26,7 @@ Chapters 19 to 21 form one block on data structures. [Chapter 20](20-structs-in-
 ## What you need
 
 - The portable kit, as set up in [Chapter 1](01-setting-up-the-lab.md).
-- The course repo. Its `lab/ch19` folder holds this chapter's two practice programs.
+- The course repo. Its `lab/ch19` folder holds this chapter's two practice programs and the two lab programs.
 - The skills from [Chapter 7](07-first-steps-in-ghidra.md) and [Chapter 8](08-first-steps-in-x64dbg.md): finding `main` from strings, renaming, retyping, breakpoints, and lining up addresses in both tools.
 - Hex, little-endian values and the C type sizes from [Chapter 3](03-numbers-bytes-and-text.md). The heap and the sections such as `.rdata` and `.data` are in [Chapter 6](06-a-program-in-memory.md).
 
@@ -42,10 +42,12 @@ The programs in Chapters 19 to 21 model a small parts warehouse. This chapter's 
 
 [**ex2\_picklist.c**](../../lab/ch19/ex2_picklist.c): a linked list built at runtime, whose nodes spell out a pick code
 
+The build also makes `garden.exe` and `party.exe` for the [Labs](#labs). Leave them until you get there.
+
 **Compile** with `make`. Open `RE-Portable\Devkit.cmd`; its shell starts in the repo's `lab` folder. Then run:
 
 ```bash
-make ch19     # builds bin/ch19/ex1.exe and ex2.exe
+make ch19     # builds bin/ch19/ex1.exe, ex2.exe, garden.exe and party.exe
 ```
 
 The executables go into `bin/ch19`. The build uses `-O0 -s` as in Chapter 7, so the code stays close to the source and the names are gone.
@@ -612,6 +614,78 @@ struct dnode {          /* size 0x18 (24) */
 
 To tell which is which, find the code that walks from the head. The field it follows to reach the second node is `next`.
 
+## Labs
+
+Two labs put this chapter to work on new programs. Build them with `make ch19`.
+
+### Lab 19A: The botanical garden's keeper glasshouse (40 min)
+
+**Program:** `bin/ch19/garden.exe`, from [labA\_garden.c](../../lab/ch19/labA_garden.c). Don't read the source until you have finished.
+
+A botanical garden keeps one record per plant bed in a small database program. Most beds are open to visitors, but one rare plant lives in a keeper-only glasshouse. The door opens only for that plant's tag and its keeper code, and the head gardener is on holiday.
+
+**Goal:** recover the plant record, find the plant whose record locks it away, and read its keeper code.
+
+**Hand in:** a field table for the record (offset, size, type, name, where you saw it used), its size, the plant's tag and the keeper code.
+
+Keep your notes in the Note Atlas (`Atlas.cmd`) with guided analysis on.
+
+<details><summary>Hint 1</summary>
+
+Find `main` from "Wrong keeper code." It calls a function with a global address, a count and your tag, as in Exercise 19.2. Rename that function `find_plant`.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+Multiply out the `shl` and `add` steps on the index in `find_plant`'s loop: that is the stride. Note the offset and the size of the field it compares with your tag.
+
+</details>
+
+<details><summary>Hint 3</summary>
+
+Back in `main`, list every offset read through the pointer `find_plant` returns. Note how each is used: printed with `%c`, `%s` or `%d`, compared with a constant, or compared with your code. One of them decides whether a keeper code is asked for at all.
+
+</details>
+
+<details><summary>Hint 4</summary>
+
+Build the structure with the stride as its size. A `char` array runs from its own offset up to the next field, and the largest field here is 4 bytes, so the size need only be a multiple of 4. Apply it to the global table as an array, with the count from Hint 1.
+
+</details>
+
+<details><summary>Hint 5</summary>
+
+Read the table in the Listing. Find the one entry whose access field passes the check in `main`, then read its tag and its other 2-byte field.
+
+</details>
+
+**Done when:** `garden.exe` prints `Keeper glasshouse unlocked.` for your tag and code.
+
+### Lab 19B: The dragon's vault (60 min)
+
+**Program:** `bin/ch19/party.exe`, from [labB\_party.c](../../lab/ch19/labB_party.c). Don't read the source until you have finished.
+
+A tabletop gaming group keeps its party in a small character-sheet program. In the next session one hero must open the dragon's vault, and the game master hid the rule inside the program. It takes the hero's name and a vault code on the command line.
+
+**Goal:** find the hero who can open the vault and the vault code. This lab combines this chapter's records and linked list with the command-line arguments of [Chapter 18](18-wide-strings-and-command-line-arguments.md).
+
+**Done when:** `party.exe <hero> <code>` prints `The vault door swings open`.
+
+Keep your notes in the Note Atlas (`Atlas.cmd`) with guided analysis on.
+
+<details><summary>Hint 1</summary>
+
+The party is a linked list built at runtime from a static table, so the table alone isn't the whole story. Read the function that fills each node: some fields are copied, and some are computed.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+The vault code reads through two pointers: the hero, then a second kind of record the hero points to. Build both structures, and check the signedness of every byte you use.
+
+</details>
+
 ## Check yourself
 
 1. `int arr[10]` starts at `0x1000`. What is the address of `arr[5]`?
@@ -671,6 +745,8 @@ Try each exercise for at least 15 minutes before you look here. Offsets are for 
 | 19.3 layout | `calloc` asks for 0x18 bytes | `ushort key` 0x00, `char letter` 0x02, pad 0x03, `int weight` 0x04, `node *next` 0x08, `char tag[5]` 0x10, pad 0x15–0x17. The code only writes 4 bytes of `tag` ("BOX"), so any size from 4 to 8 fits |
 | 19.3 logic | `insert` walks while `(*pp)->key` is smaller than the new key | The list is sorted by key, smallest first. `matches` compares input character `i` with node `i`'s letter and requires the input to end with the list |
 | 19.3 stretch | Each letter is `enc ^ (key & 0x1f)` | Sorted by key, the 13 letters spell the pick code `W4LK-TH3-L1ST`. Exercise 20.1 confirms it in x64dbg |
+| Lab 19A | The stride is 44 (0x2c), and the access byte at 0x14 must be 3 | Tag `2768` ("ghost fern"), keeper code `6083`, a `short` at 0x16. [walkthrough](../../lab/solutions/ch19/labs.md#lab-19a-the-botanical-gardens-keeper-glasshouse) |
+| Lab 19B | Only a class-3 hero of level 4 or more passes, and the code is `hp * 10 + dice * bonus + level` | `party.exe vexa 467`: `hp` 45, a crossbow with dice 6 and bonus 2, level 5. [walkthrough](../../lab/solutions/ch19/labs.md#lab-19b-the-dragons-vault) |
 
 ## Key takeaways
 

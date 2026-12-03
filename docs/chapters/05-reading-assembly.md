@@ -4,7 +4,7 @@ This chapter teaches you to read x86-64 instructions as Ghidra's Listing, x64dbg
 
 The decompiler does most of this for you, but not always correctly, and x64dbg shows only assembly. From [Chapter 7](07-first-steps-in-ghidra.md) on you will look past the decompiler often, and in [Chapter 15](15-branches-loops-and-switches.md) you read code without it at all.
 
-**Time:** about 2.25 hours (35 minutes reading, 100 minutes hands-on). **Before this chapter:** [Chapter 4](04-registers-flags-and-jumps.md). **Programs:** `bin/ch02/sample.exe` from Chapter 2, and small programs you write in `~/scratch`.
+**Time:** about 2.25 hours (35 minutes reading, 100 minutes hands-on), plus about 1.25 hours of labs. **Before this chapter:** [Chapter 4](04-registers-flags-and-jumps.md). **Programs:** `bin/ch02/sample.exe` from Chapter 2, small programs you write in `~/scratch`, and the two lab programs in `lab/ch05`, built with `make ch05`.
 
 ## Why am I learning this?
 
@@ -665,6 +665,78 @@ The Note Atlas (`Atlas.cmd`) gains these things with this chapter:
 - **Patch plans**, in a program's notes: the bytes now and the new bytes of each patch. A row turns red if the lengths differ. Record Exercise 5.6's plan there.
 - On the **Tools** page: **RIP-relative target** works out where `[rip+disp]` points, **Jump decoder and patches** decodes a conditional jump's bytes and lists the patches of the same length, and **Zero and sign extension** shows what `movzx` and `movsx` make of a byte or word, and what that says about the C type.
 
+## Labs
+
+Two labs put this chapter to work on new programs. Build them with `make ch05`.
+
+```bash
+make ch05     # builds bin/ch05/oven.exe and vacuum.exe
+```
+
+Both programs are stripped. Find `main` from a string, as in Exercise 5.5, and leave the `.c` files in `lab/ch05` closed. To print a function that a `call` goes to, `grep` its address at the start of a line in your saved listing, such as `grep -A40 "^   140001589:" ~/scratch/oven.dis`.
+
+### Lab 5A: The pizza oven's bake timer (35 min)
+
+**Program:** `bin/ch05/oven.exe`.
+
+The brick oven at the Corner Slice pizzeria asks the cook to confirm the bake time before it lights. The oven works the time out itself and starts only if you type the same number. The timer's manual is lost, and nobody can start a 30 cm pizza with 4 toppings.
+
+**Goal:** read the function that works out the bake time, write it back as C, and use your C to start the oven for a 30 cm pizza with 4 toppings, then for a 40 cm pizza with 8.
+
+**Hand in:** the function's address, your C for it with a comment for each group of instructions, a trace table for one small input, and the two bake times.
+
+Paste the function's listing beside your C in **Listings** in the Note Atlas (`Atlas.cmd`), with guided analysis on.
+
+<details><summary>Hint 1</summary>
+
+In `main`, three calls go to the same address, each with a prompt string in RCX. That helper reads a number. After the three, one more call gets two of the numbers in ECX and EDX, and its result in EAX is compared with the third.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+Print that function from your listing. Skip the prologue, then find where ECX and EDX are saved: those slots are the diameter and the number of toppings. Give every other `[rbp-...]` slot a name as you meet it.
+
+</details>
+
+<details><summary>Hint 3</summary>
+
+There is no `imul`. One group is `shl eax,0x2` and then `add eax,edx`; another is `shl eax,0x4` and then `sub eax,edx`, with EDX holding the original value. Work each out for the values 1 and 2 to find the multiplier.
+
+</details>
+
+<details><summary>Hint 4</summary>
+
+The function has a loop shaped like Round 3's `sum_to` and an ending like Round 2's `cap`. Fill in a trace table for a 20 cm pizza with 1 topping before you do 30 and 4. Check the constants in decimal.
+
+</details>
+
+**Done when:** `oven.exe` prints `Oven started` for both pizzas.
+
+### Lab 5B: The robot vacuum's secret route (45 min)
+
+**Program:** `bin/ch05/vacuum.exe`.
+
+An RV-8 robot vacuum takes a cleaning route typed as zone letters, then refuses almost every route. Its owner wants the one route it will accept. The rule, and the map of the zones, are both inside the program.
+
+**Goal:** recover the rule a route must follow and the data it uses, then find the route. Explain why each other order of the same letters is refused.
+
+Record the zone map and the rule in the program's notes in the Note Atlas (`Atlas.cmd`), and the deciding jumps in **Branches**.
+
+<details><summary>Hint 1</summary>
+
+The function that checks the route reads a table through a RIP-relative `lea`. Take the table's address from `objdump`'s comment and dump it with `objdump -s`, as in [Exercise 3.4](03-numbers-bytes-and-text.md#exercise-34-strings-in-samples-read-only-data-15-min). The scale in the memory operand tells you the size of each entry.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+The first call inside the function takes the route, and its 64-bit result is compared with a small number. Then trace the loop on paper, one row per pass: the letter, the index after `sub eax,0x41`, the table entry, and every local. Read each jump with the table in [Chapter 4](04-registers-flags-and-jumps.md#cmp-test-and-conditional-jumps).
+
+</details>
+
+**Done when:** `vacuum.exe` prints `Route accepted. Cleaning started.`
+
 ## Check yourself
 
 1. In Intel syntax, which operand of `sub rsp, 0x28` changes?
@@ -731,6 +803,8 @@ Try each exercise before you look here. Addresses come from a MinGW GCC 13 build
 | 5.4 | See the trace below. `call` pushes `0x140001555`, RSP after it is `0x14FE18`, and EAX at the `ret` is `0x11` (17). The instruction at `140001555` stores 17 in the local `r`. With `mul_add(-2, 4, 5)`, EAX is −3, `0xFFFFFFFD`, and RAX is `0x00000000FFFFFFFD` |
 | 5.5 | See the annotated listing below |
 | 5.6 | The `jne` after the second `strcmp` (`75 16` at `0x1400015bb` in the GCC 13 build). Replace both bytes with `90 90` (two NOPs), which keeps the length. A wrong key is still refused: the `je` after the first `strcmp` still sends it to "Unknown key." |
+| Lab 5A | `secs = diameter * 5 + 90`, then `secs += i * 15` for `i` from 1 to the toppings, capped at 600. 30 cm with 4 toppings: `390`; 40 cm with 8: `600` ([walkthrough](../../lab/solutions/ch05/labs.md#lab-5a-the-pizza-ovens-bake-timer)) |
+| Lab 5B | `HFCG`: four letters A to H, each zone's area larger than the last, areas adding up to 66 ([walkthrough](../../lab/solutions/ch05/labs.md#lab-5b-the-robot-vacuums-secret-route)) |
 | Beyond | See [lab/solutions/ch05/extra-credit.md](../../lab/solutions/ch05/extra-credit.md) |
 
 Exercise 5.4's trace, with values in hex and `?` for a value left over from before:
@@ -849,6 +923,7 @@ A study guide for this chapter. Read it before you move on, and come back to it 
 - **Return values.** `mov eax, N` right before a jump to the epilogue means `return N`.
 - **Predict, then check.** For C you know, write down the assembly you expect, then compile with `gcc -O0 -c` and compare with `objdump -d -M intel --no-show-raw-insn`. Change one thing and predict again.
 - **Compiler idioms.** The [compiler idioms](../idioms.md) reference lists the patterns you meet again and again, what each usually means, and the chapter that teaches it.
+- **Follow a `call` into your own code.** `grep -A40 "^   <address>:"` on a saved listing prints the function a `call` goes to. Name its arguments from the slots where it saves ECX and EDX.
 - **Spot MinGW's `main`.** An `-O0` `main` starts by calling `__main`. Seeing that call early is a hint you are in `main`.
 - **Note Atlas.** Paste listings beside your C in **Listings**, and record patches in **Patch plans**. The **Tools** page has **RIP-relative target** and **Jump decoder and patches**.
 
