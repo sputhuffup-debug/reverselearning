@@ -4,7 +4,7 @@ This chapter shows how Windows lays out a 64-bit program once it is loaded. It c
 
 You need this every time you switch tools. In [Chapter 8](08-first-steps-in-x64dbg.md) you line up addresses between Ghidra and x64dbg, and in [Chapter 17](17-global-data-and-strings.md) you look for globals in their sections. The command line and environment, which also live in this memory, come in [Chapter 18](18-wide-strings-and-command-line-arguments.md).
 
-**Time:** about 1.5 hours (30 minutes reading, 65 minutes hands-on). **Before this chapter:** [Chapter 5](05-reading-assembly.md). **Programs:** `bin/ch02/sample.exe` from Chapter 2, and small programs you write in `~/scratch`.
+**Time:** about 1.5 hours (30 minutes reading, 65 minutes hands-on), plus about 1.25 hours of labs. **Before this chapter:** [Chapter 5](05-reading-assembly.md). **Programs:** `bin/ch02/sample.exe` from Chapter 2, small programs you write in `~/scratch`, and the two lab programs in `lab/ch06`, built with `make ch06`.
 
 ## Why am I learning this?
 
@@ -390,6 +390,78 @@ From this chapter the Note Atlas (`Atlas.cmd`) shows all three kinds of address:
 - Under each RVA in your notes it shows the VA and, once you have read the file (so the Atlas has the section table), the **file offset**. The **Address map** gains a file-offset column, and **Patch plans** show where each patch goes in the file.
 - On the **Tools** page, **RVA, VA and file offset** converts any one of the three into the others, using the sections of one of your programs or ones you type, and explains each step. Work Exercise 6.2 by hand first, then check it there.
 
+## Labs
+
+Two labs put this chapter to work on new programs. Build them with `make ch06`.
+
+```bash
+make ch06     # builds bin/ch06/airlock.exe and signalbox.exe
+```
+
+Both programs are stripped. Work with `objdump`, `strings` and `hexdump` as in this chapter's exercises, and leave the `.c` files in `lab/ch06` closed.
+
+### Lab 6A: The airlock override code (35 min)
+
+**Program:** `bin/ch06/airlock.exe`.
+
+Airlock 2 on the orbital station Kestrel needs an override code before the outer door opens. The crew's code card drifted away on a spacewalk. The code is not stored as text anywhere: the program builds it from values it keeps in global variables.
+
+**Goal:** find each global the check uses and the section it lives in. Read each value from the `.exe` file itself with `hexdump`, at its file offset, and work out the override code.
+
+**Hand in:** a table with one row per global: its address, its offset from the image base (RVA), its section, its file offset and its value. Include the counter that changes after a wrong code, and say why it has no file offset. End with the code.
+
+Fill in the **Address map** of the program's notes in the Note Atlas (`Atlas.cmd`), with guided analysis on; it shows the file offset of each RVA.
+
+<details><summary>Hint 1</summary>
+
+Find `main` from a string it prints, then the `jne` just before "Outer door open.". Above it, three instructions read memory through `[rip+...]`; `objdump`'s comment gives each address.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+`objdump -h` tells you which section each address falls in. Convert each address to a file offset with the sum from [Exercise 6.2](#exercise-62-file-offsets-and-addresses-15-min), then read 4 bytes there with `hexdump -C -s <offset> -n 4`.
+
+</details>
+
+<details><summary>Hint 3</summary>
+
+One global is used as an index: after it come `cdqe`, a multiply by 4 and a `[rdx+rax*1]` operand, as in Chapter 5's `set_slot`. Read the index first, then the table entry it picks. Don't forget that the bytes are little-endian.
+
+</details>
+
+<details><summary>Hint 4</summary>
+
+The check XORs your number with the table entry and compares the result with the other global. [XOR](03-numbers-bytes-and-text.md#xor) undoes itself. The program reads the code in decimal.
+
+</details>
+
+**Done when:** `airlock.exe` prints `Pressure equalized. Outer door open.`
+
+### Lab 6B: The signal box lever code (40 min)
+
+**Program:** `bin/ch06/signalbox.exe`.
+
+Lever 7 in Hollow Fen signal box is locked behind a code. The signaller's notebook says the code is "the number the box keeps in memory". Yet typing that number jams the lever. Something about the way the program reads your code is different.
+
+**Goal:** find the program's code without `objdump -s`: start from a message's file offset in `strings -t x` and work out its address. Then find the stored number, name the library function that reads your input and its arguments, and type the code the way that function expects.
+
+Keep your notes in the Note Atlas (`Atlas.cmd`): the imports you identify in **Functions**, and the stored value in the **Address map**.
+
+<details><summary>Hint 1</summary>
+
+The stubs are called by address. Follow the one whose result is compared with the stored number to its IAT slot, and the slot to a name, as in [Exercise 6.3](#exercise-63-follow-a-call-into-the-iat-15-min). Then look up that function's arguments in the C library documentation.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+The third argument, in R8D, is a number base. In the Devkit shell, `printf '%o\n' <number>` converts a decimal number to that base; in Python, `oct()` does.
+
+</details>
+
+**Done when:** `signalbox.exe` prints `Lever 7 pulled. Signal shows clear.`
+
 ## Check yourself
 
 1. Ghidra shows a function at `0x140001a20`. x64dbg shows the program's base as `00007FF71C3D0000`. Where is the function in x64dbg?
@@ -448,6 +520,8 @@ Try each exercise before you look here. Addresses come from a MinGW GCC 13 build
 | 6.2 | `channel` is at file offset `0x7438`, so its address is `0x140009000 + 0x38 = 0x140009038`. The `jne` at `0x1400015bb` is at `0x400 + (0x1400015bb − 0x140001000) = 0x9bb`, using `.text`'s file offset `0x400` and VMA `0x140001000`; `hexdump` shows `75 16` |
 | 6.3 | The stub at `0x140007b90` is `jmp QWORD PTR [rip+0x57b2]`, slot `0x14000d348` in `.idata`. The slot holds `0xd610`; at `0x14000d610` are the hint `13 04` and the name `puts` |
 | 6.4 | `DYNAMIC_BASE` and `HIGH_ENTROPY_VA` are set and `ImageBase` is `0x140000000`. Between runs, all image addresses move by the same amount. Runtime base = runtime `main` − (`nm` address of `main` − `0x140000000`); `counter` = base + (`nm` address of `counter` − `0x140000000`). Highest to lowest: the image (inside it, `.bss` with `total` and `calls`, then `.rdata` with `limits` and `hello`, then `.data` with `counter`, then `.text` with `main`), then the heap (`nums`), then the stack (`name`). The heap and the stack can swap places on some systems |
+| Lab 6A | `13418`: the stored code `0x2B67` in `.data`, XORed with entry 2 (`0x1F0D`) of a table in `.rdata`; the index 2 is in `.data` too, and the failure counter is in `.bss` ([walkthrough](../../lab/solutions/ch06/labs.md#lab-6a-the-airlock-override-code)) |
+| Lab 6B | `5274`: the stored number is 2748 (`0xABC`, in `.data`), and `strtol` reads the input with base 8, so the code is 2748 in octal ([walkthrough](../../lab/solutions/ch06/labs.md#lab-6b-the-signal-box-lever-code)) |
 | Beyond | See [lab/solutions/ch06/extra-credit.md](../../lab/solutions/ch06/extra-credit.md) |
 
 ## Key takeaways

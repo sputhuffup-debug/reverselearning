@@ -23,7 +23,7 @@ The details below come from MinGW-w64 GCC 13 builds. The kit's w64devkit GCC may
 7. Find the array. `main` stores nine values into a local array: 34, 81, 57, 12, 66, 49, 93, 25, 70. Sorted from largest: 93, 81, 70, 66, **57**, 49, 34, 25, 12.
 8. `main` compares `row_rank`'s result with 4. Position 4 holds 57.
 9. In `orchardsym.exe`, go to the addresses you noted with `G`. `main`, `by_crates` and `row_rank` sit at the same addresses as in `orchard.exe`, because `-s` changes no code.
-10. Run Analysis → One Shot → Function ID on `orchard.exe`. With the bundled databases it named nothing in the program's own code in our test; check any name it gives against what the function does.
+10. Run Analysis → One Shot → Function ID on `orchard.exe`. Its bundled databases target Visual Studio, so expect few or no names on MinGW code, and none on the program's own functions. Check any name it gives against what the function does.
 
 **What this teaches.** A stripped program still names its imports, so most library calls sort themselves out. The hard cases are library code compiled into the program, such as a header's `printf` wrapper, and program code reached only through a pointer, such as a comparator. A symbols build of the same source settles both, because every function keeps its address.
 
@@ -36,11 +36,11 @@ The details below come from MinGW-w64 GCC 13 builds. The kit's w64devkit GCC may
 1. Defined Strings shows the runtime's messages and none of the program's. Every message is stored as bytes XOR-ed with `0x2D`.
 2. Start at `entry` and follow the chain: `mainCRTStartup` → `__tmainCRTStartup` → `__main`, then the call with ECX, RDX and R8 loaded from globals. That is `main`. At `-O2` it sits near the end of `.text`, after the runtime, as Chapter 12's first extra-credit challenge shows.
 3. Optional: a Version Tracking session with `orchardsym.exe` or `ex2sym.exe` as the source names much of the runtime through Exact Function Bytes Match. That leaves a short list of unnamed functions close together near the start of `.text`: the program's own.
-4. `main` calls four functions of its own:
+4. `main` calls three functions of its own, plus a few library ones:
    - **`say(msg, newline)`**: copies bytes from a pointer in `.rdata`, XORs each with `0x2D`, stops at a zero, and prints with `fputs`. Decode the first array with Python: `bytes(b ^ 0x2D for b in data)`. It reads "Departure from Elmbrook Halt (HH:MM): ".
    - **`parse_clock(s, &end)`**: the program's own parser, with the same shape as `strtol`: a string in, a value back and an end pointer through RDX. It checks `HH:MM` digit by digit and returns `hh * 60 + mm`, minutes after midnight.
    - **`train_at(minute)`**: a loop over a table of 17 `int` values in `.rdata`, returning the index that matches, or -1. The values are 375, 422, 469, 520, 575, 620, 665, 730, 780, 827, 874, 921, 965, 1000, 1033, 1078 and 1145: 06:15, 07:02, and so on.
-   - `fputs`, `fgets` and `strcspn` are library calls.
+   - `fgets` and `strcspn` are library calls, and `say` calls `fputs` and `fputc`.
 5. After `train_at`, `main` works out the arrival with an inlined rule. Our build computes `train % 3` (with `idiv` in our build, or a magic multiply), then picks 38 or 44 (`0x26` or `0x2c`) with a `cmove`: every third train, index 2, 5, 8 and so on, takes 6 minutes longer.
 6. It subtracts the arrival from `0x43c` (1084, 18:04) and tests `spare - 4 <= 6` with one unsigned compare, the range check from Chapter 11. So the spare time must be 4 to 10 minutes.
 7. Check each train: only index 14, 17:13 (1033), works: 1033 + 44 = 1077, and 1084 - 1077 = 7. Without the Bramble Siding rule it would arrive at 17:51 with 13 minutes to spare and fail; 16:40 arrives at 17:18 and fails too.

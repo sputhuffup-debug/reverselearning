@@ -21,6 +21,7 @@ public class Ch23LabSaveGame extends GhidraScript {
     private static final int KEY_SEED = 0x3C5A;    // key for word i is KEY_SEED + i * KEY_STEP, in 16 bits
     private static final int KEY_STEP = 0x0111;
     private static final String[] KINDS = { "scout", "frigate", "tower", "admiral", "flag" };
+    private static final String LETTERS = "sftax";  // board letters, in the same order (x: flag)
     private static final int FLAG = 4;
     private static final int BLUE = 1;
 
@@ -98,7 +99,7 @@ public class Ch23LabSaveGame extends GhidraScript {
                 captured++;
                 continue;
             }
-            char c = name.charAt(0);
+            char c = kind < LETTERS.length() ? LETTERS.charAt(kind) : '?';
             board[rank][file] = side == BLUE ? c : Character.toUpperCase(c);
             if (kind == FLAG && side == BLUE && blueFlag == null) {
                 blueFlag = square;
@@ -109,7 +110,7 @@ public class Ch23LabSaveGame extends GhidraScript {
         for (int r = 7; r >= 0; r--) {
             println((r + 1) + " " + new String(board[r]));
         }
-        println("  abcdefgh");
+        println("  abcdefgh   (blue lower case, red upper case; s scout, f frigate, t tower, a admiral, x flag)");
         println("Pieces: " + count + ", captured: " + captured);
         println("Blue flag: " + (blueFlag == null ? "not found" : blueFlag));
     }

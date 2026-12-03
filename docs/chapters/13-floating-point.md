@@ -2,7 +2,7 @@
 
 `float` and `double` values live in their own registers, XMM0 to XMM15, and use their own instructions. In this chapter you learn to read floating-point code. That means the XMM registers, the scalar instructions, how `double` arguments travel, and the jumps after a `comisd`.
 
-**Time:** about 1 hour 15 minutes (35 minutes reading, 40 minutes hands-on). **Before this chapter:** [Chapter 12](12-library-code-and-stripped-builds.md); the calling convention from [Chapter 10](10-the-stack-and-calling-convention.md) and the `-O2` reading skills from [Chapter 11](11-optimized-code.md) are used throughout. **Programs:** `lab/ch13`, built with `make ch13`.
+**Time:** about 2 hours 30 minutes (35 minutes reading, 40 minutes for the exercise and 1 hour 15 minutes of labs). **Before this chapter:** [Chapter 12](12-library-code-and-stripped-builds.md); the calling convention from [Chapter 10](10-the-stack-and-calling-convention.md) and the `-O2` reading skills from [Chapter 11](11-optimized-code.md) are used throughout. **Programs:** `lab/ch13`, built with `make ch13`.
 
 ## Why am I learning this?
 
@@ -14,17 +14,19 @@ The instructions look unfamiliar, but the method doesn't change: find where each
 
 ## The program
 
-This chapter uses one new program. Its source is in the repo's `lab/ch13` folder.
+This chapter uses one new program for its exercise, and two more for its [labs](#labs). Their sources are in the repo's `lab/ch13` folder.
 
 | Program | Source | Built with | What it is |
 | --- | --- | --- | --- |
 | `ex6.exe` | [ex6\_float.c](../../lab/ch13/ex6_float.c) | `-O2` | A fuel calculator that works in `double` |
+| `solar.exe` | `labA_solar.c` | `-O0` | Lab 13A: a solar-panel output monitor |
+| `tide.exe` | `labB_tide.c` | `-O2` | Lab 13B: a tide-table calculator |
 
 Don't open `ex6_float.c` yet. The aim is to recover it with the tools.
 
 **Compile** with `make`. Open `RE-Portable\Devkit.cmd`; its shell starts in the repo's `lab` folder, then run `make ch13`.
 
-The executable goes into `bin/ch13`. The Chapter 13 Makefile adds `-O2` after the usual `-O0 -s -Wall`, and the last `-O` option wins.
+The executables go into `bin/ch13`. For `ex6` and `tide`, the Chapter 13 Makefile adds `-O2` after the usual `-O0 -s -Wall`, and the last `-O` option wins.
 
 Run `ex6.exe` once with a wrong answer; it asks for a fuel load. Then import it into your Ghidra project and analyze it with the default options.
 
@@ -247,6 +249,72 @@ Add this row to your cheat sheet.
 
 **Remember for floating point:** arguments in XMM0 to XMM3 by position, the result in XMM0; `sd` is `double` and `ss` is `float`; after `comisd`, read `ja` and `jb` as greater and less; constants come from `.rdata`; XMM6 to XMM15 survive calls.
 
+## Labs
+
+Two labs put this chapter to work on new programs. Build them with `make ch13`.
+
+### Lab 13A: Solar monitor (30 min)
+
+**Program:** `solar.exe`, built at `-O0`.
+
+A rooftop solar array reports its output through an inverter, and a monitor program checks each reading. A neighbour types in today's reading, and the monitor keeps flagging it. You want to know what reading the monitor expects for these panels on this day.
+
+**Goal:** recover how the monitor computes the output it expects, and the test it applies to a reading. Then find the whole number of watts it accepts.
+
+**Hand in:** each `double` constant with its value, each function's arguments and the registers they travel in, the accept condition as one line of C, and the reading.
+
+Keep your notes in the Note Atlas (`Atlas.cmd`) with guided analysis on, and record each constant as an Address.
+
+<details><summary>Hint 1</summary>
+
+Find `main` from the message for a wrong reading. After the input checks, `main` calls two functions. For each call, note what goes into ECX and into each XMM register just before it.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+Each constant is read from `.rdata`. Decode its 8 bytes as a `double` with Python, as in the chapter. Edit each function's signature so that the decompiler shows `double` parameters in the right positions.
+
+</details>
+
+<details><summary>Hint 3</summary>
+
+One result has to survive the second call. Find the register that keeps it, and the instruction that saves that register at the start of `main`.
+
+</details>
+
+<details><summary>Hint 4</summary>
+
+Your reading is converted with `cvtsi2sd` and subtracted. Two `comisd` instructions follow, each with a jump. Read each pair as "jump if below" or "jump if below or equal", then write the condition that reaches the success message.
+
+</details>
+
+**Done when** `solar.exe` prints `Reading OK`.
+
+### Lab 13B: Crossing the bar (45 min)
+
+**Program:** `tide.exe`, built at `-O2`.
+
+A harbour's tide-table calculator tells skippers when they can cross the sandbar at the harbour mouth. It accepts only one answer: the first minute after low water when the boat has enough water under it. The harbour master wants to check the tool against her own tables.
+
+**Goal:** recover how the program computes the height of the tide and decides whether the boat can cross. Then find the first safe minute, as `HH:MM`.
+
+Record each function's signature and constants in the Note Atlas (`Atlas.cmd`), and test your result with a Hypothesis.
+
+<details><summary>Hint 1</summary>
+
+One function takes five `double` arguments. Find where the fifth one is stored before the call, and where the callee reads it. The height function reads a small table of whole numbers; look up the "rule of twelfths" for tides if its shape puzzles you.
+
+</details>
+
+<details><summary>Hint 2</summary>
+
+`main` calls each function twice, once for your minute and once for the minute before. Work out the height the boat needs first, then the minute the tide reaches it. Python is fine for the arithmetic.
+
+</details>
+
+**Done when** `tide.exe` prints `Clear to cross`.
+
 ## Check yourself
 
 1. The code runs `comisd xmm0, xmm1` and then `jb .Lsmall`. When does the jump go to `.Lsmall`, and why would a `jl` there be wrong?
@@ -299,6 +367,8 @@ Try each exercise for at least 15 minutes before you look here. Addresses and ex
 | Exercise | Hint | Answer |
 | --- | --- | --- |
 | 13.1 | 14.0625 km per litre is `0.9 / 6.4 * 100` | `range_km(litres, 6.4)`: `litres` in ECX, 6.4 in XMM1. It returns `litres * 0.9 / 6.4 * 100.0` in XMM0. `rest_stops(km)` is `(int)(km / 250.0)`, by `cvttsd2si`. The condition is `km >= 812.0 && stops == 3 && km < 820.0`, from `comisd` with `jb` and `ja`. `km` stays in XMM6 across the second call; `main` saves XMM6 with `movups` because it is non-volatile. The fuel load is **58** litres: 815.625 km, `0x40897D0000000000` in XMM6 |
+| Lab 13A | The expected output is the product of both results | The reading is **3406**: 12 × 375.0 × 0.83 × (1.0 - 0.004 × (47.0 - 25.0)) = 3406.32, and the gap must be at least 0 and below 1. [walkthrough](../../lab/solutions/ch13/labs.md#lab-13a-solar-monitor) |
+| Lab 13B | The boat needs a tide of 2.65 m | The first safe minute is **09:04**, 3 hours 17 minutes after low water. [walkthrough](../../lab/solutions/ch13/labs.md#lab-13b-crossing-the-bar) |
 
 ## Key takeaways
 
