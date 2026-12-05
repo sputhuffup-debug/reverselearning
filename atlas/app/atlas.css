@@ -307,3 +307,39 @@ svg.igraph { font-family: var(--sans); display: block; }
 .card-sub h4 { margin: 12px 0 4px; }
 .card-extra { margin-top: 4px; }
 ul.struct-notes { color: var(--warn); font-size: 14px; margin: 4px 0; }
+
+/* --- the Manual: the course as a book --- */
+.manual { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 32px; max-width: 1320px; margin: 0 auto; }
+.manual-toc { position: sticky; top: 16px; align-self: start; max-height: calc(100vh - 32px); overflow-y: auto; font-size: 14px; padding-right: 4px; }
+.manual-toc-search { display: block; padding: 4px 8px; margin-bottom: 8px; border: 1px solid var(--border); border-radius: 6px; color: var(--muted); }
+.manual-toc-head { font-weight: 600; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; margin: 14px 8px 4px; }
+.manual-toc-item { display: block; padding: 3px 8px; border-radius: 6px; color: var(--fg); line-height: 1.35; }
+.manual-toc-item:hover { background: var(--code-bg); text-decoration: none; }
+.manual-toc-item.active { background: var(--code-bg); box-shadow: inset 2px 0 0 var(--accent); font-weight: 600; }
+.manual-toc-item.later { color: var(--muted); }
+.manual-page { margin: 0; max-width: 980px; }
+.manual-crumbs { margin-bottom: 12px; }
+.manual-page img { max-width: 100%; height: auto; border: 1px solid var(--border-muted); border-radius: 6px; background: #fff; }
+.manual-noimg { display: inline-block; color: var(--muted); font-style: italic; border: 1px dashed var(--border); border-radius: 6px; padding: 8px 12px; }
+.manual-spoiler, .manual-note { padding: 8px 16px; margin-bottom: 16px; border-radius: 6px; border: 1px solid var(--warn); background: var(--flash); }
+.manual-note { border-color: var(--border); background: var(--bg-subtle); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.manual-pager { display: flex; justify-content: space-between; gap: 16px; margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--border-muted); }
+.manual-pager a { padding: 8px 14px; border: 1px solid var(--border); border-radius: 6px; max-width: 48%; }
+.manual-pager a:hover { border-color: var(--accent); text-decoration: none; }
+.manual-next { text-align: right; margin-left: auto; }
+.manual-hit { border-bottom: 1px solid var(--border-muted); padding-bottom: 4px; }
+.manual-hit h3 { margin: 16px 0 6px; }
+.markdown-body details { margin: 0 0 16px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-subtle); }
+.markdown-body details[open] { padding-bottom: 2px; }
+.markdown-body summary { cursor: pointer; font-weight: 600; }
+.markdown-body details[open] > summary { margin-bottom: 8px; }
+.markdown-body h1[id], .markdown-body h2[id], .markdown-body h3[id], .markdown-body h4[id] { scroll-margin-top: 16px; }
+@media (max-width: 1100px) {
+  .manual { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .manual-toc { position: static; max-height: 240px; border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px 8px; }
+}
+@media print {
+  .manual { display: block; }
+  .manual-toc, .manual-pager, .manual-note { display: none !important; }
+  .markdown-body details > *:not(summary) { display: block; }
+}

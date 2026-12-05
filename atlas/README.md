@@ -81,6 +81,7 @@ Type an RVA, or paste a VA and the Atlas converts it. The **RVA, VA and file off
 
 ### Other pages
 
+- **Manual:** the course itself, as a book: every chapter with a table of contents, previous and next buttons, folded hints that open on a click, pictures, and search across all the chapters and references. Links between chapters, to the glossary and to lab files stay in the Manual (a lab source file opens read-only; pages from `lab/solutions` carry a spoiler warning). On a chapter past the one you have reached, a button moves **Chapter reached** up. The chapter links in the guide and the notes open here too. It reads the repo's `docs\` and `lab\` when it can find them (run from the repo, or the repo named in the kit's `data\lab-path.txt`), so it shows the course as it is now; otherwise it reads the copy the build makes in `atlas\course\`.
 - **Guide:** optional guided analysis in seven steps (identify the executable; inspect format, sections, imports and strings; run it; find interesting functions; form hypotheses; gather evidence and test them; document conclusions). Each step explains the task, links its chapter, has a checklist, buttons to the parts where the findings go, and its own notes. Turn it on when you create a program, or later; leave it at any time.
 - **Connections:** see above, plus the **investigation graph**: strings, functions, branches, hypotheses and evidence in columns, joined by their links (green supports, red contradicts, blue references or calls, dashed worked out from RVAs). Click a box to go to it.
 - **Sessions:** snapshots and what changed between them.
@@ -132,6 +133,7 @@ An export is versioned on its own:
 - Writes need the header `X-Atlas: 1`, which a web page from another site can't send, and a `localhost` Host header (this blocks DNS rebinding).
 - Pages carry a Content-Security-Policy that allows only the app's own files. Markdown is escaped before it is rendered, so notes can't run scripts.
 - A save must carry the next revision number of the stored file; a stale tab gets "changed elsewhere" instead of overwriting newer notes.
+- The Manual reads the course through `GET /api/course/...`, which is read-only and serves only `docs/` and `lab/` files of the course's types (Markdown, C, Java, Python, pictures and the like) by plain names; anything else, or a path with `..`, is refused.
 - Attachments must be `.png`, `.jpg`, `.gif`, `.webp`, `.txt` or `.log` files of up to 10 MB with a plain name, and are stored only under `notes\attachments\<program>\`.
 
 ## For course authors: growing the Atlas with the chapters
@@ -144,7 +146,7 @@ The Atlas supports Chapters 1 to `COURSE_CHAPTERS` (in `app\app.js`). When a cha
 4. If a change breaks the JSON format rather than adding to it, raise `SCHEMA` in `app\model.js` and `$SchemaVersion` in `Start-Atlas.ps1`, and convert old files in `migrate()`. Never drop a field a student may have filled in.
 5. Run `tests\Test-Atlas.ps1`. CI runs it on Windows PowerShell 5.1, from the repo and from the built kit.
 
-The build script copies `atlas\` into the kit and refreshes changed files on every run, so a kit picks up a new Atlas when it is rebuilt.
+The build script copies `atlas\` into the kit and refreshes changed files on every run, so a kit picks up a new Atlas when it is rebuilt. It also copies `docs\` and the lab sources into `atlas\course\` for the Manual. The Manual's table of contents comes from `docs/chapters/README.md`, so a new chapter shows up there once the index lists it.
 
 ## Design principles
 
