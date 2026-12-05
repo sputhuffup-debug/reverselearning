@@ -131,7 +131,7 @@ A rerun also updates launchers from an older kit, and keeps the old copy as `<na
 | `Devkit32.cmd` | The same shell with the 32-bit GCC from `w64devkit32` | For building 32-bit programs in a later chapter. The build writes it only when the 32-bit compiler is installed. |
 | `Atlas.cmd` | The Note Atlas, your analysis notes in the browser at `http://localhost:8765/` | Runs a small server in its own window; close the window to stop it. Notes are saved as JSON in `notes\`. Pass a number to use another port: `Atlas.cmd 9000` |
 
-Start `Ghidra.cmd` once now and close it again; the first start takes longer. Then start `Atlas.cmd`: your browser opens the Note Atlas. Leave it running while you work; Chapter 2 shows how to use it.
+Start `Ghidra.cmd` once now and close it again; the first start takes longer. Then start `Atlas.cmd`: your browser opens the Note Atlas. Leave it running while you work; Chapter 2 shows how to use it. Its **Manual** page has this course as a book, with a table of contents, search and the hints folded, so you can read the chapters on the VM next to your notes.
 
 **Logs and `/check`.** Every launcher appends a timestamped block to its log in the kit's `logs` folder, such as `logs\Ghidra.log`. The block holds the kit path, what the launcher checked and what it started. A log moves to `.log.old` once it passes 1 MB.
 

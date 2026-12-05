@@ -1,6 +1,8 @@
 // Note Atlas: a small Markdown renderer for notes. It covers what the course's chapters use:
-// headings, paragraphs, **bold**, *italic*, `code`, fenced code, lists, tables, quotes, rules and
-// links. Input is escaped first, so notes can never inject HTML or scripts.
+// headings, paragraphs, **bold**, *italic*, `code`, fenced code, lists, tables, quotes, rules,
+// links, images and folded <details><summary> hints. Input is escaped first, so notes can never
+// inject HTML or scripts: <details> and <summary> are recognized as whole lines and rebuilt.
+// render(src, { ids: true }) also gives headings GitHub-style ids, so #anchor links work.
 'use strict';
 
 const Markdown = (() => {
@@ -13,6 +15,10 @@ const Markdown = (() => {
     const codes = [];
     let s = text.replace(/`([^`]+)`/g, (m, c) => { codes.push(c); return '\u0000' + (codes.length - 1) + '\u0000'; });
     s = esc(s);
+    s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (m, alt, src) => {
+      if (/^[a-z][\w+.-]*:/i.test(src) || src.startsWith('//')) return alt;   // relative images only
+      return '<img src="' + src + '" alt="' + alt + '">';
+    });
     s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, label, href) => {
       const safe = /^(https?:|#|\.{0,2}\/|[\w-]+\.md)/i.test(href) && !/^javascript:/i.test(href);
       if (!safe) return label;
@@ -33,7 +39,23 @@ const Markdown = (() => {
     return l.split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, '|'));
   }
 
-  function render(src) {
+  // GitHub's heading ids: lower case, punctuation dropped, spaces become hyphens, repeats get -1, -2.
+  function slug(html, seen) {
+    const text = html.replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+    const base = text.trim().toLowerCase().replace(/[^\p{L}\p{N}_\- ]/gu, '').replace(/ /g, '-');
+    let id = base, n = 0;
+    while (seen.has(id)) id = base + '-' + ++n;
+    seen.add(id);
+    return id;
+  }
+
+  const detailsOpen = /^\s*<details(?:\s+open)?>\s*(?:<summary>(.*?)<\/summary>)?\s*$/i;
+  const detailsClose = /^\s*<\/details>\s*$/i;
+
+  function render(src, opts, seen) {
+    opts = opts || {};
+    seen = seen || new Set();
+    const sub = text => render(text, opts, seen);
     const lines = String(src || '').replace(/\r\n?/g, '\n').split('\n');
     const out = [];
     let i = 0;
@@ -53,14 +75,30 @@ const Markdown = (() => {
       }
       if ((m = line.match(/^(#{1,6})\s+(.*?)\s*#*\s*$/))) {              // heading
         const n = m[1].length;
-        out.push('<h' + n + '>' + inline(m[2]) + '</h' + n + '>');
+        const body = inline(m[2]);
+        out.push('<h' + n + (opts.ids ? ' id="' + slug(body, seen) + '"' : '') + '>' + body + '</h' + n + '>');
         i++; continue;
       }
+      if ((m = line.match(detailsOpen))) {                              // <details><summary>...</summary> ... </details>
+        let depth = 1, summary = m[1];
+        const body = [];
+        i++;
+        if (summary == null && i < lines.length && (m = lines[i].match(/^\s*<summary>(.*?)<\/summary>\s*$/i))) { summary = m[1]; i++; }
+        while (i < lines.length) {
+          if (detailsOpen.test(lines[i])) depth++;
+          else if (detailsClose.test(lines[i]) && --depth === 0) break;
+          body.push(lines[i++]);
+        }
+        i++;
+        out.push('<details><summary>' + inline(summary || 'Details') + '</summary>' + sub(body.join('\n')) + '</details>');
+        continue;
+      }
+      if (detailsClose.test(line)) { i++; continue; }                   // a stray closing tag
       if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) { out.push('<hr>'); i++; continue; }
       if (/^\s*>/.test(line)) {                                         // quote
         const body = [];
         while (i < lines.length && /^\s*>/.test(lines[i])) body.push(lines[i++].replace(/^\s*>\s?/, ''));
-        out.push('<blockquote>' + render(body.join('\n')) + '</blockquote>');
+        out.push('<blockquote>' + sub(body.join('\n')) + '</blockquote>');
         continue;
       }
       if (line.includes('|') && i + 1 < lines.length && /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/.test(lines[i + 1])) {
@@ -87,12 +125,12 @@ const Markdown = (() => {
           const [first, ...rest] = it.text;
           const m2 = first.match(/^\[([ xX])\]\s+(.*)$/);
           const head = m2 ? '<input type="checkbox" disabled' + (m2[1] !== ' ' ? ' checked' : '') + '> ' + inline(m2[2]) : inline(first);
-          return '<li>' + head + (rest.length ? render(rest.join('\n')) : '') + '</li>';
+          return '<li>' + head + (rest.length ? sub(rest.join('\n')) : '') + '</li>';
         }).join('') + '</' + tag + '>');
         continue;
       }
       const para = [];                                                  // paragraph
-      while (i < lines.length && !isBlank(lines[i]) && !/^(#{1,6}\s|\s*(```|~~~)|\s*>)/.test(lines[i]) && !(para.length && listRe.test(lines[i]))) {
+      while (i < lines.length && !isBlank(lines[i]) && !/^(#{1,6}\s|\s*(```|~~~)|\s*>|\s*<\/?details)/i.test(lines[i]) && !(para.length && listRe.test(lines[i]))) {
         para.push(lines[i++].trim());
       }
       out.push('<p>' + para.map(inline).join('<br>') + '</p>');

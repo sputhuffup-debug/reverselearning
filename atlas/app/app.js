@@ -5,6 +5,7 @@
 //   #/p/<id>/sessions       snapshots of the notes, and what changed between them
 //   #/p/<id>/report         the notes as a Markdown report
 //   #/tools                 calculators and predict-first practice      #/search?q=...  #/glossary  #/settings
+//   #/manual[/<path>]       the course itself, as a book (manual.js)
 // Notes are saved to the server as you type (one JSON file per program).
 //
 // Atlas helps learners organize, connect, test and explain what they find in Ghidra and x64dbg;
@@ -75,7 +76,7 @@ function parseGlossary(md) {
   }
   return out;
 }
-const glossaryLinks = body => body.replace(/\]\((?!https?:)(\.\.\/)*([\w-]+\/)*/g, '](https://github.com/sputhuffup-debug/reverselearning/blob/main/docs/$2');
+const glossaryLinks = body => body.replace(/\]\((?!https?:|#)(\.\.\/)*([\w-]+\/)*/g, '](#/manual/docs/$2');
 // A small "?" that shows the glossary entry for a term, without leaving the notes.
 function help(term) {
   return h('button', { class: 'help', type: 'button', title: 'What is ' + term + '?', 'aria-label': 'What is ' + term + '?', onclick: async e => {
@@ -753,7 +754,7 @@ function viewHome() {
   main().replaceChildren(h('article', { class: 'markdown-body' },
     h('h1', {}, 'Note Atlas'),
     h('p', {}, 'Your investigation notes for every program you analyze, one workspace per program. Atlas helps you organize, connect, test and explain what you find in Ghidra and x64dbg. It follows the method in ',
-      h('a', { href: DOCS + '02-approaching-an-unknown-program.md', target: '_blank', rel: 'noopener noreferrer' }, 'Chapter 2'),
+      h('a', { href: DOCS + '02-approaching-an-unknown-program.md' }, 'Chapter 2'),
       ': keep what you saw (evidence) apart from what you think (hypotheses), and say how you know each conclusion.'),
     h('div', { class: 'table-tools' }, h('button', { class: 'btn btn-primary', onclick: newProgramDialog }, 'New program'),
       h('button', { class: 'btn', onclick: importJson }, 'Import notes (.json)…'), h('button', { class: 'btn', onclick: () => exportPrograms(null) }, 'Export all notes')),
@@ -828,7 +829,7 @@ function viewGuide() {
     return h('section', { class: 'card guide-step' + (st.done ? ' done' : '') + (s === firstOpen ? ' current' : ''), id: 'step-' + s.id },
       h('div', { class: 'card-head' }, h('span', { class: 'step-num' }, String(i + 1)), h('h3', {}, s.title),
         h('label', { class: 'inline' }, h('input', { type: 'checkbox', checked: st.done, onchange: e => { st.done = e.target.checked; changed(); viewGuide(); } }), ' Done')),
-      h('p', {}, s.explain, ' ', h('a', { href: DOCS + s.doc, target: '_blank', rel: 'noopener noreferrer' }, 'Chapter ' + s.chapter + ' explains it.')),
+      h('p', {}, s.explain, ' ', h('a', { href: DOCS + s.doc }, 'Chapter ' + s.chapter + ' explains it.')),
       h('ul', { class: 'checklist' }, s.checks.map(([cid, text]) => h('li', {}, h('label', {}, h('input', { type: 'checkbox', checked: !!st.checks[cid], onchange: e => { st.checks[cid] = e.target.checked; changed(); } }), ' ', text)))),
       visible.length ? h('div', { class: 'table-tools' }, h('span', { class: 'hint' }, 'Record it in:'), visible.map(x => h('button', { class: 'btn btn-small', onclick: () => {
         location.hash = '#/p/' + d.id; setTimeout(() => { const el = document.getElementById('sec-' + x.id); if (el) el.scrollIntoView({ behavior: 'smooth' }); }, 80);
@@ -1280,6 +1281,7 @@ async function route() {
     } else if (hash === '#/tools') { saveSoon.flush(); viewTools(); }
     else if (hash.startsWith('#/search')) { saveSoon.flush(); const q = decodeURIComponent((hash.split('q=')[1] || '')); await viewSearch(q); }
     else if (hash === '#/settings') { saveSoon.flush(); viewSettings(); }
+    else if (hash.startsWith('#/manual')) { saveSoon.flush(); state.doc = null; state.id = null; renderSidebar(); await Manual.view(hash.slice('#/manual'.length)); }
     else if (hash.startsWith('#/glossary')) { saveSoon.flush(); await viewGlossary(decodeURIComponent(hash.split('q=')[1] || '')); }
     else if (hash.startsWith('#sec-')) { /* in-page link */ }
     else { saveSoon.flush(); viewHome(); }

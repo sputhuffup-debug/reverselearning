@@ -68,4 +68,4 @@ Parts 7 (Programs and Windows: C++, the PE format, DLLs, 32-bit code, the debugg
 - [Glossary](../glossary.md): short definitions of every term the course uses, with the chapter that teaches it. Also searchable in the Note Atlas.
 - [Compiler idioms](../idioms.md): instruction patterns you will see again and again, and what they usually mean.
 - [Troubleshooting](../troubleshooting.md): decision trees for when a tool or build misbehaves.
-- [Analysis notes template](../templates/analysis-notes.md): copy it for each program you analyze, or keep the same notes in the kit's [Note Atlas](../../atlas/README.md) (`Atlas.cmd`), which also has the course's calculators.
+- [Analysis notes template](../templates/analysis-notes.md): copy it for each program you analyze, or keep the same notes in the kit's [Note Atlas](../../atlas/README.md) (`Atlas.cmd`), which also has the course's calculators and a **Manual** page that shows these chapters as a book, with search.
