@@ -28,7 +28,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$AtlasVersion = '2.2.0'
+$AtlasVersion = '2.3.0'
 $SchemaVersion = 2      # the notes format; the app migrates older files when it opens them
 $AppDir = Join-Path $PSScriptRoot 'app'
 if (-not $Notes) { $Notes = Join-Path (Split-Path $PSScriptRoot -Parent) 'notes' }
@@ -43,6 +43,13 @@ $Types = @{
     '.html' = 'text/html; charset=utf-8'; '.css' = 'text/css; charset=utf-8'; '.js' = 'text/javascript; charset=utf-8'
     '.json' = 'application/json; charset=utf-8'; '.svg' = 'image/svg+xml'; '.png' = 'image/png'; '.ico' = 'image/x-icon'
 }
+# The Manual page reads the course (docs\ and lab\) through /api/course, read-only, and only these types.
+$CourseTypes = @{
+    '.md' = 'text/markdown; charset=utf-8'; '.c' = 'text/plain; charset=utf-8'; '.h' = 'text/plain; charset=utf-8'
+    '.java' = 'text/plain; charset=utf-8'; '.py' = 'text/plain; charset=utf-8'; '.psd1' = 'text/plain; charset=utf-8'
+    '.mk' = 'text/plain; charset=utf-8'; '.txt' = 'text/plain; charset=utf-8'; '.svg' = 'image/svg+xml'; '.png' = 'image/png'
+}
+$CourseSegment = '^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$'
 
 function Write-Log {
     param([string]$Message)
@@ -151,6 +158,58 @@ function Send-Static {
     Send-Response $Context 200 '' $Types[$ext] ([IO.File]::ReadAllBytes($full))
 }
 
+function Get-CourseRoot {
+    # Where the course is: the repo this script is in (run from the repo), else the repo the kit
+    # was built from (data\lab-path.txt names its lab folder), else the copy the build made in
+    # atlas\course. The repo comes first so the Manual shows the course as it is now.
+    $parent = Split-Path $PSScriptRoot -Parent
+    $candidates = @($parent)
+    $labFile = Join-Path $parent 'data\lab-path.txt'
+    if (Test-Path -LiteralPath $labFile) {
+        $lab = ([IO.File]::ReadAllText($labFile)).Trim()
+        if ($lab) { try { $candidates += (Split-Path $lab -Parent) } catch { Write-Verbose "lab-path: $($_.Exception.Message)" } }
+    }
+    $candidates += (Join-Path $PSScriptRoot 'course')
+    foreach ($c in $candidates) {
+        if ($c -and (Test-Path -LiteralPath (Join-Path $c 'docs\chapters\README.md'))) {
+            return @{ root = [IO.Path]::GetFullPath($c); source = $(if ($c -eq $candidates[-1]) { 'kit' } else { 'repo' }) }
+        }
+    }
+    return $null
+}
+
+function Send-CourseFile {
+    # GET /api/course/<docs|lab>/<path>: a course file, or a folder's contents as JSON.
+    # GET /api/course/atlas/README.md: this app's own README. GET /api/course: where the course is.
+    param($Context, [string[]]$Parts)
+    $course = Get-CourseRoot
+    if ($Parts.Count -eq 0) {
+        if ($null -eq $course) { return Send-Json $Context 200 @{ found = $false } }
+        $docs = Join-Path $course.root 'docs'
+        $files = @(Get-ChildItem -LiteralPath $docs -Recurse -File -Filter '*.md' | ForEach-Object {
+            'docs/' + $_.FullName.Substring($docs.Length + 1).Replace('\', '/') } | Sort-Object)
+        return Send-Json $Context 200 @{ found = $true; source = $course.source; root = $course.root; files = $files }
+    }
+    foreach ($p in $Parts) { if ($p -notmatch $CourseSegment -or $p -match '\.\.') { return Send-Error $Context 400 'bad path' } }
+    if ($Parts.Count -eq 2 -and $Parts[0] -eq 'atlas' -and $Parts[1] -eq 'README.md') {
+        $full = Join-Path $PSScriptRoot 'README.md'
+    } else {
+        if ($Parts[0] -ne 'docs' -and $Parts[0] -ne 'lab') { return Send-Error $Context 404 'the course is docs/ and lab/' }
+        if ($null -eq $course) { return Send-Error $Context 404 'the course files are not here' }
+        $full = [IO.Path]::Combine([string[]](@($course.root) + $Parts))
+    }
+    if (Test-Path -LiteralPath $full -PathType Container) {
+        $entries = @(Get-ChildItem -LiteralPath $full | Where-Object { $_.Name -match $CourseSegment -and ($_.PSIsContainer -or $_.Name -eq 'Makefile' -or
+            $CourseTypes.ContainsKey($_.Extension.ToLowerInvariant())) } | Sort-Object Name | ForEach-Object { @{ name = $_.Name; dir = [bool]$_.PSIsContainer } })
+        return Send-Response $Context 200 (ConvertTo-Json -InputObject @{ dir = $true; entries = @($entries) } -Compress -Depth 4)
+    }
+    $leaf = $Parts[-1]
+    $ext = [IO.Path]::GetExtension($leaf).ToLowerInvariant()
+    if ($leaf -eq 'Makefile') { $type = 'text/plain; charset=utf-8' } elseif ($CourseTypes.ContainsKey($ext)) { $type = $CourseTypes[$ext] } else { return Send-Error $Context 404 'not a course file' }
+    if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { return Send-Error $Context 404 'no such file' }
+    Send-Response $Context 200 '' $type ([IO.File]::ReadAllBytes($full))
+}
+
 function Invoke-Api {
     param($Context, [string]$Method, [string]$UrlPath)
     $req = $Context.Request
@@ -233,6 +292,9 @@ function Invoke-Api {
             if (Test-Path -LiteralPath $g) { return Send-Response $Context 200 ([IO.File]::ReadAllText($g, $Utf8)) 'text/markdown; charset=utf-8' }
         }
         return Send-Error $Context 404 'no glossary'
+    }
+    if ($parts.Count -ge 1 -and $parts[0] -eq 'course' -and $Method -eq 'GET') {
+        return Send-CourseFile $Context @($parts | Select-Object -Skip 1)
     }
     if ($parts.Count -eq 1 -and $parts[0] -eq 'shutdown' -and $Method -eq 'POST') {
         $script:StopRequested = $true

@@ -4,7 +4,7 @@
 // nothing in the notes depends on it.
 'use strict';
 
-const DOCS = 'https://github.com/sputhuffup-debug/reverselearning/blob/main/docs/chapters/';
+const DOCS = '#/manual/docs/chapters/';   // the Manual page shows the chapters
 
 const GUIDE_STEPS = [
   { id: 'identify', title: 'Identify the executable', chapter: 2, doc: '02-approaching-an-unknown-program.md',

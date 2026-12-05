@@ -106,6 +106,8 @@ function Merge-Tree {
         $target = Join-Path $Dst $item.FullName.Substring($Src.Length + 1)
         if ($item.PSIsContainer) {
             if (-not (Test-Path -LiteralPath $target)) { New-Item -ItemType Directory $target | Out-Null }
+        } elseif ($Extension.Count -and $item.Name -ne 'Makefile' -and $Extension -notcontains $item.Extension.ToLowerInvariant()) {
+            continue
         } elseif (Test-Path -LiteralPath $target) {
             if ($Force) { Copy-Item -LiteralPath $item.FullName $target -Force; $replaced++ } else { $skipped++ }
         } else {
@@ -130,8 +132,9 @@ function Install-Component {
 
 function Copy-ChangedFile {
     # Copies $Src into $Dst, replacing only files whose content differs. Used for kit-owned code
-    # (the Note Atlas app) that should follow the repo. Nothing is deleted.
-    param([string]$Src, [string]$Dst)
+    # (the Note Atlas app) that should follow the repo. Nothing is deleted. With -Extension, only
+    # files with those extensions (and files named Makefile) are copied.
+    param([string]$Src, [string]$Dst, [string[]]$Extension = @())
     $Src = (Resolve-Path -LiteralPath $Src).Path.TrimEnd('\')
     if (-not (Test-Path -LiteralPath $Dst)) { New-Item -ItemType Directory $Dst | Out-Null }
     $added = 0; $same = 0; $updated = 0
@@ -139,6 +142,8 @@ function Copy-ChangedFile {
         $target = Join-Path $Dst $item.FullName.Substring($Src.Length + 1)
         if ($item.PSIsContainer) {
             if (-not (Test-Path -LiteralPath $target)) { New-Item -ItemType Directory $target | Out-Null }
+        } elseif ($Extension.Count -and $item.Name -ne 'Makefile' -and $Extension -notcontains $item.Extension.ToLowerInvariant()) {
+            continue
         } elseif (-not (Test-Path -LiteralPath $target)) {
             Copy-Item -LiteralPath $item.FullName $target; $added++
         } elseif ((Get-FileHash -LiteralPath $item.FullName).Hash -ne (Get-FileHash -LiteralPath $target).Hash) {
@@ -297,6 +302,11 @@ try {
                 Write-Host "  Copied the course glossary."
             }
         }
+        # A copy of the course for the Atlas's Manual page, used when the repo isn't next to the kit
+        # (the Manual reads the repo itself when it can). Lab sources only, never built programs.
+        Write-Host "  Course copy for the Manual (atlas\course):"
+        Copy-ChangedFile (Join-Path $RepoRoot 'docs') (Join-Path $Destination 'atlas\course\docs')
+        Copy-ChangedFile (Join-Path $RepoRoot 'lab') (Join-Path $Destination 'atlas\course\lab') -Extension '.c', '.h', '.java', '.py', '.md', '.psd1', '.mk', '.txt'
     } else {
         Write-Warning "No atlas\ folder next to scripts\ ($atlasSrc); the Note Atlas is not installed."
     }

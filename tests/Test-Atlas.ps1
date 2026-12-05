@@ -114,7 +114,7 @@ try {
     $r = Invoke-Http GET '/'
     Write-Result ($r.Status -eq 200 -and $r.Body -match '<title>Note Atlas</title>' -and $r.Type -match 'text/html') 'GET / serves index.html'
     Write-Result ($r.Csp -match "default-src 'self'") 'pages carry a Content-Security-Policy'
-    foreach ($f in 'app.js', 'atlas.css', 'markdown.js', 'pe.js', 'tools.js', 'util.js', 'model.js', 'flow.js', 'guide.js', 'quiz.js', 'sessions.js', 'graph.js', 'import.js', 'tools-more.js', 'parts.js', 'icon.svg') {
+    foreach ($f in 'app.js', 'atlas.css', 'markdown.js', 'pe.js', 'tools.js', 'util.js', 'model.js', 'flow.js', 'guide.js', 'quiz.js', 'sessions.js', 'graph.js', 'import.js', 'tools-more.js', 'parts.js', 'manual.js', 'icon.svg') {
         $r = Invoke-Http GET "/$f"
         Write-Result ($r.Status -eq 200) "GET /$f" "($($r.Status))"
     }
@@ -126,6 +126,30 @@ try {
 
     $r = Invoke-Http GET '/api/glossary'
     Write-Result ($r.Status -eq 200 -and $r.Body -match '(?m)^### Register' -and $r.Type -match 'text/markdown') 'GET /api/glossary serves the course glossary' "($($r.Status))"
+
+    Write-Host "The Manual (the course, read-only)"
+    $r = Invoke-Http GET '/api/course'
+    Write-Result ($r.Status -eq 200 -and $r.Body -match '"found":\s*true' -and $r.Body -match 'docs/chapters/README\.md') 'GET /api/course finds the course' "($($r.Status))"
+    $r = Invoke-Http GET '/api/course/docs/chapters/README.md'
+    Write-Result ($r.Status -eq 200 -and $r.Body -match '(?m)^# Chapters' -and $r.Type -match 'text/markdown') 'GET a chapter page' "($($r.Status))"
+    $r = Invoke-Http GET '/api/course/lab/ch07/ex1_password.c'
+    Write-Result ($r.Status -eq 200 -and $r.Body -match '#include' -and $r.Type -match 'text/plain') 'GET a lab source file' "($($r.Status))"
+    $r = Invoke-Http GET '/api/course/lab/ch22'
+    Write-Result ($r.Status -eq 200 -and $r.Body -match '"dir":\s*true' -and $r.Body -match 'PuzzleBox\.java') 'GET a lab folder lists its files' "($($r.Status))"
+    $r = Invoke-Http GET '/api/course/docs/images/x64dbg-cpu.svg'
+    Write-Result ($r.Status -eq 200 -and $r.Type -match 'image/svg') 'GET a course picture' "($($r.Status))"
+    $r = Invoke-Http GET '/api/course/atlas/README.md'
+    Write-Result ($r.Status -eq 200 -and $r.Body -match 'Note Atlas') 'GET the Atlas README' "($($r.Status))"
+    foreach ($bad in '/api/course/scripts/Build-PortableRE.ps1', '/api/course/docs/%2e%2e/scripts/Build-PortableRE.ps1', '/api/course/docs/..%5c..%5catlas%5cStart-Atlas.ps1', '/api/course/lab/ch07/ex1_password.exe', '/api/course/docs/nope.md') {
+        $r = Invoke-Http GET $bad
+        Write-Result (@(400, 403, 404) -contains $r.Status) "GET $bad is refused" "($($r.Status))"
+    }
+    if ($Kit) {
+        $copy = Join-Path $Kit 'atlas\course'
+        Write-Result (Test-Path -LiteralPath (Join-Path $copy 'docs\chapters\README.md')) 'the kit has a copy of the course for the Manual'
+        $built = @(Get-ChildItem -LiteralPath (Join-Path $copy 'lab') -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -match '^\.(exe|o|obj|dll)$' })
+        Write-Result ($built.Count -eq 0) 'the course copy holds no built programs' "($($built.Count))"
+    }
 
     Write-Host "Saving and reading notes"
     # Non-ASCII text built from code points, so this file stays ASCII (Windows PowerShell 5.1 reads
