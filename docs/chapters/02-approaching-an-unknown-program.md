@@ -4,7 +4,7 @@ This chapter teaches a repeatable method for the first hour with a program you k
 
 Every later chapter uses the same method, up to the final capstone on a program you have never seen. Real reverse engineering goes faster when you follow the same steps every time, and your notes become something another person can check.
 
-**Time:** about 2 hours (30 minutes reading, 1.5 hours hands-on), plus 1 hour 25 minutes of labs. **Before this chapter:** [Chapter 1](01-setting-up-the-lab.md). **Programs:** `lab/ch02`, built with `make ch02`.
+**Time:** about 2 hours 15 minutes (35 minutes reading, 1 hour 40 minutes hands-on), plus 1 hour 25 minutes of labs. **Before this chapter:** [Chapter 1](01-setting-up-the-lab.md). **Programs:** `lab/ch02`, built with `make ch02`.
 
 A few terms come up before [Chapter 6](06-a-program-in-memory.md) explains them in full. A **section** is a named block of the file, such as `.text` for code or `.rdata` for read-only data. **Imports** are the functions a program asks Windows to load for it from DLLs. The **IAT** (import address table) is where the loader writes their addresses.
 
@@ -14,7 +14,7 @@ A program with no source and no documentation can swallow hours if you start rea
 
 With this method you can face any unknown program, from a crackme to the final capstone, and always know your next step. Another person can also check your work.
 
-**New terms:** [triage](../glossary.md#triage), [Portable Executable](../glossary.md#portable-executable), [PE32+](../glossary.md#pe32), [hypothesis](../glossary.md#hypothesis), [static analysis](../glossary.md#static-analysis), [dynamic analysis](../glossary.md#dynamic-analysis), [packing](../glossary.md#packing), [entropy](../glossary.md#entropy), [baseline](../glossary.md#baseline)
+**New terms:** [triage](../glossary.md#triage), [Portable Executable](../glossary.md#portable-executable), [PE32+](../glossary.md#pe32), [hypothesis](../glossary.md#hypothesis), [static analysis](../glossary.md#static-analysis), [dynamic analysis](../glossary.md#dynamic-analysis), [packing](../glossary.md#packing), [entropy](../glossary.md#entropy), [baseline](../glossary.md#baseline), [capability](../glossary.md#capability), [decoded string](../glossary.md#decoded-string), [Process Monitor](../glossary.md#process-monitor)
 
 ## The method in one page
 
@@ -43,8 +43,9 @@ Start by finding out what the file is, before you open it in any tool that runs 
 
 Every program in Chapters 1 to 23 is PE32+. A 32-bit program won't open in x64dbg; use x32dbg instead, which has the same layout and keys.
 
-Three quick ways to tell:
+Four quick ways to tell:
 
+- **Detect It Easy** answers first, and says more: `DIE.cmd` (drag the file onto it), or `diec program.exe` in the Devkit shell. It prints `PE64` for PE32+ or `PE32`, console or GUI, and the compiler, linker and any packer it has a **signature** for. A signature is a byte pattern, so treat its answer as a strong clue, not proof.
 - In the Devkit shell, `objdump -f program.exe` prints `file format pei-x86-64` for PE32+ and `pei-i386` for PE32.
 - In Ghidra, the import dialog shows the detected format and language before you click OK.
 - A PE file starts with the bytes `4D 5A` (`MZ`). If it doesn't, it is not a Windows program, whatever its name says.
@@ -53,7 +54,7 @@ Also note whether it is a console program or a window program, and whether it is
 
 ## Triage: sections
 
-The section list tells you how the file is laid out and whether anything looks unusual. `objdump -h program.exe` prints it in the Devkit shell. In Ghidra, Window → Memory Map shows the same list with R, W and X flags.
+The section list tells you how the file is laid out and whether anything looks unusual. `objdump -h program.exe` prints it in the Devkit shell. In Ghidra, Window → Memory Map shows the same list with R, W and X flags. **PE-bear** (`PE-bear.cmd`) shows it as a table under **Section Hdrs**, with each section's size in the file and in memory side by side, and Detect It Easy's **Entropy** view graphs how random each section's bytes are.
 
 A normal MinGW program has `.text`, `.data`, `.rdata`, `.pdata`, `.xdata`, `.bss`, `.idata`, `.tls` and `.reloc`, and some compiler versions add `.CRT`. [Sections](06-a-program-in-memory.md#sections) in Chapter 6 says what each one holds. Things that should make you look closer:
 
@@ -66,14 +67,14 @@ A normal MinGW program has `.text`, `.data`, `.rdata`, `.pdata`, `.xdata`, `.bss
 
 Imports are the Windows and C library functions a program asks the loader for. Stripping a program removes its own function names but not its imports, because the loader needs them. [Imports and the IAT](06-a-program-in-memory.md#imports-and-the-iat) in Chapter 6 explains why.
 
-`objdump -p program.exe` lists them under each `DLL Name`. In Ghidra, open Symbol Tree → Imports. In x64dbg, calls through the IAT show the function's name in the disassembly.
+`objdump -p program.exe` lists them under each `DLL Name`. PE-bear's **Imports** tab shows the same list as a table, one DLL at a time. In Ghidra, open Symbol Tree → Imports. In x64dbg, calls through the IAT show the function's name in the disassembly.
 
 Read the list in two passes. First set aside the runtime noise. Every MinGW program imports these, whatever it does:
 
 - From `KERNEL32.dll`: `DeleteCriticalSection`, `EnterCriticalSection`, `TlsGetValue`, `Sleep`, `SetUnhandledExceptionFilter`, `VirtualProtect`, `VirtualQuery` and a few more.
 - From the C runtime (`msvcrt.dll` or a `ucrt` DLL): `__getmainargs`, `_initterm`, `malloc`, `free`, `exit` and similar.
 
-When you can, build a **baseline**: a program that does almost nothing, built with the same compiler. Its imports are the noise, so anything the target imports beyond them is the target's own. [Step 4](#step-4-imports-5-min) of Exercise 2.1 does this.
+When you can, build a **baseline**: a program that does almost nothing, built with the same compiler. Its imports are the noise, so anything the target imports beyond them is the target's own. [Step 4](#step-4-imports-and-capabilities-7-min) of Exercise 2.1 does this.
 
 Then look at what is left and ask what each function suggests:
 
@@ -94,7 +95,7 @@ An import is a hint, not proof. `VirtualProtect` in a MinGW program is startup c
 
 Strings are the cheapest clue there is. Messages, prompts, format strings and file names tell you what a program talks about.
 
-In Ghidra, Window → Defined Strings lists them. In the Devkit shell, `strings -n 6 program.exe` prints every run of 6 or more printable characters.
+In Ghidra, Window → Defined Strings lists them. In the Devkit shell, `strings -n 6 program.exe` prints every run of 6 or more printable characters. **FLOSS** does both encodings at once and goes further: `floss program.exe` prints the static strings (ASCII and UTF-16), then **stack strings** the code builds a character at a time, and **decoded strings** it recovers by emulating functions that look like decoders. `floss --only static -- program.exe` is the quick version.
 
 Most of the output is runtime noise: MinGW error messages, section names and short random runs from code bytes. The program's own strings usually sit together near the start of `.rdata`. Look for:
 
@@ -102,7 +103,13 @@ Most of the output is runtime noise: MinGW error messages, section names and sho
 - Format strings with `%d`, `%s` or `%x`: they show what gets printed and as what type.
 - Words that look like answers. Treat them as candidates and test them; a program can carry a decoy.
 
-What is missing matters too. If you know the program prints "Access granted!" but no string says so, the text is hidden or built at runtime. The `ex3` program in [Chapter 9](09-capstone-solve-and-patch-ex3.md) hides its key this way.
+What is missing matters too. If you know the program prints "Access granted!" but no string says so, the text is hidden or built at runtime. The `ex3` program in [Chapter 9](09-capstone-solve-and-patch-ex3.md) hides its key this way. FLOSS's stack and decoded strings sometimes recover such text; when they do, it is a lead to the decoder, which you still find and read.
+
+## Triage: capabilities
+
+**capa** reads the code and reports what it can do, as a table of **capabilities** such as "read file on Windows", "check for debugger via API" or "encode data using XOR". Each comes from a rule: a pattern of API calls, constants and instructions that usually means that behavior. In the Devkit shell, `capa program.exe` prints the table, and `capa -v program.exe` also gives the address of each match, so you can go straight to the code in Ghidra.
+
+Treat a capability like an import: a hint about where to look, not proof. In a small MinGW program, many matches come from the runtime's startup code. The ones inside the program's own functions are the ones that matter, and capa can miss behavior its rules don't describe.
 
 ## Triage: signs of packing
 
@@ -111,6 +118,7 @@ A **packed** program stores its real code compressed or encrypted and unpacks it
 - **Few imports.** Often only `LoadLibraryA`, `GetProcAddress`, `VirtualAlloc` and `VirtualProtect`, because the real list is rebuilt at runtime.
 - **Few readable strings**, even though the program prints messages when it runs.
 - **Odd sections**, as listed under [Triage: sections](#triage-sections).
+- **A packer signature.** Detect It Easy names common packers, such as UPX, outright. No signature doesn't mean not packed: a custom packer has none.
 - **High entropy.** Entropy measures how random a section's bytes look, from 0 to 8 bits per byte. Machine code is usually 5 to 6.5, text and tables lower, and compressed or encrypted data close to 8.
 - **Few functions in Ghidra** after analysis, and a decompiler that shows nonsense for most of them.
 
@@ -131,7 +139,7 @@ Prefer the test that is cheapest and most decisive. Running a program with a gue
 
 ## Static or dynamic?
 
-**Static analysis** reads the program without running it: Ghidra, `objdump`, `strings`. **Dynamic analysis** runs it and watches: x64dbg, or just running it with chosen inputs. Each answers some questions better.
+**Static analysis** reads the program without running it: Ghidra, `objdump`, FLOSS, capa. **Dynamic analysis** runs it and watches: x64dbg inside the program, Process Monitor at the system around it, or just running it with chosen inputs. Each answers some questions better.
 
 | Question | Usually faster |
 | --- | --- |
@@ -140,6 +148,7 @@ Prefer the test that is cheapest and most decisive. Running a program with a gue
 | What text is hidden and decoded at runtime? | Dynamic: break after the decoder and read memory |
 | What do all the paths through this code do? | Static: a run shows only one path |
 | Is my guess about the input right? | Dynamic: run it with that input |
+| Which files or registry keys does it touch? | Dynamic: run it under Process Monitor |
 
 Switch between them often. A typical loop: find a call in Ghidra, break on it in x64dbg and read the arguments. Then go back to Ghidra and rename what you learned.
 
@@ -207,6 +216,7 @@ The course's [analysis notes template](../templates/analysis-notes.md) has a pla
 The kit's **Note Atlas** (`Atlas.cmd`, from [Chapter 1](01-setting-up-the-lab.md)) holds the same parts in your browser, one page per program, saved as you type. It adds a few things a text file can't do:
 
 - **Read the file** fills in the size, the SHA-256, the kind, the sections (with permissions and entropy) and the imports from the `.exe`. **Pick strings** lists every string in the file so you tick the ones that matter. Do Steps 2 to 5 below by hand first, then compare.
+- The Triage part has a place for each tool's finding: **Identified as** (Detect It Easy), **Capabilities** (capa), stack and decoded strings (FLOSS) and **What it touches** (Process Monitor).
 - Type an address as Ghidra shows it, such as `0x1400014d4`, and the Atlas stores the RVA (offset from the image base) `0x14d4`.
 - **Evidence** records keep what you saw (an instruction, a register value, an output) apart from what you think it means. Link each one to the hypothesis or function it **supports** or **contradicts**.
 - A function's **confidence** has three levels that match "known" and "guessed" above: *hypothesis* (a guess), *supported* (evidence backs it), *verified* (you tested it). **Revise** changes a conclusion and keeps the old one, with the reason.
@@ -218,7 +228,7 @@ Use the Atlas or the template, whichever you prefer; the checkpoints ask for the
 
 ## Exercise 2.1: The method, worked on sample
 
-This exercise applies each step of the method to `sample.exe`, and shows what each step finds (40 min). The source, [lab/ch02/sample.c](../../lab/ch02/sample.c), is open, so you can check every finding against it. Follow along in your own Devkit shell, Ghidra and x64dbg, and fill in a notes file as you go.
+This exercise applies each step of the method to `sample.exe`, and shows what each step finds (50 min). The source, [lab/ch02/sample.c](../../lab/ch02/sample.c), is open, so you can check every finding against it. Follow along in your own Devkit shell, Ghidra and x64dbg, and fill in a notes file as you go.
 
 In the Note Atlas, click **New program**, name it `sample` and set the chapter to 2. To use the template instead: the Devkit shell starts in the repo's `lab` folder, so the template is one folder up:
 
@@ -239,7 +249,7 @@ Write the size and the hash in the Target table. The goal for `sample` is "find 
 
 **Why it matters.** A rebuild makes a new file. The hash ties your notes to the exact file you analyzed.
 
-### Step 2: What kind of file it is (3 min)
+### Step 2: What kind of file it is (5 min)
 
 ```bash
 objdump -f bin/ch02/sample.exe
@@ -256,9 +266,25 @@ The start address, and later the section sizes and addresses, depend on the comp
 
 `pei-x86-64` means PE32+, so it goes in x64dbg, not x32dbg. The start address is the entry point, MinGW's startup code, and it is inside `.text` (next step). It is a console program: it ran in the shell and printed text.
 
+Now ask Detect It Easy the same question:
+
+```bash
+diec bin/ch02/sample.exe
+```
+
+```
+PE64
+    Operation system: Windows(Vista)[AMD64, 64-bit, Console]
+    Linker: GNU linker ld (GNU Binutils)
+    Compiler: MinGW
+    Language: C
+```
+
+Your output has version numbers in brackets, and the lines may differ between versions of DIE. It agrees with `objdump` (64-bit, console), and adds what built the program: MinGW's GCC and the GNU linker. That tells you what runtime noise to expect in the imports and functions. No packer is named. Write "PE32+, console, MinGW GCC (DIE)" in the Triage Kind field.
+
 **Background:** [Triage: what kind of file it is](#triage-what-kind-of-file-it-is).
 
-### Step 3: Sections and packing (5 min)
+### Step 3: Sections and packing (7 min)
 
 ```bash
 objdump -h bin/ch02/sample.exe
@@ -296,11 +322,13 @@ The entry point (Step 2's start address) is inside `.text`, which runs from `0x1
 
 In Ghidra, the same list is in Window → Memory Map, after the import in Step 7. Check its flags there: `.text` is R X, and no section is both W and X.
 
+Open the file in `PE-bear.cmd` too (File → Load PEs, or drag it in) and choose **Section Hdrs**. The same nine sections are in a table: the raw address and size (in the file) next to the virtual address and size (in memory), and the characteristics, which hold the R, W and X flags. `.bss` has a raw size of 0. Then drag the file onto `DIE.cmd` and open its **Entropy** view: no section comes close to 8.
+
 Verdict for the notes: **not packed**. The sections are normal, and Steps 4 and 5 find a normal import list and readable strings.
 
 **Background:** [Triage: sections](#triage-sections), [Triage: signs of packing](#triage-signs-of-packing).
 
-### Step 4: Imports (5 min)
+### Step 4: Imports and capabilities (7 min)
 
 ```bash
 objdump -p bin/ch02/sample.exe | sed -n '/Import Tables/,/Function Table/p'
@@ -338,7 +366,15 @@ In the second pass, the five names left say what the program does:
 
 There are no file, registry, network or debugger-check imports. `printf` is not imported at all, because MinGW links its own copy into the program. Keep `~/scratch/base.txt`; it works for the checkpoint too.
 
-**Background:** [Triage: imports](#triage-imports), [Imports and the IAT](06-a-program-in-memory.md#imports-and-the-iat).
+PE-bear's **Imports** tab shows the same two DLLs and their functions, without the baseline. Then ask capa what the code can do:
+
+```bash
+capa bin/ch02/sample.exe
+```
+
+It takes up to a minute. The table at the end lists the capabilities it recognized; for `sample`, expect a short list, and some entries that come from the MinGW startup code rather than `main`. Look for anything about files, the registry, the network or debuggers: there is none, which agrees with the imports. `capa -v` shows where each match is, if you want to check one in Step 7.
+
+**Background:** [Triage: imports](#triage-imports), [Triage: capabilities](#triage-capabilities), [Imports and the IAT](06-a-program-in-memory.md#imports-and-the-iat).
 
 ### Step 5: Strings (5 min)
 
@@ -360,9 +396,17 @@ Config rejected.
 
 In Ghidra, Window → Defined Strings shows the same strings with their addresses in `.rdata`. String literals are stored in about the order the code uses them, so this list is a rough outline of `main`.
 
+FLOSS finds the same strings, plus any the program builds at runtime:
+
+```bash
+floss bin/ch02/sample.exe | less
+```
+
+Its output has a part for each kind: static strings (ASCII, then UTF-16LE), stack strings, tight strings and decoded strings. For `sample`, the static part holds the seven lines above among the runtime noise, and the other three parts are empty: nothing is hidden. Press `q` to leave `less`. A program that hides its text, such as `ex3` in Chapter 9, is where the other parts matter.
+
 **Background:** [Triage: strings](#triage-strings), [Text in a dump](03-numbers-bytes-and-text.md#text-in-a-dump).
 
-### Step 6: Hypotheses, then a test (5 min)
+### Step 6: Hypotheses, then a test (7 min)
 
 From Steps 4 and 5, write the hypotheses with their evidence and the cheapest test:
 
@@ -383,7 +427,15 @@ echo channel=stable | ./bin/ch02/sample.exe; echo $?
 
 Each run gives the message the hypothesis predicted. The last prints "Config OK: channel is stable." with exit code 0, so the candidate answer is `channel=stable`. Mark H1 to H3 confirmed by running, and record the four exit codes.
 
-**Why it matters.** Four runs settled three hypotheses in under a minute. A run only shows what happens, though, not why. Steps 7 and 8 find the code and check that nothing else decides the result.
+**What it touches.** One more run shows what the program does to the system. Start `ProcMon.cmd` (Windows asks for administrator rights), then:
+
+1. Filter → Filter (Ctrl+L). Set **Process Name** **is** `sample.exe` → **Include**, click Add, then OK.
+2. Clear the display (Ctrl+X). In the Devkit shell, run `echo channel=stable | ./bin/ch02/sample.exe`.
+3. Back in Process Monitor, stop capturing (Ctrl+E) and read the events from the top.
+
+You see the process start, the loader mapping DLLs (Load Image: `ntdll.dll`, `kernel32.dll`, `msvcrt.dll` and others), some registry reads the loader makes for every program, and the process exit. There is no file the program opens and no registry key it writes. That confirms the triage from the other side: `sample` only reads input and prints.
+
+**Why it matters.** Four runs settled three hypotheses in under a minute, and one run under Process Monitor showed nothing else is going on. A run only shows what happens, though, not why. Steps 7 and 8 find the code and check that nothing else decides the result.
 
 **Background:** [Form hypotheses](#form-hypotheses), [Static or dynamic?](#static-or-dynamic).
 
@@ -472,7 +524,7 @@ Suggested timing:
 | Minutes | Step |
 | --- | --- |
 | 0–5 | Record the target. Run it three times with different inputs, and note each output and exit code |
-| 5–15 | Triage: file type, sections, imports and strings |
+| 5–15 | Triage: `diec`, sections, imports, `floss` and `capa` |
 | 15–20 | Write your hypotheses, each with its evidence and a test |
 | 20–40 | Test them: runs first, then Ghidra or x64dbg for what a run can't settle |
 | 40–45 | Finish the notes and the answer |
@@ -574,6 +626,9 @@ Find the code that prints "Now playing the tour" and read the compare right abov
 8. You tested the guess "the password is `admin`" and it was wrong. Should it stay in your notes?
 9. Why build a baseline program before reading a target's imports?
 10. In `sample`, four runs found the answer. Why read the code in Ghidra and x64dbg afterwards?
+11. capa reports "check for debugger via API" in a program. What do you do with that?
+12. FLOSS finds no decoded strings, and Detect It Easy names no packer. Can you write "nothing hidden, not packed" in your notes?
+13. Which tool tells you whether a program writes to the registry, and how do you keep its output readable?
 
 <details><summary>Answers</summary>
 
@@ -587,6 +642,9 @@ Find the code that prints "Now playing the tour" and read the compare right abov
 8. Yes, marked as checked and wrong, with how you tested it. It stops you, or a reader, testing it again.
 9. The baseline's imports are the runtime noise from the same compiler. Removing them leaves the imports the target chose, such as `fgets` and `strcmp` in `sample`.
 10. A run shows what happens, not why. The code showed that `*eq = '\0'` splits the line at `=`, and that nothing else decides the result.
+11. Treat it as a hypothesis: "the program checks for a debugger". Run `capa -v` to get the address of the match, read that code in Ghidra, and check whether it is the program's own code or runtime startup code. Then note how you would get past the check.
+12. Not as fact. Both tools only find what they recognize: FLOSS's emulation can miss a decoder, and a custom packer has no signature. Write what you checked ("no decoded strings found by FLOSS; no packer signature; entropy normal") and keep the conclusion as "probably not packed" until the code agrees.
+13. Process Monitor (`ProcMon.cmd`). Filter on the process name (Ctrl+L, Process Name is `program.exe`, Include), clear the display before the run, and stop capturing once it ends.
 
 </details>
 
@@ -630,11 +688,11 @@ Try each step yourself before you look here. Addresses depend on your compiler, 
 
 | Part | Answer |
 | --- | --- |
-| Step 2 | PE32+ (`pei-x86-64`), a console program; debug it in x64dbg |
+| Step 2 | PE32+ (`pei-x86-64`, DIE's `PE64`), a console program built by MinGW GCC; debug it in x64dbg |
 | Step 3 | The usual MinGW sections (nine, or ten with `.CRT`), entry point in `.text`, nothing W and X: not packed |
-| Step 4 | Telling imports: `fgets`, `strcspn`, `strchr`, `strcmp`, `puts`. The rest is MinGW runtime |
-| Step 5 | Seven program strings, from "Config line: " to "Config rejected." |
-| Step 6 | Exit codes 2 (`stable`), 1 (`mode=stable`), 1 (`channel=beta`) and 0 (`channel=stable`) |
+| Step 4 | Telling imports: `fgets`, `strcspn`, `strchr`, `strcmp`, `puts`. The rest is MinGW runtime. capa finds no file, registry, network or debugger capability |
+| Step 5 | Seven program strings, from "Config line: " to "Config rejected."; FLOSS finds no stack or decoded strings |
+| Step 6 | Exit codes 2 (`stable`), 1 (`mode=stable`), 1 (`channel=beta`) and 0 (`channel=stable`); Process Monitor shows only the loader's work, no file or registry access of the program's own |
 | Step 7 | `main` splits the line at `=` by writing a zero byte there, then compares the key with `channel` and the value with `stable` |
 | Step 8 | At the second `strcmp`, RCX points at your value and RDX at `stable` |
 | Answer | `channel=stable` prints "Config OK: channel is stable." and exits with 0 |
@@ -651,6 +709,7 @@ A study guide for this chapter. Read it before you move on, and come back to it 
 - **The method.** Record the target, triage, form hypotheses, choose static or dynamic, find the code that matters, read it and name things, and keep notes. You loop through the last five steps many times.
 - **PE32 and PE32+.** A Windows program is a PE file. PE32 is 32-bit and goes in x32dbg; PE32+ is 64-bit and goes in x64dbg. Every program in Chapters 1 to 23 is PE32+.
 - **Triage before reading.** File kind, sections, imports and strings take minutes and point at the code that matters. Find that code from the clues, not by reading from the entry point.
+- **Tools give clues, not proof.** A compiler or packer signature, a capability and a decoded string are each a hypothesis to check in the code. A tool that finds nothing has only found nothing it recognizes.
 - **Imports are hints, not proof.** Stripping removes the program's own names but not its imports. Set aside the MinGW runtime noise, then ask what each remaining import suggests.
 - **Signs of packing.** Few imports, few readable strings, odd or W and X sections, high entropy and few functions in Ghidra. None of the course programs up to Chapter 23 is packed, but check anyway.
 - **A hypothesis is a guess precise enough to test.** Write it with its evidence and the cheapest decisive test. A failed test is a result: it removes a guess.
@@ -659,7 +718,8 @@ A study guide for this chapter. Read it before you move on, and come back to it 
 
 ### What's useful
 
-- **Triage commands.** In the Devkit shell, `objdump -f` gives the file kind, `objdump -h` the sections, `objdump -p` the imports and `strings -n 6` the strings.
+- **Triage commands.** In the Devkit shell, `diec` names the file kind and compiler, `objdump -h` lists the sections, `objdump -p` the imports, `floss` the strings (stored, built and decoded) and `capa` the capabilities. `PE-bear.cmd` shows sections and imports as tables, and Detect It Easy's Entropy view graphs each section.
+- **Watch what it touches.** Process Monitor with a filter on the process name shows every file and registry access of a run. Clear the display before the run and stop capturing after it.
 - **A baseline build.** Build a program that does almost nothing with the same compiler, and remove its imports from the target's list with `comm -13`. What is left is the target's own.
 - **Run it first.** Running with a chosen input is the cheapest test. `echo input | ./program.exe; echo $?` shows the output and the exit code.
 - **From one answer to all of them.** A run proves that one input works. To list every input that passes, read the test that decides, as in Lab 2A.

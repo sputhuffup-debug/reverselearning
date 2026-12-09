@@ -1,6 +1,6 @@
 # portable-re-lab
 
-Portable Windows reverse-engineering kit (Ghidra + Temurin JDK + x64dbg + w64devkit) built by
+Portable Windows reverse-engineering kit (Ghidra + Temurin JDK + x64dbg + w64devkit, plus an analysis toolbox) built by
 `scripts/Build-PortableRE.ps1`, plus practice programs in `lab/` and training docs in `docs/`.
 
 ## Rules
@@ -17,6 +17,7 @@ Portable Windows reverse-engineering kit (Ghidra + Temurin JDK + x64dbg + w64dev
 - `lab/solutions/` holds spoilers; the training docs link to it but don't inline answers outside the answer key.
 - The Note Atlas (`atlas/`) grows with the course. When a chapter adds something a student records or calculates, add it to `SECTIONS` (`atlas/app/app.js`) or `Tools.list` (`atlas/app/tools.js`) with that chapter's number, give new fields defaults in `migrate()`, raise `COURSE_CHAPTERS`, and mention it in the chapter. Never drop a notes field; the build never touches the kit's `notes\`. The Atlas's Manual page renders the course with `atlas/app/markdown.js`: keep `<details><summary>` on lines of their own and use no other HTML, and list every chapter in `docs/chapters/README.md` (its table of contents). See `atlas/README.md`.
 - New terms go in `docs/glossary.md` (`### Term`, a short practical definition, the chapter that teaches it); the build copies it into the kit for the Atlas's Glossary page. Recurring instruction patterns go in `docs/idioms.md`, tool problems in `docs/troubleshooting.md`.
+- The kit's toolbox (ImHex, Detect It Easy, PE-bear, FLOSS, capa, Python, Process Monitor, Process Explorer, ScyllaHide) is optional at build time: a failed download warns and the build carries on. `docs/toolbox.md` lists each tool, its launcher or command and the chapter that first uses it; when a chapter starts using a tool, add it there. Tool findings are taught as clues to confirm in the code, never as answers.
 - Run PSScriptAnalyzer on script changes when available, and test on Windows before saying something works.
 
 ## Layout

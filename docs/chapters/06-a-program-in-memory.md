@@ -4,7 +4,7 @@ This chapter shows how Windows lays out a 64-bit program once it is loaded. It c
 
 You need this every time you switch tools. In [Chapter 8](08-first-steps-in-x64dbg.md) you line up addresses between Ghidra and x64dbg, and in [Chapter 17](17-global-data-and-strings.md) you look for globals in their sections. The command line and environment, which also live in this memory, come in [Chapter 18](18-wide-strings-and-command-line-arguments.md).
 
-**Time:** about 1.5 hours (30 minutes reading, 65 minutes hands-on), plus about 1.25 hours of labs. **Before this chapter:** [Chapter 5](05-reading-assembly.md). **Programs:** `bin/ch02/sample.exe` from Chapter 2, small programs you write in `~/scratch`, and the two lab programs in `lab/ch06`, built with `make ch06`.
+**Time:** about 1.75 hours (30 minutes reading, 80 minutes hands-on), plus about 1.25 hours of labs. **Before this chapter:** [Chapter 5](05-reading-assembly.md). **Programs:** `bin/ch02/sample.exe` from Chapter 2, small programs you write in `~/scratch`, and the two lab programs in `lab/ch06`, built with `make ch06`.
 
 ## Why am I learning this?
 
@@ -178,7 +178,7 @@ You will build the program above without `-s`, so it keeps its symbol names, and
 
 **Why it matters.** A stripped program has no names, but the sections remain. A `DAT_` address in `.bss` is a global that starts at zero; one in `.rdata` is a constant.
 
-## Exercise 6.2: File offsets and addresses (15 min)
+## Exercise 6.2: File offsets and addresses (20 min)
 
 A section's bytes sit at one place in the `.exe` file and at another address in memory. `objdump -h` gives both: VMA is the address, and "File off" is where its bytes start in the file. You will convert between them.
 
@@ -202,6 +202,7 @@ A section's bytes sit at one place in the `.exe` file and at another address in 
    ```
 
 5. Do the sum the other way for code: the `jne` you planned to patch in [Exercise 5.6](05-reading-assembly.md#exercise-56-plan-a-patch-10-min). Find `.text`'s VMA and file offset, work out the jump's file offset, and check its two bytes with `hexdump -C -s ... -n 2`.
+6. Check the section table in PE-bear. Open `sample.exe` in `PE-bear.cmd` and choose **Section Hdrs**. Each row has a **Raw Addr.** (the file offset), a **Virtual Addr.** (the RVA, the address minus the image base) and the sizes of each. Find `.rdata`'s row and check that it matches `objdump -h`, remembering that PE-bear's virtual address leaves out the `0x140000000`. Then open the file in `ImHex.cmd`, press Ctrl+G, and go to the file offset of `channel` from Step 3: the text starts there.
 
 **What you should see.** From a MinGW GCC 13 build (the kit's build has other numbers, such as `.rdata` at `0x14000a000` and file offset `0x8400`):
 
@@ -216,7 +217,9 @@ A section's bytes sit at one place in the `.exe` file and at another address in 
 
 **If it doesn't match.** `strings` also lists `Config OK: channel is stable.`; take the line that is just `channel`. If `hexdump` shows other bytes, check that you used the section's file offset, not its VMA.
 
-**Why it matters.** Patching a file means writing bytes at a file offset, while every tool shows addresses. `.bss` has file offset 0 because it has no bytes in the file.
+In Step 6, PE-bear shows `.rdata` at raw address `0x7400` and virtual address `0x9000` in the GCC 13 build (`0x8400` and `0xA000` in the kit's), and its raw size is the file size `objdump` calls Size, rounded up. `.bss` has a raw size of 0.
+
+**Why it matters.** Patching a file means writing bytes at a file offset, while every tool shows addresses. `.bss` has file offset 0 because it has no bytes in the file. PE-bear shows the whole section table at once, and ImHex takes you to any file offset, which is where a patch goes.
 
 ## Imports and the IAT
 
@@ -337,7 +340,7 @@ x64dbg address = x64dbg base     + offset           0x7FF6A1B20000 + 0x14f3   = 
 
 The base can change each time Windows loads the program, so recheck it after a restart. Exercise 8.3 in [Chapter 8](08-first-steps-in-x64dbg.md) practices both this and Ghidra's Set Image Base.
 
-## Exercise 6.4: Watch ASLR move the program (15 min)
+## Exercise 6.4: Watch ASLR move the program (25 min)
 
 1. Check what the header asks for:
 
@@ -356,6 +359,7 @@ The base can change each time Windows loads the program, so recheck it after a r
 3. Compare the two runs. Which addresses changed? Sort the eight addresses from high to low and match them to the map at the start of this chapter.
 4. Work out the runtime image base from one run: the runtime address of `main` minus its offset. The offset is `main`'s address from `nm` in Exercise 6.1 minus `0x140000000`.
 5. Use that base to predict where `counter` is in the same run, from its `nm` address. Check your answer against the run's output.
+6. Watch it from outside with Process Explorer. Build a copy of `where.c` that waits before it ends, so it stays in the process list: add `getchar();` as the last line of `main`, build it as `wait.exe`, and run `./wait.exe` (it stops after printing). Start `ProcExp.cmd`, find `wait.exe` in the list, select it and press Ctrl+D. The lower pane lists its modules: `wait.exe` itself, `ntdll.dll`, `kernel32.dll`, `KERNELBASE.dll`, `msvcrt.dll` and a few more. Add the **Base Address** column (View → Select Columns → DLL tab), and compare `wait.exe`'s base with the base you worked out in Step 4 for this run's output. Press Enter in the shell to let it end, run it again, and watch the base change.
 
 **What you should see.** Step 1 prints `ImageBase 0000000140000000`, then `DllCharacteristics` and, among the flags below it, `HIGH_ENTROPY_VA` and `DYNAMIC_BASE`. `DYNAMIC_BASE` means the image may be moved: ASLR is on.
 
@@ -363,7 +367,9 @@ In Step 2, `main`, `counter`, `total`, `limits`, `calls` and `hello` are all in 
 
 **If it doesn't match.** If the addresses don't change between runs, run it a few more times: Windows may reuse a base for a while. If they start with `0000000140`, ASLR is off for this program, so check Step 1's flags.
 
-**Why it matters.** Every x64dbg session starts with a new base. Working out the base once, and then using offsets, lets you jump to any function you found in Ghidra.
+In Step 6, Process Explorer's base for `wait.exe` is the same as the one you work out from `main`'s printed address, and every DLL sits higher, near `00007FF`. The image's base changes on the next run; the DLLs' bases usually stay the same until Windows restarts, because Windows picks a DLL's random base once per boot.
+
+**Why it matters.** Every x64dbg session starts with a new base. Working out the base once, and then using offsets, lets you jump to any function you found in Ghidra. Process Explorer shows every module's base for any running program, with no debugger attached.
 
 ## In Ghidra
 
@@ -420,7 +426,7 @@ Find `main` from a string it prints, then the `jne` right before "Outer door ope
 
 <details><summary>Hint 2</summary>
 
-`objdump -h` tells you which section each address falls in. Convert each address to a file offset with the sum from [Exercise 6.2](#exercise-62-file-offsets-and-addresses-15-min), then read 4 bytes there with `hexdump -C -s <offset> -n 4`.
+`objdump -h` tells you which section each address falls in. Convert each address to a file offset with the sum from [Exercise 6.2](#exercise-62-file-offsets-and-addresses-20-min), then read 4 bytes there with `hexdump -C -s <offset> -n 4`.
 
 </details>
 
@@ -494,7 +500,7 @@ These optional challenges go further and get harder in turn. Hints and expected 
 
 ### 1. Read the relocations (★)
 
-**Goal:** run `objdump -p ~/scratch/bytes.exe` from [Exercise 3.2](03-numbers-bytes-and-text.md#exercise-32-sizes-byte-order-and-signs-in-your-own-program-25-min) and find the "PE File Base Relocations" part. Find the entry that fixes the pointer `where`.
+**Goal:** run `objdump -p ~/scratch/bytes.exe` from [Exercise 3.2](03-numbers-bytes-and-text.md#exercise-32-sizes-byte-order-and-signs-in-your-own-program-30-min) and find the "PE File Base Relocations" part. Find the entry that fixes the pointer `where`.
 
 **Hand in:** the relocation line, and one sentence on why `where` needs a fix-up when the image moves but `lea rax,[rip+...]` doesn't.
 
@@ -547,6 +553,8 @@ A study guide for this chapter. Read it before you move on, and come back to it 
 - **Follow a stub to its slot.** A stub is `jmp qword ptr [IAT slot]`, and `objdump`'s comment gives the slot. In the file, the slot points at the hint and the function's name.
 - **Check for ASLR.** `objdump -p program.exe` shows `ImageBase` and the `DYNAMIC_BASE` flag, which means the image may be moved.
 - **Memory maps in both tools.** In Ghidra, Window → Memory Map lists the sections with R, W and X flags. In x64dbg, the **Memory Map** tab lists the image, DLLs, heap and stacks.
+- **The section table in PE-bear.** **Section Hdrs** lists each section's raw address (file offset), virtual address (RVA) and sizes in one table. ImHex's Ctrl+G jumps to a file offset.
+- **A running program's modules.** In Process Explorer, select the process and press Ctrl+D; add the **Base Address** column to see where each module was loaded this time.
 
 ### The context
 

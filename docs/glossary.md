@@ -90,6 +90,10 @@ The chain of calls that led to the current instruction, read from the return add
 
 A drawing of the calls a function makes for one input, one line per call, indented by depth, with each return value. Writing it on paper for a tiny input keeps you from getting lost in recursion. Taught in [Chapter 16](chapters/16-recursion.md).
 
+### Capability
+
+A behavior a tool recognizes in a program's code, such as "read file" or "check for a debugger". capa reports capabilities by matching rules (patterns of API calls, constants and instructions) against the code. Like an import, a capability is a clue to check in the code, not proof. Taught in [Chapter 2](chapters/02-approaching-an-unknown-program.md).
+
 ### Class
 
 In Java, a named bundle of code and data, and the blueprint for objects. Each public class lives in a file of the same name, and a Ghidra script is a class that extends `GhidraScript`. Taught in [Chapter 22](chapters/22-just-enough-java.md).
@@ -144,9 +148,17 @@ A row of `char` values that ends with a zero byte (`\0`). C stores no length, so
 
 ## D
 
+### Data inspector
+
+A hex editor's panel that reads the bytes at the cursor in every common way at once: signed and unsigned integers of each size, little- and big-endian, floating point and text. ImHex has one. Taught in [Chapter 3](chapters/03-numbers-bytes-and-text.md).
+
 ### Data Type Manager
 
 The Ghidra window (Window → Data Type Manager) that lists the types Ghidra knows, grouped in archives. Types you create go into the archive named after your program. Taught in [Chapter 19](chapters/19-structs-arrays-and-pointers.md).
+
+### Decoded string
+
+Text a program stores in a hidden form (XORed, for example) and decodes only when it runs, so a strings search misses it. FLOSS tries to recover decoded strings by emulating the functions that look like decoders. Taught in [Chapter 2](chapters/02-approaching-an-unknown-program.md) and [Chapter 3](chapters/03-numbers-bytes-and-text.md).
 
 ### Decompiler
 
@@ -255,6 +267,10 @@ A display that draws a function as blocks of instructions joined by arrows for t
 ### Heap
 
 Memory a program asks for while it runs, for example with `malloc`. It holds data that must outlive one function call. Taught in [Chapter 6](chapters/06-a-program-in-memory.md).
+
+### Hex editor
+
+A program that shows a file as bytes in hex, next to the same bytes as text, and lets you search, jump to an offset and change bytes. The kit's is ImHex (`ImHex.cmd`). Taught in [Chapter 3](chapters/03-numbers-bytes-and-text.md).
 
 ### Hexadecimal
 
@@ -476,6 +492,10 @@ A value that holds the address of a pointer, written `T **` in C. It shows up as
 
 The file format of Windows programs and DLLs, PE for short. A PE file starts with the bytes `4D 5A` (`MZ`) and holds a header, then sections of code and data. Taught in [Chapter 2](chapters/02-approaching-an-unknown-program.md).
 
+### Process Monitor
+
+A Sysinternals tool (`ProcMon.cmd`) that records every file, registry, process and thread operation on the machine as it happens. Filter it to one process name to see what a program touches while it runs. Taught in [Chapter 2](chapters/02-approaching-an-unknown-program.md).
+
 ### Process parameters
 
 A block of memory, pointed to by the PEB, that holds a process's command line, environment variables, current folder and program path. On 64-bit Windows the command line's text pointer is at offset `0x78` in it. Taught in [Chapter 18](chapters/18-wide-strings-and-command-line-arguments.md).
@@ -571,6 +591,10 @@ C's rule that `&&` and `||` stop as soon as the answer is known. In machine code
 ### Sign extension
 
 Widening a signed value by copying its top bit into the new bytes, so it keeps its value. The byte `0xFF` (-1) becomes the dword `0xFFFFFFFF`; zero extension would give `0x000000FF` (255). Taught in [Chapter 3](chapters/03-numbers-bytes-and-text.md).
+
+### Signature
+
+A pattern of bytes that identifies a compiler, a linker, a packer or a known piece of code. Detect It Easy names a file's compiler and packer by their signatures. A signature can miss (a custom packer has none) or be faked, so treat a match as a strong clue. Taught in [Chapter 1](chapters/01-setting-up-the-lab.md) and [Chapter 2](chapters/02-approaching-an-unknown-program.md).
 
 ### Sized read
 

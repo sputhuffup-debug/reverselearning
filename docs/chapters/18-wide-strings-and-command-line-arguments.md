@@ -79,6 +79,8 @@ In C source the plain name `MessageBox` is a macro: it means `MessageBoxW` when 
 
 - **In Ghidra**, Defined Strings lists wide strings with the data type `unicode` and shows them as `u"Door code"`. If analysis missed one, put the cursor on its first byte. Press `T` and enter `unicode`.
 - **In x64dbg**, the dump's text column shows ASCII by default, so wide text reads `o.p.e.n.`. Right-click the dump and switch the text view to Unicode to read it plainly; the dots then disappear.
+- **In triage**, plain `strings` finds only 8-bit text; `strings -el program.exe` finds 16-bit little-endian text instead. FLOSS lists both in one run: its static strings come in an ASCII part and a UTF-16LE part, so a program whose messages are all wide shows them in the second.
+- **In a hex editor**, ImHex's Data Inspector reads the bytes at the cursor as a UTF-16 character too, and its search can look for text as UTF-16.
 
 ## The command line and arguments
 

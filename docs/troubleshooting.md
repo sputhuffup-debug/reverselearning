@@ -4,7 +4,7 @@ This guide takes you from a symptom to a fix. Each section starts with a short d
 
 Three habits solve most problems:
 
-- **Read the log first.** Every launcher in the kit appends a block to its own log in `RE-Portable\logs`: `Ghidra.log`, `x64dbg.log`, `x32dbg.log`, `Devkit.log`, `Devkit32.log` and `Atlas.log`. The newest block is at the bottom. It starts with a line such as `==== Ghidra.cmd <date> <time> ====` and shows each check and its exit code.
+- **Read the log first.** Every launcher in the kit appends a block to its own log in `RE-Portable\logs`: `Ghidra.log`, `x64dbg.log`, `x32dbg.log`, `Devkit.log`, `Devkit32.log`, `Atlas.log`, `Workbench.log`, and one for each toolbox launcher (`ImHex.log`, `DIE.log`, `PE-bear.log`, `ProcMon.log`, `ProcExp.log`). The newest block is at the bottom. It starts with a line such as `==== Ghidra.cmd <date> <time> ====` and shows each check and its exit code.
 - **Run the launcher with `/check`.** It runs the same checks and writes the log, but starts nothing. For example: `RE-Portable\Ghidra.cmd /check`, then `type RE-Portable\logs\Ghidra.log`.
 - **Rerun the build script.** It is safe: it skips what is installed, adds missing files to a damaged tool folder and never deletes anything. Most "file not found" problems end here. [Chapter 1, Exercise 1.3](chapters/01-setting-up-the-lab.md#exercise-13-build-the-kit-15-min) has the command.
 
@@ -302,7 +302,48 @@ The script sends the token only to GitHub's API, never with the downloads. Tools
 - **"Could not find application.java.min"**: the `ghidra` folder is incomplete, so the script can't tell which JDK it needs. Rerun the script; it adds Ghidra's missing files first.
 - **"No asset matching ..."**: a tool's project renamed its download files. The script can't guess the new name; report it to the course's maintainers.
 - **"Self-extractor ... failed"**: w64devkit's archive did not unpack. Check the free disk space and that security software did not block it, then rerun.
+- **"... not installed: ..." for a toolbox tool** (ImHex, Detect It Easy, PE-bear, FLOSS, capa, Python, Process Monitor, Process Explorer, ScyllaHide) is a warning, not an error. The build carries on and lists what is missing at the end; rerun it later. Python comes from python.org and the Sysinternals tools from download.sysinternals.com, so a network that blocks those sites stops only those tools. "is not signed by Microsoft" means a Sysinternals download was damaged or replaced on the way: rerun the script, and never run that copy.
 - **"32-bit w64devkit not installed"** is a warning, not an error. The 64-bit kit is complete, and `Devkit32.cmd` is missing until a later rerun adds the 32-bit compiler.
 - **"The kit is going inside the repo's lab folder"** (or `scripts`, `docs`, `tests`) is a warning about `-Destination`. Use `.\RE-Portable` from the repo folder, as Chapter 1 shows.
 
 After any failed run, run the script again. The script never deletes your files, and it fills in whatever is missing.
+
+## A toolbox program misbehaves
+
+```text
+A toolbox program won't start or misbehaves
+        |
+        v
+"... not found ... Run Build-PortableRE.ps1 again"?
+       / \
+     Yes  No
+     |     |
+  Rerun the    v
+  build (A)   ImHex opens with a blank or black window?
+                   / \
+                 Yes  No
+                 |     |
+           Graphics   v
+           in the    "floss", "capa", "python" or "diec": command not found?
+           VM (B)          / \
+                         Yes  No
+                         |     |
+                   Use the    v
+                   Devkit     The file vanished, or Windows Security warned (D)
+                   shell (C)
+```
+
+**(A) The program isn't there.** Its download failed during the build, which printed a warning and a "Not installed this time" line at the end. Run the build script again. `logs\<name>.log` shows the path the launcher looked for.
+
+**(B) ImHex and graphics.** The kit installs ImHex's NoGPU build, which draws without a graphics card, so it should work in any VM. If the window is still blank, turn on 3D acceleration in your hypervisor's display settings, or give the VM more video memory, and start `ImHex.cmd` again.
+
+**(C) Command-line tools.** `floss`, `capa`, `python` and `diec` are on the PATH only in the `Devkit.cmd` shell, not in an ordinary Command Prompt or PowerShell window. Open `Devkit.cmd`. If they are missing there too, check that `RE-Portable\floss\floss.exe` and the others exist, and that `logs\Devkit.log` has the line "toolbox on PATH". A `Devkit.cmd` from an older kit lacks that line: rerun the build to update it. FLOSS and capa take a few seconds on their first start, while they unpack themselves.
+
+**(D) Antivirus.** FLOSS and capa are Python programs packed into one `.exe`, a kind of file some antivirus products flag, and capa's rules describe malware behavior. If Windows Security removed or blocked one, restore it from Windows Security → Virus & threat protection → Protection history, or allow it there, then rerun the build if it is gone. Only do this for the kit's own copy, in the VM.
+
+**Process Monitor asks for administrator rights** every time: it installs a driver to see file and registry activity. Click Yes. Process Monitor and Process Explorer also show Microsoft's license on their first start.
+
+**Workbench.cmd puts the windows in the wrong place.** It uses the main screen and places each window once, as it appears; move them freely afterwards. A window that opens maximized is restored first. If nothing is placed, read `logs\Workbench.log`: each placement is a line starting with `arrange: placed`. Win+Left and Win+Right do the same by hand.
+
+**ScyllaHide isn't in x64dbg's Plugins menu.** Check that `RE-Portable\x64dbg\x64\plugins` holds the ScyllaHide `.dp64` file (and `x32\plugins` the `.dp32`), then restart x64dbg. If not, rerun the build script.
+

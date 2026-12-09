@@ -1,10 +1,10 @@
 # Chapter 1: Setting up the lab
 
-In this chapter you build the lab the whole course runs in: a Windows VM with snapshots, the course repo, and the portable kit. The kit holds Ghidra, a JDK, x64dbg and the w64devkit GCC toolchain. You also learn what each launcher starts, where it logs, and how to build the practice programs with `make`. Then you use the kit to reverse engineer your first program.
+In this chapter you build the lab the whole course runs in: a Windows VM with snapshots, the course repo, and the portable kit. The kit holds Ghidra, a JDK, x64dbg and the w64devkit GCC toolchain, plus the rest of the toolbox professionals keep next to them: a hex editor, a file identifier, a PE viewer, string and capability finders, Python and two Sysinternals process monitors. You also learn what each launcher starts, where it logs, and how to build the practice programs with `make`. Then you use the kit to reverse engineer your first program.
 
 Real reverse engineering starts the same way. You need a disposable machine, tools you can trust, and a way to roll back when something goes wrong. You build everything once now, so later chapters can start straight on the programs.
 
-**Time:** about 2 hours 5 minutes (15 minutes reading, 1 hour 10 minutes hands-on, 40 minutes of labs). **Before this chapter:** nothing. If your C is rusty, [Chapter 0: A C refresher](00-a-c-refresher.md) is an optional warm-up. **Programs:** `lab/ch01`, built with `make ch01`. Exercise 1.5 also builds `lab/ch00` and `lab/ch02`.
+**Time:** about 2 hours 20 minutes (15 minutes reading, 1 hour 25 minutes hands-on, 40 minutes of labs). **Before this chapter:** nothing. If your C is rusty, [Chapter 0: A C refresher](00-a-c-refresher.md) is an optional warm-up. **Programs:** `lab/ch01`, built with `make ch01`. Exercise 1.5 also builds `lab/ch00` and `lab/ch02`.
 
 ## Why am I learning this?
 
@@ -12,7 +12,7 @@ Every exercise in this course runs in the lab you build here. Without it you can
 
 The chapter ends with a real result: you find a hidden password with Ghidra. That route, from a message to the code that prints it, is the first move on almost every program you will meet.
 
-**New terms:** [virtual machine](../glossary.md#virtual-machine), [snapshot](../glossary.md#snapshot), [crackme](../glossary.md#crackme), [launcher](../glossary.md#launcher), [XREF](../glossary.md#xref), [decompiler](../glossary.md#decompiler)
+**New terms:** [virtual machine](../glossary.md#virtual-machine), [snapshot](../glossary.md#snapshot), [crackme](../glossary.md#crackme), [launcher](../glossary.md#launcher), [XREF](../glossary.md#xref), [decompiler](../glossary.md#decompiler), [signature](../glossary.md#signature)
 
 ## What you will be able to do
 
@@ -21,13 +21,14 @@ By the end of this chapter you can:
 - Explain the lab's safety rules, and why you work in a VM with snapshots.
 - Build the portable kit, and rebuild it safely.
 - Start each tool from its launcher, and read its log when something goes wrong.
+- Say what each tool in the toolbox is for, and start Ghidra and x64dbg side by side with `Workbench.cmd`.
 - Build the practice programs with `make` in the Devkit shell.
 - Find a hidden password in a small program with Ghidra: from a string, to the code that uses it, to the comparison. This is your first reverse-engineered program.
 
 ## What you need
 
 - A computer that can run a Windows 10 or 11 VM. Allow 60 GB of disk for the VM and the kit.
-- Internet access in the VM while the kit builds. The build downloads Ghidra, a JDK, x64dbg and w64devkit.
+- Internet access in the VM while the kit builds. The build downloads Ghidra, a JDK, x64dbg, w64devkit and the toolbox, about 1.5 GB in all.
 - Basic C. No assembly is needed yet: Chapters 3 to 6 teach it. [Chapter 0](00-a-c-refresher.md) refreshes the C the course uses, if you want it.
 
 ## Lab rules and safety
@@ -97,9 +98,9 @@ From the repo folder, run the build script with the command from the repo's READ
 powershell -ExecutionPolicy Bypass -File .\scripts\Build-PortableRE.ps1 -Destination .\RE-Portable
 ```
 
-It finds the latest release of each tool through the GitHub and Adoptium APIs, downloads it and checks its SHA-256 hash. It prints one line per step, from `[1/5] Ghidra` to `[5/5] w64devkit32`, and ends with "Done" and the list of launchers. Between the steps and the launchers it copies the Note Atlas, the course's note-keeping app, from the repo's `atlas` folder.
+It finds the latest release of each tool through its publisher (the GitHub, Adoptium and python.org APIs, and Microsoft's Sysinternals site), downloads it and checks it: against the SHA-256 hash the publisher lists, or, for the Sysinternals tools, against Microsoft's code signature. It prints one line per step, from `[1/6] Ghidra` to `[6/6] Analysis toolbox`, and ends with "Done" and the list of launchers. Between the steps and the launchers it copies the Note Atlas, the course's note-keeping app, from the repo's `atlas` folder.
 
-The five steps are Ghidra, the Temurin JDK at the version Ghidra requires, x64dbg, and w64devkit in a 64-bit and a 32-bit build. The 32-bit compiler goes in its own folder, `w64devkit32`, so the two never mix.
+The first five steps are Ghidra, the Temurin JDK at the version Ghidra requires, x64dbg, and w64devkit in a 64-bit and a 32-bit build. The 32-bit compiler goes in its own folder, `w64devkit32`, so the two never mix. The sixth installs the **toolbox**: ImHex, Detect It Easy, PE-bear, FLOSS, capa, Python, Process Monitor, Process Explorer and the ScyllaHide plugin for x64dbg. [The toolbox](#the-toolbox) below says what each is for. If one of these downloads fails, the build warns, carries on, and lists what is missing at the end; run it again later to add it.
 
 Run it from inside the cloned repo, as above. The script saves the repo's `lab` folder in `RE-Portable\data\lab-path.txt`, so `Devkit.cmd` can open its shell there.
 
@@ -111,7 +112,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\Build-PortableRE.ps1 -Destina
 
 A rerun also updates launchers from an older kit, and keeps the old copy as `<name>.bak-<date>`. To keep your own edits to a launcher, add the line `rem portable-re-lab: keep` to it.
 
-**What you should see.** A folder `RE-Portable` inside the repo, with `ghidra`, `jdk`, `x64dbg`, `w64devkit`, `w64devkit32`, `atlas`, `notes`, `data`, `projects`, `lab` and `logs` folders, and six `.cmd` launchers. Git ignores the whole folder.
+**What you should see.** A folder `RE-Portable` inside the repo, with `ghidra`, `jdk`, `x64dbg`, `w64devkit`, `w64devkit32`, `imhex`, `die`, `pe-bear`, `floss`, `capa`, `python`, `sysinternals`, `atlas`, `notes`, `data`, `projects`, `lab` and `logs` folders, and twelve `.cmd` launchers. Git ignores the whole folder.
 
 **If it doesn't match.**
 
@@ -120,7 +121,27 @@ A rerun also updates launchers from an older kit, and keeps the old copy as `<na
 - A "SHA-256 mismatch" means a download was damaged. Run the script again; it fetches the file again.
 - Anything else: see [The build script fails](../troubleshooting.md#the-build-script-fails) in the troubleshooting guide.
 
-### Exercise 1.4: The launchers (5 min)
+### The toolbox
+
+Ghidra and x64dbg are the two tools you will spend most time in: Ghidra reads a program without running it, and x64dbg runs it one step at a time. Professional analysts keep a few more tools around them, each answering one question faster than the big two can. The kit has the same set:
+
+| Question | Tool | Launcher or command |
+| --- | --- | --- |
+| What is this file, and what built it? | Detect It Easy | `DIE.cmd`, or `diec` in the Devkit shell |
+| How is it laid out: headers, sections, imports? | PE-bear | `PE-bear.cmd` |
+| What text is in it, including text it decodes at runtime? | FLOSS | `floss` in the Devkit shell |
+| What could it do, judging by its code? | capa | `capa` in the Devkit shell |
+| What does it read and write while it runs? | Process Monitor | `ProcMon.cmd` |
+| Which DLLs and memory does it have while it runs? | Process Explorer | `ProcExp.cmd` |
+| What are its raw bytes? | ImHex | `ImHex.cmd` |
+| Can a script do this sum, decoding or keygen for me? | Python | `python` in the Devkit shell |
+| Can x64dbg hide from a program that looks for debuggers? | ScyllaHide | x64dbg's Plugins menu |
+
+You don't need to learn them now. Each chapter introduces a tool when it first helps: Detect It Easy and FLOSS later in this chapter, most of the rest in Chapter 2's triage, ImHex and Python in Chapter 3. [The toolbox](../toolbox.md) is the reference for all of them.
+
+One rule for all of them: their answers are **clues, not proof**. Detect It Easy recognizes a compiler by its **signature**, a pattern of bytes, and a file can be built to fool it. capa guesses a capability from the API calls it sees. Each clue becomes a guess you check in the code or at runtime, as Chapter 2 shows.
+
+### Exercise 1.4: The launchers and the toolbox (15 min)
 
 | Launcher | Starts | Notes |
 | --- | --- | --- |
@@ -130,8 +151,18 @@ A rerun also updates launchers from an older kit, and keeps the old copy as `<na
 | `Devkit.cmd` | A w64devkit shell with GCC, `make` and binutils on the PATH | Opens in the repo's `lab` folder, from `data\lab-path.txt`. Pass a folder to open somewhere else: `Devkit.cmd D:\path\to\lab` |
 | `Devkit32.cmd` | The same shell with the 32-bit GCC from `w64devkit32` | For building 32-bit programs in a later chapter. The build writes it only when the 32-bit compiler is installed. |
 | `Atlas.cmd` | The Note Atlas, your analysis notes in the browser at `http://localhost:8765/` | Runs a small server in its own window; close the window to stop it. Notes are saved as JSON in `notes\`. Pass a number to use another port: `Atlas.cmd 9000` |
+| `Workbench.cmd` | Ghidra and x64dbg together, side by side on the screen | `/32` uses x32dbg, `/atlas` adds the Note Atlas in a third column, and a program's full path opens it in the debugger |
+| `ImHex.cmd` | ImHex, a hex editor | Raw bytes, with every way to read them at the cursor. First used in Chapter 3. |
+| `DIE.cmd` | Detect It Easy | Names a file's type, compiler, linker and packer. `diec` in the Devkit shell prints the same as text. |
+| `PE-bear.cmd` | PE-bear, a PE file viewer | Headers, sections and imports as tables. First used in Chapter 2. |
+| `ProcMon.cmd` | Process Monitor (Sysinternals) | Records the files and registry keys a program touches. Asks for administrator rights. |
+| `ProcExp.cmd` | Process Explorer (Sysinternals) | Processes, and the DLLs and memory of each. First used in Chapter 6. |
+
+`Devkit.cmd`'s shell also has the toolbox's command-line tools on its PATH: `python`, `floss`, `capa` and `diec`.
 
 Start `Ghidra.cmd` once now and close it again; the first start takes longer. Then start `Atlas.cmd`: your browser opens the Note Atlas. Leave it running while you work; Chapter 2 shows how to use it. Its **Manual** page has this course as a book, with a table of contents, search and the hints folded, so you can read the chapters on the VM next to your notes.
+
+Then start each toolbox launcher once, and close it again: `ImHex.cmd`, `DIE.cmd`, `PE-bear.cmd`, `ProcMon.cmd` and `ProcExp.cmd`. Process Monitor and Process Explorer show Microsoft's license the first time; accept it. Last, start `Workbench.cmd`. Ghidra opens on the left and x64dbg on the right; close both. You will use it from Chapter 8, where the two tools first work together.
 
 **Logs and `/check`.** Every launcher appends a timestamped block to its log in the kit's `logs` folder, such as `logs\Ghidra.log`. The block holds the kit path, what the launcher checked and what it started. A log moves to `.log.old` once it passes 1 MB.
 
@@ -148,6 +179,8 @@ type RE-Portable\logs\Ghidra.log
 | `x64dbg.cmd`, `x32dbg.cmd` | Checks that the debugger is there |
 | `Devkit.cmd`, `Devkit32.cmd` | Finds the lab folder and the compiler, but opens no shell |
 | `Atlas.cmd` | Checks the app, the notes folder and the port, but starts no server |
+| `Workbench.cmd` | Checks that its parts are there and that it can read the screen, but starts nothing |
+| `ImHex.cmd`, `DIE.cmd`, `PE-bear.cmd`, `ProcMon.cmd`, `ProcExp.cmd` | Checks that the program is there |
 
 If a launcher misbehaves, read its log first, or run it with `/check`. The [troubleshooting guide](../troubleshooting.md) walks through each launcher's log, one question at a time. Then take a second **snapshot**, called "kit ready".
 
@@ -245,6 +278,15 @@ Ignore the other panes for now. Chapter 7 explains Ghidra properly, and Chapter 
 8. **Test it.** Run `./bin/ch01/first.exe` again and type that string.
 
 **Write down** in your notes: the function's name in Ghidra, the password, and the message the program printed.
+
+**Two more views of the same program.** In the Devkit shell, run the toolbox on `first.exe`:
+
+```bash
+diec bin/ch01/first.exe
+floss --only static -- bin/ch01/first.exe | grep -i -e password -e unlocked -e wrong
+```
+
+`diec` says what the file is before anything runs: `PE64`, a 64-bit console program, built by MinGW's GCC. FLOSS lists the text stored in the file, the same text Ghidra showed in Defined Strings; `grep` keeps the lines you know. Neither tells you which string is the password: that took the code. Chapter 2 makes these two commands the first steps of every analysis.
 
 **Why it matters.** "Find the message, then walk back to the decision" is the most common first move in reverse engineering. You will use it on nearly every program in this course, with more tools each time.
 
@@ -415,6 +457,7 @@ Chapters 2, 9, 14, 18, 21 and 23 end with a **Checkpoint**: a program you solve 
 9. A friend sends you an executable and asks what it does. Where may you run it, and what must you check before you analyze it?
 10. In Exercise 1.6, why start from a message in Defined Strings instead of reading the program from its first instruction?
 11. What does `strcmp` return when its two strings are equal, and which of its arguments held the password in `first.exe`?
+12. Detect It Easy says a program was built with MinGW, and FLOSS lists a string that looks like a password. What do you know for certain?
 
 <details><summary>Answers</summary>
 
@@ -429,6 +472,7 @@ Chapters 2, 9, 14, 18, 21 and 23 end with a **Checkpoint**: a program you solve 
 9. Only in the VM, never on a personal or work machine. Before you analyze it, make sure you have permission: your friend must own it or have the right to let you study it. If it might be malware, it needs an isolated lab, which is beyond this course.
 10. A message you saw leads through its XREF straight to the code that prints it, and the decision sits right next to it. The program's first instructions are compiler startup code that has nothing to do with the password.
 11. It returns 0 when they are equal. The password was the second argument, the quoted string; the first was the buffer holding your input.
+12. Nothing for certain yet. The compiler is what a signature suggests, and the string is a candidate. Both are clues: test the string by running the program, and find the code that uses it before you call it the password.
 
 </details>
 
@@ -473,7 +517,7 @@ Ghidra, x64dbg and x32dbg start without changes: the launchers fix their paths o
 | Exercise 1.1 | A Windows 10 or 11 VM with a snapshot called "clean" |
 | Exercise 1.2 | The repo in `C:\RE\reverselearning`, a short path with no spaces |
 | Exercise 1.3 | `RE-Portable` with the tool folders and six `.cmd` launchers; the script ends with "Done" |
-| Exercise 1.4 | Ghidra starts once; `Atlas.cmd` opens the Note Atlas in the browser; `/check` and the `logs` folder explain any launcher problem; a snapshot called "kit ready" |
+| Exercise 1.4 | Ghidra starts once; `Atlas.cmd` opens the Note Atlas in the browser; each toolbox launcher starts its program; `Workbench.cmd` puts Ghidra on the left and x64dbg on the right; `/check` and the `logs` folder explain any launcher problem; a snapshot called "kit ready" |
 | Exercise 1.5 | `make ch00 ch01 ch02` builds Chapter 0's programs, `bin/ch01/first.exe`, `bin/ch02/sample.exe` and `bin/ch02/checkpoint.exe`; `sample.exe` prints `Config line: ` |
 | Exercise 1.6 | The password is `first-light`, the second argument of `strcmp` in the function that prints `Unlocked: you reversed your first program!`. A wrong guess prints `Wrong password. Try again.` and exits with code 1. A walkthrough is in [lab/solutions/ch01/first.md](../../lab/solutions/ch01/first.md). |
 | Lab 1A | `golden-crust-12`, the quoted argument of the `strcmp` before `Order ready`. [walkthrough](../../lab/solutions/ch01/labs.md#lab-1a-the-bakery-order-counter) |
@@ -490,7 +534,8 @@ A study guide for this chapter. Read it before you move on, and come back to it 
 - **Crackmes, authorized analysis and malware analysis differ.** Malware needs an isolated lab, away from your personal network and accounts. This course uses no malware.
 - **The kit is portable.** Nothing is installed on Windows. Each launcher sets up its tool from the kit's current folder, so you can move `RE-Portable` later.
 - **The build script is safe to rerun.** It skips tools you already have and never deletes anything. `-Force` updates every tool to its latest version.
-- **One launcher per tool.** `Ghidra.cmd`, `x64dbg.cmd` (PE32+), `x32dbg.cmd` (PE32), `Devkit.cmd`, `Devkit32.cmd` and `Atlas.cmd` each start one part of the kit.
+- **One launcher per tool.** `Ghidra.cmd`, `x64dbg.cmd` (PE32+), `x32dbg.cmd` (PE32), `Devkit.cmd`, `Devkit32.cmd` and `Atlas.cmd` each start one part of the kit, and `Workbench.cmd` starts Ghidra and the debugger side by side.
+- **A toolbox around the two main tools.** Ghidra reads the code and x64dbg runs it. The toolbox answers the questions around them faster: what the file is (Detect It Easy), how it is laid out (PE-bear), what text it holds (FLOSS), what it can do (capa), what it touches (Process Monitor), what it has loaded (Process Explorer) and what its bytes are (ImHex). Their answers are clues; the code decides.
 - **The practice programs are built with `-O0` and `-s`.** `-O0` keeps the code close to the source. `-s` strips the function names, so you recover them yourself.
 - **From a message to the decision.** Text a program prints leads, through its XREF, to the code that prints it. The decision, often a `strcmp` and an `if`, is right next to it.
 - **`lab/solutions` holds the spoilers.** Don't open a chapter's folder there until you have finished its exercises or checkpoint.
@@ -503,6 +548,7 @@ A study guide for this chapter. Read it before you move on, and come back to it 
 - **Fix the Devkit folder.** If `Devkit.cmd` opens in the wrong place, edit `data\lab-path.txt` or pass the folder: `Devkit.cmd D:\path\to\lab`.
 - **Keep your own launcher edits.** Add the line `rem portable-re-lab: keep` to a launcher, and a rebuild leaves it alone.
 - **Note Atlas.** `Atlas.cmd` opens your notes at `http://localhost:8765/`. Notes are JSON files in `notes\`, and a rebuild never touches them.
+- **The toolbox reference.** [The toolbox](../toolbox.md) lists every tool, how to start it, the question it answers and the chapter that first uses it. In the Devkit shell, `diec`, `floss`, `capa` and `python` are on the PATH.
 - **Ghidra's first route.** New project in `projects\`, File → Import File, analyze with the defaults, Window → Defined Strings, filter, double-click, follow the XREF, read the Decompiler.
 - **Predict first.** Write down what you expect before you run or open anything, then check.
 - **Read every check in the function.** A program can compare input more than once, and a string in the list can be a trap. Note what each `strcmp` leads to before you test it.
