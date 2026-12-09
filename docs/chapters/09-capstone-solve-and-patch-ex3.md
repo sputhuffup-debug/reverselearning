@@ -104,7 +104,7 @@ The array is in `.data`, not `.rdata`, because the program writes to it. For any
 3. Set a breakpoint on the `strcmp` call, run it, and enter any key.
 4. When it stops, follow RCX and RDX in the dump. The decoded key is sitting in memory. Check that it matches what you got in Exercise 9.1.
 
-x64dbg can also hide itself from this check: Debug → Advanced → Hide debugger (PEB). Try it after you have done the bypass by hand.
+x64dbg can also hide itself from this check: Debug → Advanced → Hide debugger (PEB). Try it after you have done the bypass by hand. The kit also has **ScyllaHide**, an x64dbg plugin that hides the debugger from many more checks than this one (Plugins → ScyllaHide → Options, then restart the program). Analysts use it once they know where a program's checks are; using it before you have found the check hides the very code you were asked to explain.
 
 **Why it matters.** An anti-debugging check is just code with an answer in a register; find it and you control the answer.
 
@@ -120,6 +120,7 @@ x64dbg can also hide itself from this check: Debug → Advanced → Hide debugge
 2. Do the same for the jump after `strcmp`, so the program always reaches "License OK. Welcome!" Check where that jump goes too; the two jumps don't need the same fix.
 3. Save it with File → Patch file (Ctrl+P) → Patch File, as `ex3_patched.exe`. Never overwrite the original.
 4. Close x64dbg, run `ex3_patched.exe` normally and enter any key. It should accept it.
+5. Compare the two files byte by byte. Open `ex3.exe` in `ImHex.cmd`, then open `ex3_patched.exe` too, and open ImHex's diffing view from its **View** menu, with one file on each side. Only the bytes you patched differ. Check their file offsets against the sum from [Exercise 6.2](06-a-program-in-memory.md#exercise-62-file-offsets-and-addresses-20-min). In the Devkit shell, `cmp -l ex3.exe ex3_patched.exe` lists the same differences: each line is a file offset (in decimal, counting from 1) and the old and new byte (in octal).
 
 **Deliverable:** a half-page write-up covering the key, how the key is hidden, how the debugger check works, the two addresses you patched (as offsets from the image base), and what each patch changed.
 
@@ -127,7 +128,7 @@ x64dbg can also hide itself from this check: Debug → Advanced → Hide debugge
 
 **Choosing NOP or jmp.** First ask where you want execution to go. If the path you want is the fall-through, NOP the jump. If the path you want is the jump's target, make it an unconditional `jmp`.
 
-**What you should see.** Before saving, the Patch dialog lists every changed byte with its old and new value. The saved copy runs without x64dbg and accepts any key.
+**What you should see.** Before saving, the Patch dialog lists every changed byte with its old and new value. The saved copy runs without x64dbg and accepts any key. In Step 5 the diffing view marks only the changed bytes: one for each jump you turned into a `jmp`, or two for each one you replaced with NOPs.
 
 **Background:** [cmp, test and conditional jumps](04-registers-flags-and-jumps.md#cmp-test-and-conditional-jumps) defines falling through. Question 8 in [Chapter 5's Check yourself](05-reading-assembly.md#check-yourself) patches a jump the same way.
 
@@ -411,6 +412,8 @@ A study guide for this chapter. Read it before you move on, and come back to it 
 - **Hide debugger (PEB).** Debug → Advanced → Hide debugger (PEB) hides x64dbg from this kind of check. Try it after you have done the bypass by hand.
 - **Short jump bytes.** `74` is `je`, `75` is `jne`, `EB` is `jmp` and `90` is `nop`. Changing `74` to `EB` keeps the size the same.
 - **Save a patch.** In x64dbg, File → Patch file (Ctrl+P) → Patch File, under a new name. Never overwrite the original.
+- **Check a patch.** ImHex's diffing view, or `cmp -l original.exe patched.exe` in the Devkit shell, shows exactly which bytes changed, at which file offsets.
+- **ScyllaHide.** Plugins → ScyllaHide → Options in x64dbg hides the debugger from many checks at once. Use it after you have found and understood each check by hand.
 - **Hypothesis log.** Five entries per guess: hypothesis, evidence, test, what the test showed, revised conclusion. Keep it in the Note Atlas's Hypotheses part (`Atlas.cmd`) or the notes template.
 - **Testing a lead.** Run it with the guess, show the references to the string to see what the code does with it, and break on the compare in x64dbg to see both values.
 - **Same message, many checks.** When several checks print the same failure, the output can't say which one failed. Read the branches or break on each check.

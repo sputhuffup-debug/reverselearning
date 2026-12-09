@@ -6,7 +6,14 @@
       - x64dbg          (latest snapshot)
       - w64devkit       (portable GCC toolchain for compiling practice programs)
       - w64devkit32     (the same toolchain for 32-bit x86 programs)
+      - the analysis toolbox, each from its publisher's latest release:
+          ImHex (hex editor), Detect It Easy (file identification), PE-bear (PE viewer),
+          FLOSS (strings, including decoded ones), capa (capabilities), Python (embeddable),
+          Process Monitor and Process Explorer (Sysinternals), ScyllaHide (an x64dbg plugin)
       - Note Atlas      (the course's note-keeping app, copied from the repo's atlas\ folder)
+
+    The toolbox is optional: if one of its downloads fails, the build warns, carries on, and
+    lists what is missing at the end; re-run the script to add it.
 
     Safe to re-run. For each tool:
       - already installed (its main file is present)  -> skipped, nothing downloaded
@@ -56,10 +63,15 @@ if ($env:GITHUB_TOKEN) { $Headers['Authorization'] = "Bearer $env:GITHUB_TOKEN" 
 
 # --- helpers -----------------------------------------------------------------
 function Get-LatestAsset {
-    param([string]$Repo, [string]$Pattern)
+    # The asset of $Repo's latest release whose name matches the first pattern that matches any.
+    param([string]$Repo, [string[]]$Pattern)
     $rel   = Invoke-RestMethod "https://api.github.com/repos/$Repo/releases/latest" -Headers $Headers
-    $asset = $rel.assets | Where-Object { $_.name -match $Pattern } | Select-Object -First 1
-    if (-not $asset) { throw "No asset matching '$Pattern' in $Repo release $($rel.tag_name)" }
+    $asset = $null
+    foreach ($pat in $Pattern) {
+        $asset = $rel.assets | Where-Object { $_.name -match $pat } | Select-Object -First 1
+        if ($asset) { break }
+    }
+    if (-not $asset) { throw "No asset matching '$($Pattern -join "' or '")' in $Repo release $($rel.tag_name)" }
     Write-Host "  $Repo -> $($rel.tag_name) ($($asset.name))"
     $asset
 }
@@ -106,8 +118,6 @@ function Merge-Tree {
         $target = Join-Path $Dst $item.FullName.Substring($Src.Length + 1)
         if ($item.PSIsContainer) {
             if (-not (Test-Path -LiteralPath $target)) { New-Item -ItemType Directory $target | Out-Null }
-        } elseif ($Extension.Count -and $item.Name -ne 'Makefile' -and $Extension -notcontains $item.Extension.ToLowerInvariant()) {
-            continue
         } elseif (Test-Path -LiteralPath $target) {
             if ($Force) { Copy-Item -LiteralPath $item.FullName $target -Force; $replaced++ } else { $skipped++ }
         } else {
@@ -165,7 +175,7 @@ function Write-IfMissing {
 
 # Generated launchers carry this marker. When the kit's launchers change, bump the number: the build
 # then replaces older copies (keeping a .bak-<time> backup), so old kits pick up fixes on a re-run.
-$LauncherVersion = 2
+$LauncherVersion = 3
 $LauncherMarker  = "portable-re-lab launcher v$LauncherVersion"
 
 function Write-Launcher {
@@ -211,10 +221,11 @@ $Destination = (Resolve-Path $Destination).Path
 $Work = Join-Path $Destination '_download'
 if (Test-Path $Work) { Remove-Item $Work -Recurse -Force }   # leftovers from an interrupted run
 New-Item -ItemType Directory $Work | Out-Null
+$script:Missing = @()   # toolbox parts that could not be installed this run
 
 try {
     # --- Ghidra --------------------------------------------------------------
-    Write-Host "[1/5] Ghidra"
+    Write-Host "[1/6] Ghidra"
     Install-Component 'Ghidra' 'ghidra' 'ghidraRun.bat' {
         $a = Get-LatestAsset 'NationalSecurityAgency/ghidra' '^ghidra_.*_PUBLIC_.*\.zip$'
         $f = Join-Path $Work $a.name
@@ -223,7 +234,7 @@ try {
     }
 
     # --- JDK -----------------------------------------------------------------
-    Write-Host "[2/5] Temurin JDK"
+    Write-Host "[2/6] Temurin JDK"
     if ($JdkVersion -eq 0) {
         $appProps = Join-Path $Destination 'ghidra\Ghidra\application.properties'
         $minLine  = Select-String -Path $appProps -Pattern '^\s*application\.java\.min\s*=\s*(\d+)' | Select-Object -First 1
@@ -249,7 +260,7 @@ try {
     }
 
     # --- x64dbg --------------------------------------------------------------
-    Write-Host "[3/5] x64dbg"
+    Write-Host "[3/6] x64dbg"
     Install-Component 'x64dbg' 'x64dbg' 'x64\x64dbg.exe' {
         $a = Get-LatestAsset 'x64dbg/x64dbg' '^snapshot_.*\.zip$'
         $f = Join-Path $Work $a.name
@@ -260,7 +271,7 @@ try {
     }
 
     # --- w64devkit (GCC) -----------------------------------------------------
-    Write-Host "[4/5] w64devkit (GCC compiler)"
+    Write-Host "[4/6] w64devkit (GCC compiler)"
     Install-Component 'w64devkit' 'w64devkit' 'bin\gcc.exe' {
         # v2+ ships a 7-Zip self-extracting exe (w64devkit-x64-2.11.0.7z.exe); older versions shipped a .zip.
         $a = Get-LatestAsset 'skeeto/w64devkit' '^w64devkit-(x64-)?[\d.]+(\.7z)?\.(exe|zip)$'
@@ -272,7 +283,7 @@ try {
     # --- w64devkit, 32-bit (GCC for x86) -----------------------------------------
     # The same toolchain built for 32-bit x86 (w64devkit-x86-<ver>.7z.exe; older releases named it
     # i686), for the course's 32-bit programs. Kept apart in w64devkit32\ so the two never mix.
-    Write-Host "[5/5] w64devkit32 (32-bit GCC compiler)"
+    Write-Host "[5/6] w64devkit32 (32-bit GCC compiler)"
     try {
         Install-Component 'w64devkit32' 'w64devkit32' 'bin\gcc.exe' {
             $a = Get-LatestAsset 'skeeto/w64devkit' '^w64devkit-(x86|i686)-[\d.]+(\.7z)?\.(exe|zip)$'
@@ -283,6 +294,116 @@ try {
     } catch {
         # Not fatal: the 64-bit kit is complete without it. Re-run the script later to add it.
         Write-Warning "32-bit w64devkit not installed: $($_.Exception.Message)"
+    }
+
+    # --- the analysis toolbox -------------------------------------------------------
+    # The other tools professionals keep next to a disassembler and a debugger. Each is optional:
+    # a failed download is reported and skipped, and the next run adds it.
+    Write-Host "[6/6] Analysis toolbox"
+    function Install-Tool {
+        param([string]$Label, [scriptblock]$Body)
+        Write-Host "  - $Label"
+        try { & $Body } catch {
+            Write-Warning "$Label not installed: $($_.Exception.Message)"
+            $script:Missing += $Label
+        }
+    }
+    function Install-GitHubTool {
+        # One portable zip from a GitHub release, SHA-256 checked against GitHub's digest.
+        # The parameters are used inside the script blocks below, which the analyzer doesn't follow.
+        [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', '',
+            Justification = 'Used by the nested script blocks (Install-Tool and Install-Component run them).')]
+        param([string]$Name, [string]$Folder, [string]$Marker, [string]$Repo, [string[]]$Pattern)
+        Install-Tool $Name {
+            Install-Component $Name $Folder $Marker {
+                $a = Get-LatestAsset $Repo $Pattern
+                $f = Join-Path $Work $a.name
+                Save-File $a.browser_download_url $f (Get-AssetSha $a)
+                Expand-ToTemp $f
+            }
+        }
+    }
+    # ImHex's NoGPU build draws without a graphics card, so it also runs in a VM without 3D support.
+    Install-GitHubTool 'ImHex (hex editor)' 'imhex' 'imhex.exe' 'WerWolv/ImHex' @(
+        '^imhex-[\d.]+-Windows-Portable-NoGPU-x86_64\.zip$', '^imhex-[\d.]+-Windows-Portable-x86_64\.zip$')
+    Install-GitHubTool 'Detect It Easy (file identification)' 'die' 'die.exe' 'horsicq/DIE-engine' @(
+        '^die_win64_(portable_)?[\d.]+(_x64)?\.zip$', '^die_win64_qt6_[\d.]+\.zip$')
+    Install-GitHubTool 'PE-bear (PE viewer)' 'pe-bear' 'PE-bear.exe' 'hasherezade/pe-bear' @(
+        '^PE-bear_[\d.]+_qt6_x64_win_vs\d+\.zip$', '^PE-bear_[\d.]+_qt5_x64_win_vs\d+\.zip$')
+    Install-GitHubTool 'FLOSS (strings)' 'floss' 'floss.exe' 'mandiant/flare-floss' @('^floss-v?[\d.]+-windows\.zip$')
+    Install-GitHubTool 'capa (capabilities)' 'capa' 'capa.exe' 'mandiant/capa' @('^capa-v?[\d.]+-windows\.zip$')
+
+    # Python: the official embeddable package (a zip, no installer) of the newest 3.x release,
+    # found through python.org's release API. It runs the course's helper scripts (keygens, parsers).
+    Install-Tool 'Python (embeddable)' {
+        Install-Component 'Python' 'python' 'python.exe' {
+            $rels = Invoke-RestMethod 'https://www.python.org/api/v2/downloads/release/?is_published=true&pre_release=false' -Headers @{ 'User-Agent' = 'Build-PortableRE' }
+            $best = @($rels | Where-Object { $_.name -match '^Python 3\.\d+\.\d+$' } |
+                Sort-Object { [version]($_.name -replace '^Python ', '') } -Descending)[0]
+            if ($rels.PSObject.Properties['objects']) { $rels = $rels.objects }   # in case the API pages its answer
+            $best = @($rels | Where-Object { $_.name -match '^Python 3\.\d+\.\d+$' } |
+                Sort-Object { [version]($_.name -replace '^Python ', '') } -Descending)[0]
+            if (-not $best) { throw 'python.org lists no 3.x release' }
+            $ver = $best.name -replace '^Python ', ''
+            $id  = ($best.resource_uri.TrimEnd('/') -split '/')[-1]
+            $files = Invoke-RestMethod "https://www.python.org/api/v2/downloads/release_file/?release=$id" -Headers @{ 'User-Agent' = 'Build-PortableRE' }
+            if ($files.PSObject.Properties['objects']) { $files = $files.objects }
+            $file = @($files | Where-Object { $_.url -match "/python-$([regex]::Escape($ver))-embed-amd64\.zip$" })[0]
+            if (-not $file) { throw "no embeddable package for Python $ver" }
+            Write-Host "  python.org -> Python $ver ($(Split-Path $file.url -Leaf))"
+            $sha = $null
+            if ($file.PSObject.Properties['sha256_sum'] -and $file.sha256_sum) { $sha = $file.sha256_sum }
+            else { Write-Host '  python.org lists no SHA-256 for it; the download is not hash-checked.' }
+            $f = Join-Path $Work (Split-Path $file.url -Leaf)
+            Save-File $file.url $f $sha
+            Expand-ToTemp $f
+        }
+    }
+
+    # Sysinternals: Microsoft serves the current build at a fixed address and publishes no hash,
+    # so the build checks Microsoft's code signature on the programs instead.
+    foreach ($si in @(@{ Name = 'Process Monitor'; Zip = 'ProcessMonitor.zip'; Exe = 'Procmon64.exe' },
+                      @{ Name = 'Process Explorer'; Zip = 'ProcessExplorer.zip'; Exe = 'procexp64.exe' })) {
+        Install-Tool "$($si.Name) (Sysinternals)" {
+            Install-Component $si.Name 'sysinternals' $si.Exe {
+                $f = Join-Path $Work $si.Zip
+                Save-File "https://download.sysinternals.com/files/$($si.Zip)" $f $null
+                $dir = Expand-ToTemp $f
+                foreach ($exe in Get-ChildItem -LiteralPath $dir -Filter '*.exe') {
+                    $sig = Get-AuthenticodeSignature -LiteralPath $exe.FullName
+                    if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') {
+                        throw "$($exe.Name) is not signed by Microsoft ($($sig.Status))"
+                    }
+                }
+                Write-Host '  Microsoft signature verified.'
+                $dir
+            }
+        }
+    }
+
+    # ScyllaHide: an x64dbg plugin that hides the debugger from a program's debugger checks. Its
+    # plugin files go in x64dbg\x64\plugins and x64dbg\x32\plugins; existing files (your
+    # scylla_hide.ini settings) are kept.
+    Install-Tool 'ScyllaHide (x64dbg plugin)' {
+        $plugins = Join-Path $Destination 'x64dbg\x64\plugins'
+        if (-not $Force -and @(Get-ChildItem -LiteralPath $plugins -Filter '*Scylla*.dp64' -ErrorAction SilentlyContinue).Count -gt 0) {
+            Write-Host '  ScyllaHide already installed in x64dbg\ - skipping.'
+            return
+        }
+        if (-not (Test-Path -LiteralPath (Join-Path $Destination 'x64dbg\x64\x64dbg.exe'))) { throw 'x64dbg is not installed' }
+        $a = Get-LatestAsset 'x64dbg/ScyllaHide' @('^ScyllaHide.*\.zip$')
+        $f = Join-Path $Work $a.name
+        Save-File $a.browser_download_url $f (Get-AssetSha $a)
+        $root = Expand-ToTemp $f
+        $stage = Join-Path $Work ('scyllahide-' + [IO.Path]::GetRandomFileName())
+        foreach ($bits in @(@{ Ext = '*.dp64'; Dir = 'x64' }, @{ Ext = '*.dp32'; Dir = 'x32' })) {
+            $plugin = Get-ChildItem -LiteralPath $root -Recurse -Filter $bits.Ext | Select-Object -First 1
+            if (-not $plugin) { throw "no $($bits.Ext) plugin in $($a.name)" }
+            $dst = Join-Path $stage "$($bits.Dir)\plugins"
+            New-Item -ItemType Directory $dst -Force | Out-Null
+            Get-ChildItem -LiteralPath $plugin.DirectoryName -File | Copy-Item -Destination $dst
+        }
+        Merge-Tree $stage (Join-Path $Destination 'x64dbg')
     }
 
     # --- Note Atlas -------------------------------------------------------------
@@ -414,28 +535,185 @@ exit /b %RC%
 exit /b 0
 '@).Replace('__MARKER__', $LauncherMarker).Replace('__NAME__', 'Ghidra'))
 
-    # x64dbg.cmd / x32dbg.cmd [/check] [program [arguments]]
-    $dbgTemplate = $cmdHead + @'
-rem __NAME__.cmd [/check] [program [arguments]]   /check only checks that the debugger is there.
-set "EXE=%ROOT%x64dbg\__DIR__\__NAME__.exe"
+    # x64dbg.cmd, x32dbg.cmd and the toolbox's programs: __NAME__.cmd [/check] [file [arguments]]
+    # starts the program (with a file to open, if given); /check only checks that it is there.
+    $appTemplate = $cmdHead + @'
+rem __NAME__.cmd [/check] [file [arguments]]   /check only checks that __TITLE__ is there.
+set "EXE=%ROOT%__EXE__"
+if not exist "%EXE%" if not "__ALT__"=="" set "EXE=%ROOT%__ALT__"
 >>"%LOG%" echo EXE=%EXE%
 if exist "%EXE%" goto found
->>"%LOG%" echo ERROR: debugger not found.
-echo Debugger not found: "%EXE%". Run Build-PortableRE.ps1 again.
+>>"%LOG%" echo ERROR: __TITLE__ not found.
+echo __TITLE__ not found: "%EXE%". Run Build-PortableRE.ps1 again.
 pause
 exit /b 1
 :found
 if /i "%~1"=="/check" goto check_done
->>"%LOG%" echo starting __NAME__.exe
+>>"%LOG%" echo starting %EXE%
 start "" "%EXE%" %*
 >>"%LOG%" echo start exit code: %ERRORLEVEL%
 exit /b 0
 :check_done
->>"%LOG%" echo /check: not starting the debugger.
+>>"%LOG%" echo /check: not starting __TITLE__.
 exit /b 0
 '@
-    Write-Launcher (Join-Path $Destination 'x64dbg.cmd') $dbgTemplate.Replace('__MARKER__', $LauncherMarker).Replace('__NAME__', 'x64dbg').Replace('__DIR__', 'x64')
-    Write-Launcher (Join-Path $Destination 'x32dbg.cmd') $dbgTemplate.Replace('__MARKER__', $LauncherMarker).Replace('__NAME__', 'x32dbg').Replace('__DIR__', 'x32')
+    $apps = @(
+        @{ Name = 'x64dbg';  Title = 'x64dbg';           Exe = 'x64dbg\x64\x64dbg.exe';     Alt = '' }
+        @{ Name = 'x32dbg';  Title = 'x32dbg';           Exe = 'x64dbg\x32\x32dbg.exe';     Alt = '' }
+        @{ Name = 'ImHex';   Title = 'ImHex';            Exe = 'imhex\imhex-gui.exe';       Alt = 'imhex\imhex.exe' }
+        @{ Name = 'DIE';     Title = 'Detect It Easy';   Exe = 'die\die.exe';               Alt = '' }
+        @{ Name = 'PE-bear'; Title = 'PE-bear';          Exe = 'pe-bear\PE-bear.exe';       Alt = '' }
+        @{ Name = 'ProcMon'; Title = 'Process Monitor';  Exe = 'sysinternals\Procmon64.exe'; Alt = 'sysinternals\Procmon.exe' }
+        @{ Name = 'ProcExp'; Title = 'Process Explorer'; Exe = 'sysinternals\procexp64.exe'; Alt = 'sysinternals\procexp.exe' }
+    )
+    foreach ($app in $apps) {
+        Write-Launcher (Join-Path $Destination "$($app.Name).cmd") $appTemplate.Replace('__MARKER__', $LauncherMarker).Replace('__NAME__', $app.Name).Replace('__TITLE__', $app.Title).Replace('__EXE__', $app.Exe).Replace('__ALT__', $app.Alt)
+    }
+
+    # Workbench.cmd [/check] [/32] [/atlas] [program]: starts Ghidra and the debugger (with the
+    # program, if given) and, with /atlas, the Note Atlas; then data\arrange-windows.ps1 puts them
+    # side by side on the main screen as their windows appear (halves, or thirds with the Atlas).
+    Write-Launcher (Join-Path $Destination 'data\arrange-windows.ps1') (@'
+# __MARKER__ - generated by Build-PortableRE.ps1. Started by Workbench.cmd; logs to logs\Workbench.log.
+# Places Ghidra (left), the debugger (middle or right) and the Note Atlas (right, with -Layout thirds)
+# on the main screen's work area as each window appears. Each window is placed once, so you can move
+# it afterwards; a window that opens later (Ghidra's CodeBrowser, after you open a program) is placed
+# when it appears. Stops after -TimeoutSec. -Check loads the window functions and reports the screen.
+param([ValidateSet('halves', 'thirds')][string]$Layout = 'halves', [string]$Debugger = 'x64dbg',
+      [int]$TimeoutSec = 900, [string]$Log = '', [switch]$Check)
+$ErrorActionPreference = 'Stop'
+function Write-Line { param([string]$Text) $t = (Get-Date -Format 'HH:mm:ss') + ' arrange: ' + $Text; if ($Log) { Add-Content -LiteralPath $Log -Value $t -Encoding ASCII } else { Write-Output $t } }
+Add-Type -TypeDefinition @"
+using System; using System.Collections.Generic; using System.Runtime.InteropServices; using System.Text;
+public static class KitWindows {
+    public delegate bool EnumProc(IntPtr h, IntPtr p);
+    [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc f, IntPtr p);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+    [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    [DllImport("user32.dll")] public static extern IntPtr GetWindow(IntPtr h, uint cmd);
+    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
+    [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int ht, bool repaint);
+    [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+    [DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint a, uint b, out RECT r, uint c);
+    [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int a, out RECT r, int size);
+    [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+    public static List<IntPtr> TopLevel() {
+        var list = new List<IntPtr>();
+        EnumWindows((h, p) => { if (IsWindowVisible(h) && GetWindow(h, 4) == IntPtr.Zero) list.Add(h); return true; }, IntPtr.Zero);
+        return list;
+    }
+    public static string Title(IntPtr h) { var s = new StringBuilder(512); GetWindowText(h, s, 512); return s.ToString(); }
+}
+"@
+$area = New-Object KitWindows+RECT
+[void][KitWindows]::SystemParametersInfo(0x30, 0, [ref]$area, 0)   # SPI_GETWORKAREA: the main screen without the taskbar
+$areaW = $area.Right - $area.Left; $areaH = $area.Bottom - $area.Top   # (PowerShell names ignore case: not $W and $w)
+if ($Check) { Write-Line "check: work area ${areaW}x${areaH} at $($area.Left),$($area.Top); layout $Layout"; exit 0 }
+# Each role: which windows it takes, and its share of the screen's width (from, to).
+$roles = @(
+    @{ Name = 'Ghidra'; From = 0.0; To = 0.5; Match = { param($t, $p) $p -match '^javaw?$' -and $t -match '^(CodeBrowser|Ghidra)\b' } }
+    @{ Name = $Debugger; From = 0.5; To = 1.0; Match = { param($t, $p) $p -match '^x(32|64)dbg$' } }
+)
+if ($Layout -eq 'thirds') {
+    $roles[0].To = 0.4; $roles[1].From = 0.4; $roles[1].To = 0.72
+    $roles += @{ Name = 'Note Atlas'; From = 0.72; To = 1.0; Match = { param($t, $p) $t -match 'Note Atlas' -and $p -notmatch '^(powershell|pwsh|cmd|conhost|OpenConsole|WindowsTerminal)$' } }
+}
+Write-Line "work area ${areaW}x${areaH}; layout $Layout; watching for $TimeoutSec s"
+$done = @{}
+$until = (Get-Date).AddSeconds($TimeoutSec)
+while ((Get-Date) -lt $until) {
+    foreach ($h in [KitWindows]::TopLevel()) {
+        if ($done.ContainsKey([long]$h)) { continue }
+        $title = [KitWindows]::Title($h)
+        if (-not $title) { continue }
+        $procId = [uint32]0
+        [void][KitWindows]::GetWindowThreadProcessId($h, [ref]$procId)
+        $proc = ''
+        try { $proc = (Get-Process -Id $procId -ErrorAction Stop).ProcessName } catch { continue }
+        foreach ($r in $roles) {
+            if (-not (& $r.Match $title $proc)) { continue }
+            $done[[long]$h] = $true
+            [void][KitWindows]::ShowWindow($h, 9)   # SW_RESTORE: un-maximize first
+            $x = $area.Left + [int]($areaW * $r.From); $width = [int]($areaW * ($r.To - $r.From))
+            # Windows 10 and 11 draw an invisible border around windows; widen by it so the edges meet.
+            $outer = New-Object KitWindows+RECT; $frame = New-Object KitWindows+RECT
+            [void][KitWindows]::GetWindowRect($h, [ref]$outer)
+            $bl = 0; $br = 0; $bb = 0
+            if ([KitWindows]::DwmGetWindowAttribute($h, 9, [ref]$frame, 16) -eq 0) {
+                $bl = $frame.Left - $outer.Left; $br = $outer.Right - $frame.Right; $bb = $outer.Bottom - $frame.Bottom
+            }
+            [void][KitWindows]::MoveWindow($h, $x - $bl, $area.Top, $width + $bl + $br, $areaH + $bb, $true)
+            Write-Line "placed $($r.Name): '$title' ($proc) at x=$x width=$width"
+            break
+        }
+    }
+    Start-Sleep -Milliseconds 700
+}
+Write-Line 'done watching'
+'@).Replace('__MARKER__', $LauncherMarker)
+
+    Write-Launcher (Join-Path $Destination 'Workbench.cmd') (($cmdHead + @'
+rem Workbench.cmd [/check] [/32] [/atlas] [program]   Ghidra and the debugger side by side.
+rem   /32     x32dbg instead of x64dbg      /atlas  also the Note Atlas (three columns)
+rem   program a program for the debugger to open, with its full path, such as C:\RE\reverselearning\lab\bin\ch07\ex1.exe
+rem   /check  checks the parts and the screen, but starts nothing
+set "MODE=run"
+set "DBG=x64dbg"
+set "LAYOUT=halves"
+set "WITHATLAS="
+:parse
+if /i "%~1"=="/check" goto opt_check
+if /i "%~1"=="/32" goto opt_32
+if /i "%~1"=="/atlas" goto opt_atlas
+goto parsed
+:opt_check
+set "MODE=check"
+shift
+goto parse
+:opt_32
+set "DBG=x32dbg"
+shift
+goto parse
+:opt_atlas
+set "WITHATLAS=1"
+set "LAYOUT=thirds"
+shift
+goto parse
+:parsed
+set "PROG=%~1"
+>>"%LOG%" echo debugger=%DBG% layout=%LAYOUT% program=%PROG%
+if not exist "%ROOT%Ghidra.cmd" goto missing
+if not exist "%ROOT%%DBG%.cmd" goto missing
+if not exist "%ROOT%Atlas.cmd" goto missing
+if not exist "%ROOT%data\arrange-windows.ps1" goto missing
+powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%data\arrange-windows.ps1" -Layout %LAYOUT% -Debugger %DBG% -Log "%LOG%" -Check
+set "RC=%ERRORLEVEL%"
+>>"%LOG%" echo arrange-windows.ps1 -Check exit code: %RC%
+if not "%RC%"=="0" goto arrange_failed
+if /i "%MODE%"=="check" goto check_done
+echo Starting Ghidra and %DBG%. They are put side by side as their windows appear.
+echo In Ghidra, the CodeBrowser takes the left side when you open a program. Log: "%LOG%"
+call "%ROOT%Ghidra.cmd"
+if defined PROG call "%ROOT%%DBG%.cmd" "%PROG%"
+if not defined PROG call "%ROOT%%DBG%.cmd"
+if defined WITHATLAS call "%ROOT%Atlas.cmd"
+start "" /min powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "%ROOT%data\arrange-windows.ps1" -Layout %LAYOUT% -Debugger %DBG% -Log "%LOG%"
+exit /b 0
+:missing
+>>"%LOG%" echo ERROR: a part is missing.
+echo A part of the kit is missing (Ghidra.cmd, %DBG%.cmd, Atlas.cmd or data\arrange-windows.ps1). Run Build-PortableRE.ps1 again.
+pause
+exit /b 1
+:arrange_failed
+echo The window arranger did not start. Details: "%LOG%"
+if /i "%MODE%"=="check" exit /b 1
+pause
+exit /b 1
+:check_done
+>>"%LOG%" echo /check: not starting anything.
+exit /b 0
+'@).Replace('__MARKER__', $LauncherMarker).Replace('__NAME__', 'Workbench'))
 
     # Remember the lab folder of the repo this script is in, so Devkit.cmd can open the shell there.
     # It's a plain setting (edit it freely), not a path baked into a launcher; if the folder is
@@ -473,8 +751,10 @@ set "LAB=%ROOT%lab"
 :lab_ok
 cd /d "%LAB%"
 >>"%LOG%" echo LAB=%CD%
-set "PATH=%ROOT%__DEVKIT__\bin;%PATH%"
+rem The toolbox's command-line tools come after the compiler: python, floss, capa and diec.
+set "PATH=%ROOT%__DEVKIT__\bin;%ROOT%python;%ROOT%floss;%ROOT%capa;%ROOT%die;%PATH%"
 >>"%LOG%" echo toolchain: %ROOT%__DEVKIT__\bin
+>>"%LOG%" echo toolbox on PATH: python, floss, capa, diec
 "%ROOT%__DEVKIT__\bin\gcc.exe" --version >>"%LOG%" 2>&1
 >>"%LOG%" echo gcc --version exit code: %ERRORLEVEL%
 if /i "%MODE%"=="check" goto check_done
@@ -546,4 +826,10 @@ Write-Host "  x64dbg.cmd   - 64-bit debugger (x32dbg.cmd for 32-bit)"
 Write-Host "  Devkit.cmd   - GCC shell opened in the repo's lab folder (see data\lab-path.txt); run 'make' there"
 Write-Host "  Devkit32.cmd - the same with the 32-bit GCC (w64devkit32), for 32-bit programs"
 Write-Host "  Atlas.cmd    - the Note Atlas: your analysis notes in the browser, saved as JSON in notes\"
+Write-Host "  Workbench.cmd - Ghidra and x64dbg side by side (/32 for x32dbg, /atlas adds the Note Atlas)"
+Write-Host "  ImHex.cmd, DIE.cmd, PE-bear.cmd, ProcMon.cmd, ProcExp.cmd - the analysis toolbox"
+Write-Host "                 (FLOSS, capa and Python run from the Devkit.cmd shell: floss, capa, python)"
 Write-Host "  logs\        - each launcher logs to logs\<name>.log; any launcher takes /check to test it without starting anything"
+if ($script:Missing.Count -gt 0) {
+    Write-Warning "Not installed this time: $($script:Missing -join ', '). Run the script again to add them."
+}

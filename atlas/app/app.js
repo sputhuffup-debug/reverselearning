@@ -152,7 +152,7 @@ function blankProgram(name, extra) {
 function migrate(doc) {
   doc.tags = Array.isArray(doc.tags) ? doc.tags : [];
   doc.target = Object.assign({ file: '', size: '', sha256: '', date: '', analyst: '', goal: '', imageBase: '0x140000000', kind: '', machine: '', subsystem: '', entry: '', timestamp: '', runtimeBase: '' }, doc.target || {});
-  doc.triage = Object.assign({ kind: '', sections: '', packed: 'unsure', packedWhy: '', imports: '', strings: '', firstRun: '' }, doc.triage || {});
+  doc.triage = Object.assign({ kind: '', identified: '', sections: '', packed: 'unsure', packedWhy: '', imports: '', capabilities: '', strings: '', firstRun: '', activity: '' }, doc.triage || {});
   doc.answer = Object.assign({ text: '', proof: '' }, doc.answer || {});
   for (const s of SECTIONS) if (s.table && !Array.isArray(doc[s.id])) doc[s.id] = [];
   for (const k of ['listings', 'journal', 'evidence', 'flows', 'frames', 'switches', 'structs', 'enums']) if (!Array.isArray(doc[k])) doc[k] = [];
@@ -518,9 +518,12 @@ function sectionBody(sec) {
         h('span', { class: 'hint' }, 'Fills in the size, hash, kind, sections and imports from the .exe. The file stays on your PC.'))];
     case 'triage': return [kv(d.triage, [
       ['kind', 'Kind', 'text', { placeholder: 'PE32 or PE32+; console or window; .exe or .dll' }],
+      ['identified', 'Identified as', 'text', { placeholder: 'What Detect It Easy says: compiler, linker, packer (a signature is a clue)' }],
       ['sections', 'Sections', 'area', { placeholder: 'Anything unusual: names, W+X, size in file versus memory, entry point' }],
       ['packed', 'Packed?', 'select', { options: ['unsure', 'no', 'yes'] }], ['packedWhy', 'Why', 'area', { placeholder: 'Entropy, few imports, odd sections…' }],
-      ['imports', 'Imports that matter', 'area'], ['strings', 'Strings that matter', 'area'], ['firstRun', 'First run', 'area', { placeholder: 'Input, output, exit code' }]])];
+      ['imports', 'Imports that matter', 'area'], ['capabilities', 'Capabilities', 'area', { placeholder: 'What capa found in the program\'s own code, with addresses (capa -v)' }],
+      ['strings', 'Strings that matter', 'area', { placeholder: 'Including stack and decoded strings from FLOSS' }], ['firstRun', 'First run', 'area', { placeholder: 'Input, output, exit code' }],
+      ['activity', 'What it touches', 'area', { placeholder: 'Files, registry keys and processes, from a run under Process Monitor' }]])];
     case 'evidence': return evidenceBody();
     case 'flows': return flowsBody();
     case 'listings': return listingsBody();
@@ -992,9 +995,11 @@ function toMarkdown(d) {
     ['Kind', [d.target.kind, d.target.machine, d.target.subsystem].filter(Boolean).join(', ')], ['Image base', code(d.target.imageBase)], ['Entry point (RVA)', code(d.target.entry)]].filter(r => r[1]));
   L.push('## Triage', '');
   const t = d.triage;
-  L.push('- **Kind:** ' + (t.kind || ''), '- **Sections:** ' + (t.sections || ''), '- **Packed?** ' + t.packed + (t.packedWhy ? ', ' + t.packedWhy : ''),
+  L.push('- **Kind:** ' + (t.kind || ''), ...(t.identified ? ['- **Identified as:** ' + t.identified] : []), '- **Sections:** ' + (t.sections || ''), '- **Packed?** ' + t.packed + (t.packedWhy ? ', ' + t.packedWhy : ''),
     '- **Imports that matter:** ' + (t.imports || d.imports.filter(i => i.matters).map(i => '`' + i.name + '`').join(', ')),
-    '- **Strings that matter:** ' + (t.strings || d.strings.map(s => '"' + s.text + '"').join(', ')), '- **First run:** ' + (t.firstRun || ''), '');
+    ...(t.capabilities ? ['- **Capabilities:** ' + t.capabilities] : []),
+    '- **Strings that matter:** ' + (t.strings || d.strings.map(s => '"' + s.text + '"').join(', ')), '- **First run:** ' + (t.firstRun || ''),
+    ...(t.activity ? ['- **What it touches:** ' + t.activity] : []), '');
   if (d.sections.length) { L.push('### Sections', ''); tbl(['Name', 'RVA', 'Size in memory', 'Size in file', 'File offset', 'Perms', 'Entropy', 'Note'], d.sections.map(s => [code(s.name), code(s.va), s.vsize, s.rawSize, s.rawOffset, s.perms, s.entropy, s.note])); }
   const imp = d.imports.filter(i => i.matters);
   if (imp.length) { L.push('### Imports that matter', ''); tbl(['DLL', 'Function', 'Why it matters'], imp.map(i => [i.dll, code(i.name), i.note])); }

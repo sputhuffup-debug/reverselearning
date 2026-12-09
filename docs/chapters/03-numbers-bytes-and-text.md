@@ -4,7 +4,7 @@ This chapter shows how numbers, text and raw bytes look inside a program, and ho
 
 Every later chapter uses this. Addresses, constants, x64dbg's dump pane and the XOR that hides the key in [Chapter 9](09-capstone-solve-and-patch-ex3.md)'s `ex3` are all hex and bytes. Reading them without a calculator makes every other step faster.
 
-**Time:** about 1.75 hours (35 minutes reading, 70 minutes hands-on), plus 70 minutes of labs. **Before this chapter:** [Chapter 2](02-approaching-an-unknown-program.md). **Programs:** `bin/ch02/sample.exe` from Chapter 2, small programs you write in `~/scratch`, and the labs' programs in `lab/ch03`, built with `make ch03`.
+**Time:** about 2 hours (35 minutes reading, 85 minutes hands-on), plus 70 minutes of labs. **Before this chapter:** [Chapter 2](02-approaching-an-unknown-program.md). **Programs:** `bin/ch02/sample.exe` from Chapter 2, small programs you write in `~/scratch`, and the labs' programs in `lab/ch03`, built with `make ch03`.
 
 All the exercises run in the Devkit shell (`RE-Portable\Devkit.cmd`), which starts in the repo's `lab` folder. The exercises never change the files in `lab/`; anything you write goes in `~/scratch`, as in Chapter 2.
 
@@ -14,7 +14,7 @@ Reverse engineering tools show you bytes, not variables. A hex dump, a debugger'
 
 This is also how you follow a pointer through memory, and how you recover text that a program hides with XOR. Both come up in almost every debugger session.
 
-**New terms:** [hexadecimal](../glossary.md#hexadecimal), [hex dump](../glossary.md#hex-dump), [little-endian](../glossary.md#endianness), [two's complement](../glossary.md#twos-complement), [sign extension](../glossary.md#sign-extension), [dword](../glossary.md#dword), [dereference](../glossary.md#dereference), [ASCII](../glossary.md#ascii), [wide string](../glossary.md#wide-string), [XOR](../glossary.md#xor)
+**New terms:** [hexadecimal](../glossary.md#hexadecimal), [hex dump](../glossary.md#hex-dump), [little-endian](../glossary.md#endianness), [two's complement](../glossary.md#twos-complement), [sign extension](../glossary.md#sign-extension), [dword](../glossary.md#dword), [dereference](../glossary.md#dereference), [ASCII](../glossary.md#ascii), [wide string](../glossary.md#wide-string), [XOR](../glossary.md#xor), [hex editor](../glossary.md#hex-editor), [data inspector](../glossary.md#data-inspector)
 
 ## Three ways to write a number
 
@@ -33,7 +33,7 @@ To convert hex to decimal, multiply each digit by its place value: 1, 16, 256, 4
 
 To convert hex to binary, replace each hex digit with its four bits from the table. `0xB6` is `1011 0110`. To go back, split the bits into groups of four from the right.
 
-You don't need to do this by hand often. Windows Calculator has a Programmer mode, and in Python `hex(182)` gives `'0xb6'` and `int("b6", 16)` gives `182`. In Ghidra, right-click a number to switch between hex and decimal. The Devkit shell can do it too, as the next exercise shows.
+You don't need to do this by hand often. Windows Calculator has a Programmer mode, and in Python, which the kit has in the Devkit shell, `hex(182)` gives `'0xb6'` and `int("b6", 16)` gives `182`. In Ghidra, right-click a number to switch between hex and decimal. The Devkit shell can do it too, as the next exercise shows.
 
 ## Exercise 3.1: Hex in the shell (10 min)
 
@@ -55,6 +55,18 @@ printf '%x\n' $((0x41 ^ 0x20))
 **If it doesn't match.** "Syntax error" or "command not found" means you are in an ordinary Command Prompt, not the Devkit shell. Open `Devkit.cmd`.
 
 **Why it matters.** You will convert numbers many times a day. A shell is always open, and checking one value takes seconds.
+
+**The same in Python.** The Devkit shell also runs the kit's Python. Type `python` to get its prompt (`>>>`), and try the same conversions:
+
+```python
+0xB6              # 182
+hex(182)          # '0xb6'
+0b00101010        # 42
+hex(0x41 ^ 0x20)  # '0x61'
+exit()
+```
+
+`python -c "print(hex(182))"` runs one line without the prompt. Python's numbers never overflow, which matters later: to copy a 32-bit register, mask with `& 0xFFFFFFFF`. The course uses Python for sums, decoding and keygens from here on.
 
 ## Why reverse engineering uses hex
 
@@ -134,7 +146,7 @@ Two's complement means addition and subtraction work the same for signed and uns
 
 The same applies when a small value is widened. **Sign extension** copies the top bit into the new bytes, so the byte `0xFF` (-1) becomes the dword `0xFFFFFFFF` (still -1). **Zero extension** fills with zeros, so `0xFF` (255) becomes `0x000000FF`. GCC on Windows treats plain `char` as signed.
 
-## Exercise 3.2: Sizes, byte order and signs in your own program (25 min)
+## Exercise 3.2: Sizes, byte order and signs in your own program (30 min)
 
 You will write globals with known values, then find their bytes in the built program. `objdump -s` prints a section's raw bytes in the same layout as a dump pane. The same program prints a few bit patterns both as signed and as unsigned numbers.
 
@@ -185,6 +197,8 @@ You will write globals with known values, then find their bytes in the built pro
    echo $(( (0xFFFFFFFE ^ 0xFFFFFFFF) + 1 ))
    ```
 
+6. Now check your readings in a hex editor. Start `ImHex.cmd` and open `bytes.exe` from your scratch folder (`C:\Users\<you>\scratch` from Windows; `cd ~/scratch && pwd -W` in the Devkit shell prints it). Search for the hex bytes `78 56 34 12` (Ctrl+F), and click the first of them. The **Data Inspector** panel reads the bytes at the cursor every way at once. Find the 32-bit unsigned value, and switch its byte order between little and big endian. Then click the first `FF` after it, and compare the signed and unsigned 32-bit values.
+
 **What you should see.** The first line printed is `char 1, short 2, int 4, long 4, long long 8, pointer 8`. The next two show one bit pattern printed two ways. The last two show sign extension and zero extension of the same byte, `0x80`. The full output is in the [Answer key](#answer-key).
 
 The `.data` dump starts with your globals. This is a MinGW GCC 13 build; the kit's GCC 16.2 puts the sections at other addresses, so yours differ:
@@ -203,7 +217,9 @@ Contents of section .data:
 - `long 8` means you built with a Linux compiler. The Devkit's `gcc` targets Windows.
 - The shell's arithmetic is 64-bit, so `echo $((0xFFFFFFFE))` prints 4294967294, never -2. Only a 32-bit type such as `int` makes that pattern negative.
 
-**Why it matters.** A value like `0xFFFFFFFB` in Ghidra or x64dbg is usually -5, a count or an error code, not a huge number. The program's instructions tell you which reading is right.
+In ImHex (step 6), the Data Inspector shows `305419896` (`0x12345678`) for the little-endian 32-bit value, and `2018915346` (`0x78563412`) once you switch to big endian. At the `FF FF FF FF`, the signed 32-bit value is `-1` and the unsigned one `4294967295`. ImHex's panel names change a little between versions; look for `uint32_t` and `int32_t`.
+
+**Why it matters.** A value like `0xFFFFFFFB` in Ghidra or x64dbg is usually -5, a count or an error code, not a huge number. The program's instructions tell you which reading is right. A hex editor's data inspector shows every reading side by side, so you can pick the one the code uses.
 
 Gaps of zeros between values are normal too. `small` takes 2 bytes, and then the compiler leaves zeros so that `big` starts at an address divisible by 8. You will see this padding in every struct in [Chapter 19](19-structs-arrays-and-pointers.md).
 
@@ -402,7 +418,7 @@ print(bytes(b ^ 0x5A for b in data))   # b'Hi!'
 
 If you know one original byte, you can also find the key: `key = stored ^ original`. [Chapter 9](09-capstone-solve-and-patch-ex3.md)'s `ex3` hides its key this way, and Exercise 9.1 asks you to undo it.
 
-## Exercise 3.5: Hide a string, then find it again (15 min)
+## Exercise 3.5: Hide a string, then find it again (20 min)
 
 You will build a program that hides two words with XOR, check that a strings search misses them, and recover them from the bytes.
 
@@ -438,12 +454,14 @@ You will build a program that hides two words with XOR, check that a strings sea
 3. Decode the first three stored bytes by hand with the key `0x5A`, using the shell and the ASCII table: `printf '%x\n' $((0x32 ^ 0x5A))`.
 4. Pretend you don't know the key. The text starts with `h` (`0x68`). Work out the key from the first stored byte alone.
 5. Run `./xor.exe` to check your decoding.
+6. Decode all 12 bytes at once in Python, as in [XOR](#xor) above: `python -c "print(bytes(b ^ 0x5A for b in bytes.fromhex('32333e3e3f347a3d283f3f34')))"`.
+7. Run `floss xor.exe`. Its static strings show the same odd `23>>?4z=(??4` as `strings`. Then look in its stack, tight and decoded parts: FLOSS emulates the loop in `main`, and may recover the hidden text without running the program.
 
-**What you should see.** The first search prints nothing. The second prints `23>>?4z=(??4`: the stored bytes happen to be printable, but they mean nothing. The `.rdata` dump shows the same 12 bytes, `32333e3e 3f347a3d 283f3f34`. Step 4 gives `0x32 ^ 0x68 = 0x5a`. The decoded text is in the [Answer key](#answer-key).
+**What you should see.** The first search prints nothing. The second prints `23>>?4z=(??4`: the stored bytes happen to be printable, but they mean nothing. The `.rdata` dump shows the same 12 bytes, `32333e3e 3f347a3d 283f3f34`. Step 4 gives `0x32 ^ 0x68 = 0x5a`. Step 6 prints the decoded text as a Python `bytes` value, `b'...'`. In step 7, FLOSS usually lists the decoded text as a tight or stack string, because the loop builds it in a buffer on the stack; whether it does depends on the FLOSS version and the compiler's code, so check by hand either way. The decoded text is in the [Answer key](#answer-key).
 
 **If it doesn't match.** If the second search finds nothing, look in the `objdump` output instead. With another compiler the bytes may sit elsewhere in `.rdata`; search for `3e3e`.
 
-**Why it matters.** "A string I expected is missing" is a common first clue in triage. A short run of odd printable bytes in `.rdata`, and a loop with an XOR in the code, are the next two.
+**Why it matters.** "A string I expected is missing" is a common first clue in triage. A short run of odd printable bytes in `.rdata`, and a loop with an XOR in the code, are the next two. FLOSS automates the search for the third; when it finds nothing, the decoder is still yours to find.
 
 ## In the Note Atlas
 
@@ -453,6 +471,8 @@ The Note Atlas's **Tools** page (`Atlas.cmd`) has a calculator for each idea in 
 - **Byte order:** bytes copied from a dump, read as a little-endian (and big-endian) value, such as the pointers in Exercise 3.3.
 - **Text and bytes:** the ASCII and UTF-16LE bytes of a string, and the text in a run of bytes.
 - **XOR:** data XORed with a repeating key, as in Exercise 3.5.
+
+Two kit tools do the same work on real files: **ImHex** (`ImHex.cmd`) shows any file's bytes with a Data Inspector that reads the bytes at the cursor as every size, sign and byte order at once, and **Python** (`python` in the Devkit shell) does the sums and the decoding when there are too many bytes to do by hand.
 
 ## Labs
 
@@ -589,10 +609,10 @@ Try each exercise before you look here. Addresses depend on your compiler, so th
 | Exercise | Answer |
 | --- | --- |
 | 3.1 | `182`, `b6`, `42`, `0xCAFE00FF`, `97`, `61`. 97 is `0x61`, the letter `a` |
-| 3.2 | Output: `char 1, short 2, int 4, long 4, long long 8, pointer 8`, then `minus_one: -1 4294967295 ffffffff`, `b: -2 4294967294 fffffffe`, `c widened: -128 ffffff80` and `d widened: 128 80`. `magic` is `78 56 34 12`, `minus_one` is `ff ff ff ff`, `small` (-5) is `fb ff` followed by padding, `big` is `88 77 66 55 44 33 22 11`, and `where` holds the 8-byte address of `"here"` in `.rdata` (`0x140009000` in the GCC 13 build, read from `00 90 00 40 01 00 00 00`). Step 5 prints `fffffffe` and `2` |
+| 3.2 | Output: `char 1, short 2, int 4, long 4, long long 8, pointer 8`, then `minus_one: -1 4294967295 ffffffff`, `b: -2 4294967294 fffffffe`, `c widened: -128 ffffff80` and `d widened: 128 80`. `magic` is `78 56 34 12`, `minus_one` is `ff ff ff ff`, `small` (-5) is `fb ff` followed by padding, `big` is `88 77 66 55 44 33 22 11`, and `where` holds the 8-byte address of `"here"` in `.rdata` (`0x140009000` in the GCC 13 build, read from `00 90 00 40 01 00 00 00`). Step 5 prints `fffffffe` and `2`. In ImHex, `78 56 34 12` reads as `305419896` (`0x12345678`) little-endian and `0x78563412` big-endian; `FF FF FF FF` is `-1` signed and `4294967295` unsigned |
 | 3.3 | 1. `p` holds `0x14FE1C`; `*p` is `39 05 00 00`, `0x539`, which is 1337. 2. `name` holds `0x14FE30`, where `41 64 61 00` is the string `"Ada"`. 3. `scores[2]` is at `0x14FE10 + 2 × 4 = 0x14FE18` and holds `0x1E`, 30. 4. `q` holds `0x14FE14`, the address of `scores[1]`; `*q` is 20 and `*(q + 1)` is `scores[2]`, 30. 5. A `char *` reads one byte, `0x39`: 57, the character `'9'`. 6. `pp` holds `0x14FE00`, the address of `p`; `*pp` is `p` itself, `0x14FE1C`; `**pp` is 1337 |
 | 3.4 | "Config line: " ends with the `00` 13 bytes in (offset `+0xd` from the start of `.rdata`). The next bytes, `0d 0a 00`, are `"\r\n"`, the set of characters `strcspn` cuts at. In the GCC 13 build, `channel` starts at `0x140009038` and `stable` at `0x14000904d`. Your build may place them at other addresses |
-| 3.5 | The key from Step 4 is `0x68 ^ 0x32 = 0x5A`. The first three bytes decode to `0x68 0x69 0x64`, `hid`. The program prints `hidden green` |
+| 3.5 | The key from Step 4 is `0x68 ^ 0x32 = 0x5A`. The first three bytes decode to `0x68 0x69 0x64`, `hid`. The program prints `hidden green`, and Step 6 prints `b'hidden green'` |
 | Lab 3A | The 16 stored bytes start `50 56 5B 52 1A`; the key is `0x37` (`0x1A ^ 0x2D`), and the code is `gale-at-midnight`. [walkthrough](../../lab/solutions/ch03/labs.md#lab-3a-the-lighthouse-signal-code) |
 | Lab 3B | Twelve 2-byte readings; `00 80` (-32768) marks an offline hour and is skipped. The lowest reading is `D5 FF`, `0xFFD5`, which is `-43` (not 65493). [walkthrough](../../lab/solutions/ch03/labs.md#lab-3b-the-weather-station-logger) |
 | Beyond | See [lab/solutions/ch03/extra-credit.md](../../lab/solutions/ch03/extra-credit.md) |
@@ -624,6 +644,9 @@ A study guide for this chapter. Read it before you move on, and come back to it 
 - **Spot a pointer.** An 8-byte value near `0x140000000` is likely an address inside the program. Follow it to see what it points at, such as a string.
 - **Hidden text clues.** An expected string missing from `strings`, a short run of odd printable bytes in `.rdata`, and a loop with an XOR in the code.
 - **Note Atlas Tools page.** The **Number converter**, **Byte order**, **Text and bytes** and **XOR** calculators check what you work out by hand.
+- **ImHex's Data Inspector.** Click a byte in `ImHex.cmd` and read it as every integer size, signed and unsigned, little- and big-endian, at once. Ctrl+F finds a byte pattern, Ctrl+G jumps to an offset.
+- **Python in the Devkit shell.** `python` for a prompt, `python -c "..."` for one line. `hex()`, `int(text, 16)`, `bytes.fromhex()` and `bytes(b ^ key for b in data)` cover this chapter; mask with `& 0xFFFFFFFF` to act like a 32-bit register.
+- **FLOSS for hidden text.** `floss program.exe` lists stored strings, then stack, tight and decoded strings it recovers by emulating the code. A hit is a lead to the decoder, not the end of the search.
 
 ### The context
 

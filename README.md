@@ -12,7 +12,7 @@ A beginner's course in reverse engineering Windows programs, and a portable lab 
 
 **What you'll analyze.** Only the course's own practice programs: small, harmless C programs built for each chapter (password and serial checks, decoders, data structures, a few blind checkpoints). You build them yourself from source in `lab/`, so you can check every finding afterwards.
 
-**Which tools.** Ghidra (disassembler and decompiler), x64dbg (debugger), the GCC toolchain from w64devkit, and the Note Atlas for your notes. The kit installs all of them into one folder; nothing is installed on Windows.
+**Which tools.** Ghidra (disassembler and decompiler), x64dbg (debugger), the GCC toolchain from w64devkit, and the Note Atlas for your notes, plus the toolbox analysts keep around them: Detect It Easy, PE-bear, FLOSS, capa, Process Monitor, Process Explorer, ImHex, Python and the ScyllaHide plugin. The kit installs all of them into one folder; nothing is installed on Windows. [The toolbox](docs/toolbox.md) says what each is for.
 
 **How to start.**
 
@@ -41,7 +41,8 @@ Two parts of this repo do different jobs:
 - **x64dbg** (latest snapshot)
 - **w64devkit**, a portable GCC toolchain for compiling the practice programs, in 64-bit (`w64devkit\`) and 32-bit (`w64devkit32\`) builds
 - **Note Atlas**, the course's note-keeping app: your analysis notes in the browser, saved as JSON in `notes\` (see [atlas/README.md](atlas/README.md))
-- Launchers: `Ghidra.cmd`, `x64dbg.cmd`, `x32dbg.cmd`, `Devkit.cmd` (64-bit GCC), `Devkit32.cmd` (32-bit GCC), `Atlas.cmd` (Note Atlas)
+- **The toolbox**, each from its publisher's latest release: **ImHex** (hex editor, NoGPU build), **Detect It Easy** (file identification), **PE-bear** (PE viewer), **FLOSS** (strings, including decoded ones), **capa** (capabilities), **Python** (the official embeddable package), **Process Monitor** and **Process Explorer** (Sysinternals, checked against Microsoft's signature) and **ScyllaHide** (an x64dbg plugin). If one of these downloads fails, the build warns and carries on; run it again to add it.
+- Launchers: `Ghidra.cmd`, `x64dbg.cmd`, `x32dbg.cmd`, `Devkit.cmd` (64-bit GCC, with `python`, `floss`, `capa` and `diec` on the PATH), `Devkit32.cmd` (32-bit GCC), `Atlas.cmd` (Note Atlas), `Workbench.cmd` (Ghidra and the debugger side by side), `ImHex.cmd`, `DIE.cmd`, `PE-bear.cmd`, `ProcMon.cmd` and `ProcExp.cmd`
 
 Nothing is installed on the system. You can move the folder to another drive or PC, and Ghidra's settings stay inside it.
 

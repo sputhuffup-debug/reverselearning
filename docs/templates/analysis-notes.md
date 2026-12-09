@@ -15,11 +15,14 @@ Copy this file once per program. Record addresses as offsets from the image base
 ## Triage
 
 - **Kind:** PE32 or PE32+; console or window; `.exe` or `.dll`.
+- **Identified as** (Detect It Easy: compiler, linker, packer):
 - **Sections:** anything unusual (names, W+X, size in file versus memory, entry point).
 - **Packed?** yes / no / unsure, and why.
 - **Imports that matter** (leave out runtime noise):
-- **Strings that matter:**
+- **Capabilities** (capa, in the program's own code):
+- **Strings that matter** (including FLOSS's stack and decoded strings):
 - **First run** (input, output, exit code):
+- **What it touches** (files, registry, processes, from Process Monitor):
 
 ## Functions
 

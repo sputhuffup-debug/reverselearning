@@ -64,6 +64,7 @@ Parts 7 (Programs and Windows: C++, the PE format, DLLs, 32-bit code, the debugg
 
 ## Also useful
 
+- [The toolbox](../toolbox.md): every program in the kit (Detect It Easy, PE-bear, FLOSS, capa, Process Monitor, Process Explorer, ImHex, Python, ScyllaHide and the side-by-side `Workbench.cmd`), the question each one answers, and the chapter that first uses it.
 - [Ghidra reference](../ghidra-reference.md) and [x64dbg reference](../x64dbg-reference.md): every tool feature the course teaches, with the chapter that covers it.
 - [Glossary](../glossary.md): short definitions of every term the course uses, with the chapter that teaches it. Also searchable in the Note Atlas.
 - [Compiler idioms](../idioms.md): instruction patterns you will see again and again, and what they usually mean.

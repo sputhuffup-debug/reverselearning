@@ -79,9 +79,17 @@ Write-Host "Kit layout ($Kit)"
 foreach ($f in @('ghidra\ghidraRun.bat', 'ghidra\support\analyzeHeadless.bat', 'jdk\bin\java.exe',
                  'x64dbg\x64\x64dbg.exe', 'x64dbg\x32\x32dbg.exe', 'w64devkit\bin\gcc.exe', 'w64devkit32\bin\gcc.exe',
                  'Ghidra.cmd', 'x64dbg.cmd', 'x32dbg.cmd', 'Devkit.cmd', 'Devkit32.cmd', 'data\fix-ghidra-paths.ps1',
-                 'Atlas.cmd', 'atlas\Start-Atlas.ps1', 'atlas\app\index.html', 'atlas\app\app.js', 'atlas\glossary.md', 'atlas\ghidra\ExportToAtlas.java', 'notes')) {
+                 'Atlas.cmd', 'atlas\Start-Atlas.ps1', 'atlas\app\index.html', 'atlas\app\app.js', 'atlas\glossary.md', 'atlas\ghidra\ExportToAtlas.java', 'notes',
+                 'Workbench.cmd', 'data\arrange-windows.ps1', 'ImHex.cmd', 'DIE.cmd', 'PE-bear.cmd', 'ProcMon.cmd', 'ProcExp.cmd',
+                 'die\die.exe', 'die\diec.exe', 'pe-bear\PE-bear.exe', 'floss\floss.exe', 'capa\capa.exe', 'python\python.exe',
+                 'sysinternals\Procmon64.exe', 'sysinternals\procexp64.exe')) {
     Write-Result (Test-Path -LiteralPath (Join-Path $Kit $f)) "exists: $f"
 }
+$imhex = @('imhex\imhex-gui.exe', 'imhex\imhex.exe') | Where-Object { Test-Path -LiteralPath (Join-Path $Kit $_) }
+Write-Result (@($imhex).Count -gt 0) 'exists: imhex\imhex-gui.exe or imhex\imhex.exe'
+$scylla = @(Get-ChildItem -LiteralPath (Join-Path $Kit 'x64dbg\x64\plugins') -Filter '*Scylla*.dp64' -ErrorAction SilentlyContinue)
+$scylla32 = @(Get-ChildItem -LiteralPath (Join-Path $Kit 'x64dbg\x32\plugins') -Filter '*Scylla*.dp32' -ErrorAction SilentlyContinue)
+Write-Result ($scylla.Count -gt 0 -and $scylla32.Count -gt 0) 'ScyllaHide is in x64dbg\x64\plugins and x64dbg\x32\plugins' "(dp64: $($scylla.Count), dp32: $($scylla32.Count))"
 
 # The bundled JDK must be at least the version Ghidra declares.
 $appProps = Join-Path $Kit 'ghidra\Ghidra\application.properties'
@@ -146,12 +154,18 @@ Write-Result ($g.Code -eq 0) 'Ghidra.cmd /check exits 0' "(exit $($g.Code): $($g
 Write-Result ($g.Log -match '==== Ghidra\.cmd ') 'Ghidra.cmd writes logs\Ghidra.log' "(log: $($g.Log))"
 Write-Result ($g.Log -match 'fix-ghidra-paths\.ps1 exit code: 0') 'Ghidra.cmd logs a clean path fix' "(log: $($g.Log))"
 Write-Result ($g.Log -match 'java -version exit code: 0' -and $g.Log -match 'version "') 'Ghidra.cmd logs the Java check' "(log: $($g.Log))"
-foreach ($l in 'x64dbg', 'x32dbg', 'Devkit', 'Devkit32') {
+foreach ($l in 'x64dbg', 'x32dbg', 'Devkit', 'Devkit32', 'ImHex', 'DIE', 'PE-bear', 'ProcMon', 'ProcExp') {
     $c = Invoke-Launcher $l
     Write-Result ($c.Code -eq 0 -and $c.Log -match "==== $l\.cmd ") "$l.cmd /check exits 0 and logs to logs\$l.log" "(exit $($c.Code): $($c.Output)`n$($c.Log))"
 }
 $d = Invoke-Launcher 'Devkit'
 Write-Result ($d.Log -match 'gcc --version exit code: 0') 'Devkit.cmd /check finds the compiler' "(log: $($d.Log))"
+Write-Result ($d.Log -match 'toolbox on PATH: python, floss, capa, diec') 'Devkit.cmd puts the toolbox on PATH' "(log: $($d.Log))"
+foreach ($wb in @(@{ Args = @(); Expect = 'layout=halves' }, @{ Args = @('/32', '/atlas'); Expect = 'debugger=x32dbg layout=thirds' })) {
+    $w = Invoke-Launcher 'Workbench' $wb.Args
+    Write-Result ($w.Code -eq 0 -and $w.Log -match [regex]::Escape($wb.Expect)) "Workbench.cmd /check $($wb.Args -join ' ') exits 0 ($($wb.Expect))" "(exit $($w.Code): $($w.Output)`n$($w.Log))"
+    Write-Result ($w.Log -match 'arrange: check: work area \d+x\d+' -and $w.Log -match 'arrange-windows.ps1 -Check exit code: 0') "Workbench.cmd /check $($wb.Args -join ' ') loads the window arranger" "(log: $($w.Log))"
+}
 $a = Invoke-Launcher 'Atlas'
 Write-Result ($a.Code -eq 0 -and $a.Log -match "==== Atlas\.cmd ") 'Atlas.cmd /check exits 0 and logs to logs\Atlas.log' "(exit $($a.Code): $($a.Output)`n$($a.Log))"
 Write-Result ($a.Log -match 'Start-Atlas.ps1 -Check exit code: 0' -and $a.Log -match 'port \d+ is free') 'Atlas.cmd /check runs the server check' "(log: $($a.Log))"
@@ -243,7 +257,10 @@ try {
 # Each lab\chNN\Makefile lists its programs (PROGS = name:source ...); each chapter's answers are in
 # lab\solutions\chNN\checks.psd1. Every program must be built and have at least one check.
 $exes = @{}
-$py = Get-Command python -ErrorAction SilentlyContinue
+# Keygens run with the kit's Python (python\python.exe), as a student runs them from Devkit.cmd.
+$py = $null
+if (Test-Path -LiteralPath (Join-Path $Kit 'python\python.exe')) { $py = @{ Source = (Join-Path $Kit 'python\python.exe') } }
+else { $py = Get-Command python -ErrorAction SilentlyContinue }
 foreach ($chDir in Get-ChildItem -LiteralPath $LabSource -Directory | Where-Object { $_.Name -match '^ch\d+$' -and (Test-Path -LiteralPath (Join-Path $_.FullName 'Makefile')) } | Sort-Object { [int]($_.Name -replace '\D', '') }) {
     $ch = $chDir.Name
     Write-Host "Practice programs: $ch"
@@ -289,6 +306,25 @@ foreach ($jf in @(Get-ChildItem -LiteralPath (Join-Path $LabSource 'solutions') 
         if (-not (Test-Path -LiteralPath $src)) { Write-Result $false "java $($c.Name)" "(missing $src)"; continue }
         Test-Program "java $($c.Name)" $javaExe @($c.Input) $c.Exit $c.Expect (@($src) + @($c.Args))
     }
+}
+
+# --- the toolbox's command-line tools on a practice program ---------------------
+# The same commands Chapters 1 and 2 have a student run from Devkit.cmd.
+$first = $exes['ch01/first']
+if ($first) {
+    Write-Host "Toolbox command-line tools (on ch01/first.exe)"
+    $r = Invoke-Program (Join-Path $Kit 'python\python.exe') @() -Arguments @('-c', '"print(6*7)"') -TimeoutSec 60
+    Write-Result ($r.Code -eq 0 -and $r.Output -eq '42') 'python runs' "(exit $($r.Code): $($r.Output))"
+    # DIE's MinGW signature often misses the kit's stripped GCC builds (Chapter 2 teaches this), so
+    # only the file type is expected; --showdatabase proves the signatures were found and loaded.
+    $r = Invoke-Program (Join-Path $Kit 'die\diec.exe') @() -Arguments @("`"$first`"") -TimeoutSec 120
+    Write-Result ($r.Code -eq 0 -and $r.Output -match 'PE64') 'diec identifies a 64-bit PE file' "(exit $($r.Code): $($r.Output))"
+    $r = Invoke-Program (Join-Path $Kit 'die\diec.exe') @() -Arguments @('--showdatabase') -TimeoutSec 120
+    Write-Result ($r.Code -eq 0 -and $r.Output -match 'Main database:' -and $r.Output -match '(?m):\s*[1-9]\d*\s*$') 'diec loads its signature database' "(exit $($r.Code): $($r.Output.Substring(0, [Math]::Min(1500, $r.Output.Length))))"
+    $r = Invoke-Program (Join-Path $Kit 'floss\floss.exe') @() -Arguments @('--only', 'static', '--', "`"$first`"") -TimeoutSec 300
+    Write-Result ($r.Code -eq 0 -and $r.Output -match 'Unlocked: you reversed your first program') 'floss finds the program''s strings' "(exit $($r.Code): $($r.Output.Substring(0, [Math]::Min(2000, $r.Output.Length))))"
+    $r = Invoke-Program (Join-Path $Kit 'capa\capa.exe') @() -Arguments @("`"$first`"") -TimeoutSec 600
+    Write-Result ($r.Code -eq 0 -and $r.Output -match 'sha256') 'capa analyzes the program' "(exit $($r.Code): $($r.Output.Substring(0, [Math]::Min(2000, $r.Output.Length))))"
 }
 
 # --- Ghidra headless import (optional, takes a minute or two) -------------------

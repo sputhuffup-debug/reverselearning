@@ -27,7 +27,7 @@ powershell -ExecutionPolicy Bypass -File .\atlas\Start-Atlas.ps1 [-Notes D:\note
 | Part | Chapter | What it holds |
 | --- | --- | --- |
 | Target | 2 | File, size, SHA-256, date, analyst, goal, and the PE facts: kind, machine, subsystem, image base, entry point |
-| Triage | 2 | Kind, sections, packed or not and why, the imports and strings that matter, the first run |
+| Triage | 2 | Kind, what Detect It Easy identifies, sections, packed or not and why, the imports, capabilities (capa) and strings (including FLOSS's decoded ones) that matter, the first run, and what it touches (Process Monitor) |
 | Sections, Imports, Strings | 2 | Tables. **Read the file** fills sections (with permissions and entropy) and imports from the `.exe`; **Pick strings** lists every ASCII and UTF-16 string, with its RVA, so you keep the ones that matter |
 | Runs | 2 | Input, output, exit code |
 | Functions | 2 | RVA, where it ends, name, purpose, **confidence** (hypothesis, supported or verified), how you know. **Revise** (↻) records a new conclusion and keeps the old one, with the reason, in the function's history |

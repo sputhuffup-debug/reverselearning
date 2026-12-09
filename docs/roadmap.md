@@ -144,7 +144,8 @@ A chapter is done when:
 | Beginner testing | Rounds with beginner, intermediate and experienced testers, per [beginner-testing.md](beginner-testing.md) | Not started |
 | Real screenshots | Annotated Ghidra and x64dbg screenshots from the lab VM, per [screenshots.md](screenshots.md), to join the layout diagrams | Not started |
 | Part 7 | Chapters 24 to 29 (adds `g++` builds, already in w64devkit) | Planned |
-| Part 8 | Chapters 30 to 35; the kit adds ScyllaHide (Chapter 32) and UPX (Chapter 34) | Planned |
+| Toolbox | ImHex, Detect It Easy, PE-bear, FLOSS, capa, Python, Process Monitor, Process Explorer and ScyllaHide in the kit, with launchers and `Workbench.cmd` (Ghidra and the debugger side by side); used from Chapter 1 ([toolbox.md](toolbox.md)) | Done |
+| Part 8 | Chapters 30 to 35; the kit adds UPX (Chapter 34) | Planned |
 
 ## Kit and repo backlog
 
@@ -164,10 +165,12 @@ Work on the kit that supports the course, in priority order.
 | Version-aware updates: `data\versions.json`, `-Update`, `-Check` | | Not started |
 | Check every chapter's Ghidra and x64dbg menus and shortcuts, and its sample outputs, against the versions the kit installs (Ghidra 12.2, x64dbg 2026.05, w64devkit GCC 16.2) | Chapters 2 to 23 | Started (Chapter 2's section list and import helper fixed) |
 | Show the repo's script folders in Ghidra's Script Manager (Script Directories), set up by `Ghidra.cmd` | Chapter 23 | Not started |
-| Portable Python in the kit (embeddable package, found through python.org, checksum verified, `Python.cmd` launcher) | Chapter 30 at the latest (Chapter 7's keygen exercise already says "Python is fine") | Not started |
-| ScyllaHide plugin for x64dbg | Chapter 32 | Not started |
+| Portable Python in the kit (embeddable package, found through python.org, SHA-256 checked when listed), on the Devkit shell's PATH | Chapter 3 | Done |
+| ScyllaHide plugin for x64dbg | Chapter 9, properly Chapter 32 | Done |
+| The toolbox: ImHex (NoGPU), Detect It Easy, PE-bear, FLOSS, capa, Process Monitor, Process Explorer; launchers, `Workbench.cmd`, CI runs `diec`, `floss`, `capa` and `python` on a lab program | Chapters 1 to 9 | Done |
+| Use the toolbox in Parts 7 and 8: PE-bear and ImHex patterns for the PE format (25) and file formats (31), Process Monitor for files and sockets (31), capa and FLOSS on crypto and obfuscation (30, 33), Detect It Easy on packers (34) | Chapters 24 to 35 | Planned |
 | UPX in the kit | Chapter 34 | Not started |
-| Optional `-IncludeRetSync` (Ghidra and x64dbg stay in step) | Any | Not started |
+| Optional `-IncludeRetSync` (Ghidra and x64dbg stay in step). Blocked: each ret-sync Ghidra build supports one Ghidra version, and none matches the kit's Ghidra; there is no prebuilt x64dbg plugin | Any | Blocked |
 
 ## Decisions
 
@@ -180,4 +183,6 @@ Work on the kit that supports the course, in priority order.
 | Ghidra scripting language | Java, taught step by step (see How scripting is taught) |
 | Note-keeping | The template, or the kit's Note Atlas: Windows PowerShell 5.1 serves a dependency-free web app on localhost, one JSON file per program; it gains parts and tools chapter by chapter |
 | Packing | Both UPX and a small custom packer written for the course |
-| Helper language (keygens, decoders, parsers) | Python; the kit adds a portable Python when the first chapter that needs it is built |
+| Helper language (keygens, decoders, parsers) | Python; the kit has the official embeddable package from Chapter 1, run from the Devkit shell |
+| Toolbox | The tools analysts keep next to the disassembler and debugger, installed from the start and introduced chapter by chapter as each one first helps; each tool's finding is a clue to confirm in the code |
+| Side by side | `Workbench.cmd` places Ghidra and the debugger with the Win32 API; no sync plugin (see ret-sync above) |

@@ -142,6 +142,14 @@ Your note: "arg1 = my input (stack), arg2 = secret (`.rdata`), arg3 = 9 = length
 
 ## Exercise 8.3: Line up the addresses in both tools (20 min)
 
+Put the two tools side by side first, so you can read one while you type in the other. Close them, then start `Workbench.cmd` with the full path of `ex2.exe`, such as:
+
+```bat
+RE-Portable\Workbench.cmd C:\RE\reverselearning\lab\bin\ch07\ex2.exe
+```
+
+Ghidra opens on the left and x64dbg, with `ex2.exe` loaded, on the right. Open `ex2.exe` from your `ch07` project in Ghidra; the CodeBrowser takes the left half when it appears. (Without the launcher: click a window and press Win+Left or Win+Right.)
+
 1. In x64dbg, open the Symbols tab and note the base address of `ex2.exe`.
 2. In Ghidra, open Window → Memory Map, click the house icon (Set Image Base), and enter that base.
 3. Pick an instruction in `make_serial` in Ghidra, press Ctrl+G in x64dbg, and go to the same address. Check that it's the same instruction.
@@ -149,7 +157,7 @@ Your note: "arg1 = my input (stack), arg2 = secret (`.rdata`), arg3 = 9 = length
 
 Restart the program and the base changes. Redo step 2 or use the offset method.
 
-**Why it matters.** You will switch tools all the time: Ghidra to read and name, x64dbg to test. Address mapping saves searching for strings at every switch.
+**Why it matters.** You will switch tools all the time: Ghidra to read and name, x64dbg to test. Address mapping saves searching for strings at every switch, and the two tools side by side save hunting for windows. Analysts usually work this way, often on two monitors; plugins such as ret-sync can even move Ghidra's cursor as you step in the debugger, but the base and the offset are what make any of it work.
 
 **What you should see.** After step 2, every Ghidra address changes to match x64dbg, and your renames and comments stay on the right instructions.
 
@@ -315,6 +323,7 @@ A study guide for this chapter. Read it before you move on, and come back to it 
 - **Follow in Dump.** Right-click a register → Follow in Dump to see what it points at. Small values such as 9 are counts or sizes, not pointers.
 - **Edit while it runs.** Double-click a register to edit it, double-click a flag to flip it, and press Space to rewrite an instruction.
 - **Set Image Base.** In Ghidra, Window → Memory Map → the house icon sets the base to the one from x64dbg's Symbols tab. A real base ends in `0000`.
+- **Side by side.** `Workbench.cmd` starts Ghidra on the left and x64dbg on the right (`/32` for x32dbg, `/atlas` adds your notes, a full path opens that program in the debugger). Win+Left and Win+Right do the same by hand.
 - **One breakpoint per value.** When a second value is only computed after a first check passes, break after each `call`. Flip ZF to get past the first check without its answer.
 - **Escape a DLL.** If F7 lands in `ntdll.dll`, press Ctrl+F9, then F8 to return. Use F8 on calls you don't need to see inside.
 
