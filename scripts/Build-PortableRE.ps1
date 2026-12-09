@@ -310,6 +310,9 @@ try {
     }
     function Install-GitHubTool {
         # One portable zip from a GitHub release, SHA-256 checked against GitHub's digest.
+        # The parameters are used inside the script blocks below, which the analyzer doesn't follow.
+        [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', '',
+            Justification = 'Used by the nested script blocks (Install-Tool and Install-Component run them).')]
         param([string]$Name, [string]$Folder, [string]$Marker, [string]$Repo, [string[]]$Pattern)
         Install-Tool $Name {
             Install-Component $Name $Folder $Marker {

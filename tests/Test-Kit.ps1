@@ -315,8 +315,12 @@ if ($first) {
     Write-Host "Toolbox command-line tools (on ch01/first.exe)"
     $r = Invoke-Program (Join-Path $Kit 'python\python.exe') @() -Arguments @('-c', '"print(6*7)"') -TimeoutSec 60
     Write-Result ($r.Code -eq 0 -and $r.Output -eq '42') 'python runs' "(exit $($r.Code): $($r.Output))"
+    # DIE's MinGW signature often misses the kit's stripped GCC builds (Chapter 2 teaches this), so
+    # only the file type is expected; --showdatabase proves the signatures were found and loaded.
     $r = Invoke-Program (Join-Path $Kit 'die\diec.exe') @() -Arguments @("`"$first`"") -TimeoutSec 120
-    Write-Result ($r.Code -eq 0 -and $r.Output -match 'PE64' -and $r.Output -match 'MinGW|GCC|GNU') 'diec identifies a 64-bit MinGW program' "(exit $($r.Code): $($r.Output))"
+    Write-Result ($r.Code -eq 0 -and $r.Output -match 'PE64') 'diec identifies a 64-bit PE file' "(exit $($r.Code): $($r.Output))"
+    $r = Invoke-Program (Join-Path $Kit 'die\diec.exe') @() -Arguments @('--showdatabase') -TimeoutSec 120
+    Write-Result ($r.Code -eq 0 -and $r.Output -match 'Main database:' -and $r.Output -match '(?m):\s*[1-9]\d*\s*$') 'diec loads its signature database' "(exit $($r.Code): $($r.Output.Substring(0, [Math]::Min(1500, $r.Output.Length))))"
     $r = Invoke-Program (Join-Path $Kit 'floss\floss.exe') @() -Arguments @('--only', 'static', '--', "`"$first`"") -TimeoutSec 300
     Write-Result ($r.Code -eq 0 -and $r.Output -match 'Unlocked: you reversed your first program') 'floss finds the program''s strings' "(exit $($r.Code): $($r.Output.Substring(0, [Math]::Min(2000, $r.Output.Length))))"
     $r = Invoke-Program (Join-Path $Kit 'capa\capa.exe') @() -Arguments @("`"$first`"") -TimeoutSec 600

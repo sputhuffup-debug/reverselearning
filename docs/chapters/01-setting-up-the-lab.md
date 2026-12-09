@@ -153,7 +153,7 @@ One rule for all of them: their answers are **clues, not proof**. Detect It Easy
 | `Atlas.cmd` | The Note Atlas, your analysis notes in the browser at `http://localhost:8765/` | Runs a small server in its own window; close the window to stop it. Notes are saved as JSON in `notes\`. Pass a number to use another port: `Atlas.cmd 9000` |
 | `Workbench.cmd` | Ghidra and x64dbg together, side by side on the screen | `/32` uses x32dbg, `/atlas` adds the Note Atlas in a third column, and a program's full path opens it in the debugger |
 | `ImHex.cmd` | ImHex, a hex editor | Raw bytes, with every way to read them at the cursor. First used in Chapter 3. |
-| `DIE.cmd` | Detect It Easy | Names a file's type, compiler, linker and packer. `diec` in the Devkit shell prints the same as text. |
+| `DIE.cmd` | Detect It Easy | Names a file's type, and its compiler, linker and packer when a signature matches. `diec` in the Devkit shell prints the same as text. |
 | `PE-bear.cmd` | PE-bear, a PE file viewer | Headers, sections and imports as tables. First used in Chapter 2. |
 | `ProcMon.cmd` | Process Monitor (Sysinternals) | Records the files and registry keys a program touches. Asks for administrator rights. |
 | `ProcExp.cmd` | Process Explorer (Sysinternals) | Processes, and the DLLs and memory of each. First used in Chapter 6. |
@@ -286,7 +286,7 @@ diec bin/ch01/first.exe
 floss --only static -- bin/ch01/first.exe | grep -i -e password -e unlocked -e wrong
 ```
 
-`diec` says what the file is before anything runs: `PE64`, a 64-bit console program, built by MinGW's GCC. FLOSS lists the text stored in the file, the same text Ghidra showed in Defined Strings; `grep` keeps the lines you know. Neither tells you which string is the password: that took the code. Chapter 2 makes these two commands the first steps of every analysis.
+`diec` says what the file is before anything runs: `PE64`, a 64-bit Windows program. It may add `Unknown: Unknown` and name no compiler, because none of its signatures matches the kit's newer GCC; Chapter 2 shows how to check that by hand. FLOSS lists the text stored in the file, the same text Ghidra showed in Defined Strings; `grep` keeps the lines you know. Neither tells you which string is the password: that took the code. Chapter 2 makes these two commands the first steps of every analysis.
 
 **Why it matters.** "Find the message, then walk back to the decision" is the most common first move in reverse engineering. You will use it on nearly every program in this course, with more tools each time.
 
@@ -457,7 +457,7 @@ Chapters 2, 9, 14, 18, 21 and 23 end with a **Checkpoint**: a program you solve 
 9. A friend sends you an executable and asks what it does. Where may you run it, and what must you check before you analyze it?
 10. In Exercise 1.6, why start from a message in Defined Strings instead of reading the program from its first instruction?
 11. What does `strcmp` return when its two strings are equal, and which of its arguments held the password in `first.exe`?
-12. Detect It Easy says a program was built with MinGW, and FLOSS lists a string that looks like a password. What do you know for certain?
+12. Detect It Easy names no compiler for `first.exe`, and FLOSS lists a string that looks like a password. What do you know for certain?
 
 <details><summary>Answers</summary>
 
@@ -472,7 +472,7 @@ Chapters 2, 9, 14, 18, 21 and 23 end with a **Checkpoint**: a program you solve 
 9. Only in the VM, never on a personal or work machine. Before you analyze it, make sure you have permission: your friend must own it or have the right to let you study it. If it might be malware, it needs an isolated lab, which is beyond this course.
 10. A message you saw leads through its XREF straight to the code that prints it, and the decision sits right next to it. The program's first instructions are compiler startup code that has nothing to do with the password.
 11. It returns 0 when they are equal. The password was the second argument, the quoted string; the first was the buffer holding your input.
-12. Nothing for certain yet. The compiler is what a signature suggests, and the string is a candidate. Both are clues: test the string by running the program, and find the code that uses it before you call it the password.
+12. Only that it is a 64-bit PE file, which `PE64` and `objdump` agree on. "No compiler named" means no signature matched, not that there is no compiler to find; and the string is a candidate. Both are clues: test the string by running the program, and find the code that uses it before you call it the password.
 
 </details>
 

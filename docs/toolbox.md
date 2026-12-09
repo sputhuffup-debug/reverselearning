@@ -8,7 +8,7 @@ The build script installs all of them from their publishers' latest releases (se
 
 An analysis usually runs in this order. Each step is a stage of the method in [Chapter 2](chapters/02-approaching-an-unknown-program.md).
 
-1. **Identify the file** before opening it in anything that runs it: Detect It Easy names the file type, compiler, linker and any packer it recognizes. PE-bear shows the headers, sections and imports.
+1. **Identify the file** before opening it in anything that runs it: Detect It Easy names the file type, and the compiler, linker and any packer it has a signature for. PE-bear shows the headers, sections and imports.
 2. **Collect text and clues:** FLOSS lists the strings, including ones the program builds or decodes at runtime. capa lists the capabilities it recognizes in the code, such as "read file" or "check for a debugger".
 3. **Read the code** in Ghidra: from a string or import to the code that uses it, then rename and retype until it reads like source.
 4. **Run it and watch:** x64dbg for the values and paths inside the program; Process Monitor for what it does to the system (files, registry, processes); Process Explorer for its DLLs, memory and threads.
@@ -40,17 +40,9 @@ A signature, a capability rule or a string is a **clue**, never proof. Each one 
 
 `DIE.cmd` opens the program; drag an `.exe` onto its window. It names the file type (`PE64` for PE32+, `PE32` for 32-bit), the operating system and subsystem (console or GUI), and the compiler, linker and any packer or protector it has a signature for. Its **Entropy** view graphs how random each part of the file looks, which is the fastest check for packing.
 
-In the Devkit shell, `diec bin/ch02/sample.exe` prints the same findings as text, something like:
+In the Devkit shell, `diec program.exe` prints the same findings as text: the file type, then one line per match, such as `Compiler: MinGW` or `Packer: UPX`. When nothing matches it prints `Unknown: Unknown`, which is what the kit's stripped GCC builds often get: DIE's MinGW signature looks for an older linker version or the word `mingw` near the start of `.rdata`, and these programs have neither. `diec --showdatabase` shows where its signature database is and how many signatures it loaded.
 
-```
-PE64
-    Operation system: Windows(Vista)[AMD64, 64-bit, Console]
-    Linker: GNU linker ld (GNU Binutils)
-    Compiler: MinGW
-    Language: C
-```
-
-Versions in brackets depend on your build. A signature matches byte patterns, so it can be wrong or missing: a custom packer has no signature, and a file can be made to look like another compiler's. Confirm what matters in the headers and the code.
+A signature matches byte patterns, so it can be wrong or missing: a newer compiler or a custom packer may have none, and a file can be made to look like another compiler's. No match means "nothing it recognizes". Confirm what matters in the headers (`objdump -p` shows the linker version: 2.x is the GNU linker, 14.x Microsoft's) and in the code.
 
 ## PE-bear
 

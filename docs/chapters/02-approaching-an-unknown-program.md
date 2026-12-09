@@ -45,7 +45,7 @@ Every program in Chapters 1 to 23 is PE32+. A 32-bit program won't open in x64db
 
 Four quick ways to tell:
 
-- **Detect It Easy** answers first, and says more: `DIE.cmd` (drag the file onto it), or `diec program.exe` in the Devkit shell. It prints `PE64` for PE32+ or `PE32`, console or GUI, and the compiler, linker and any packer it has a **signature** for. A signature is a byte pattern, so treat its answer as a strong clue, not proof.
+- **Detect It Easy** answers first, and says more: `DIE.cmd` (drag the file onto it), or `diec program.exe` in the Devkit shell. It prints `PE64` for PE32+ or `PE32`, and the compiler, linker and any packer it has a **signature** for, or `Unknown` when none matches. A signature is a byte pattern, so a match is a strong clue, not proof, and no match proves nothing.
 - In the Devkit shell, `objdump -f program.exe` prints `file format pei-x86-64` for PE32+ and `pei-i386` for PE32.
 - In Ghidra, the import dialog shows the detected format and language before you click OK.
 - A PE file starts with the bytes `4D 5A` (`MZ`). If it doesn't, it is not a Windows program, whatever its name says.
@@ -272,15 +272,22 @@ Now ask Detect It Easy the same question:
 diec bin/ch02/sample.exe
 ```
 
+With the kit's compiler, that may be all it says:
+
 ```
 PE64
-    Operation system: Windows(Vista)[AMD64, 64-bit, Console]
-    Linker: GNU linker ld (GNU Binutils)
-    Compiler: MinGW
-    Language: C
+    Unknown: Unknown
 ```
 
-Your output has version numbers in brackets, and the lines may differ between versions of DIE. It agrees with `objdump` (64-bit, console), and adds what built the program: MinGW's GCC and the GNU linker. That tells you what runtime noise to expect in the imports and functions. No packer is named. Write "PE32+, console, MinGW GCC (DIE)" in the Triage Kind field.
+`PE64` agrees with `objdump`: a 64-bit PE file. But Detect It Easy names no compiler, although you know GCC built `sample`. Its signature for MinGW looks for an older linker version, or the word `mingw` near the start of `.rdata`, and a stripped program from the kit's newer GCC has neither. Older or unstripped builds often do match, and then DIE prints lines such as `Compiler: MinGW` and `Linker: GNU linker ld`.
+
+This is the lesson about signatures in small: **no match means "nothing it recognizes", not "nothing there"**. Check what you can by hand. The linker leaves its version in the header:
+
+```bash
+objdump -p bin/ch02/sample.exe | grep -i linkerversion
+```
+
+`MajorLinkerVersion` is 2, which is the GNU linker from binutils (Microsoft's linker writes 14). So a GNU toolchain built it, which tells you what runtime noise to expect in the imports and functions. Write "PE32+, console" under Kind, and "DIE: no compiler signature; linker 2.x, GNU ld" under Identified as.
 
 **Background:** [Triage: what kind of file it is](#triage-what-kind-of-file-it-is).
 
@@ -688,7 +695,7 @@ Try each step yourself before you look here. Addresses depend on your compiler, 
 
 | Part | Answer |
 | --- | --- |
-| Step 2 | PE32+ (`pei-x86-64`, DIE's `PE64`), a console program built by MinGW GCC; debug it in x64dbg |
+| Step 2 | PE32+ (`pei-x86-64`, DIE's `PE64`), a console program; DIE may name no compiler, but the linker version 2.x shows the GNU toolchain; debug it in x64dbg |
 | Step 3 | The usual MinGW sections (nine, or ten with `.CRT`), entry point in `.text`, nothing W and X: not packed |
 | Step 4 | Telling imports: `fgets`, `strcspn`, `strchr`, `strcmp`, `puts`. The rest is MinGW runtime. capa finds no file, registry, network or debugger capability |
 | Step 5 | Seven program strings, from "Config line: " to "Config rejected."; FLOSS finds no stack or decoded strings |
@@ -718,7 +725,7 @@ A study guide for this chapter. Read it before you move on, and come back to it 
 
 ### What's useful
 
-- **Triage commands.** In the Devkit shell, `diec` names the file kind and compiler, `objdump -h` lists the sections, `objdump -p` the imports, `floss` the strings (stored, built and decoded) and `capa` the capabilities. `PE-bear.cmd` shows sections and imports as tables, and Detect It Easy's Entropy view graphs each section.
+- **Triage commands.** In the Devkit shell, `diec` names the file kind and, when a signature matches, the compiler, linker or packer; `objdump -h` lists the sections, `objdump -p` the imports, `floss` the strings (stored, built and decoded) and `capa` the capabilities. `PE-bear.cmd` shows sections and imports as tables, and Detect It Easy's Entropy view graphs each section.
 - **Watch what it touches.** Process Monitor with a filter on the process name shows every file and registry access of a run. Clear the display before the run and stop capturing after it.
 - **A baseline build.** Build a program that does almost nothing with the same compiler, and remove its imports from the target's list with `comm -13`. What is left is the target's own.
 - **Run it first.** Running with a chosen input is the cheapest test. `echo input | ./program.exe; echo $?` shows the output and the exit code.

@@ -55,7 +55,7 @@ These signs help in a stripped build:
 - **Calls into DLLs.** A one-instruction `jmp` through the IAT is an import stub, not code to reverse. [Chapter 6](06-a-program-in-memory.md) explains imports and the IAT.
 - **Position.** In MinGW builds the program's own functions sit close together near the start of `.text`, just after the startup code.
 - **The path from the entry point.** A function that runs before `main` is startup code.
-- **The compiler's name.** Detect It Easy (`diec program.exe`) names the compiler and linker from their signatures, even in a stripped build. Knowing it is MinGW's GCC tells you which runtime to expect, and so which functions to set aside.
+- **The compiler's name.** Knowing it is MinGW's GCC tells you which runtime to expect, and so which functions to set aside. Detect It Easy (`diec program.exe`) names the compiler when a signature matches; on the kit's stripped builds it often doesn't, while an unstripped build, with its symbol table at the end of the file, matches more often. Try both builds of Exercise 12.1. By hand, `objdump -p` shows linker version 2.x, the GNU linker.
 - **Exact matches.** Functions that stay byte-for-byte the same between an `-O0` and an `-O2` build are almost always runtime code, which comes precompiled. [Exercise 11.2](11-optimized-code.md#exercise-112-match-ex2-and-ex2o2-with-version-tracking-20-min) used this.
 
 ## Function ID
