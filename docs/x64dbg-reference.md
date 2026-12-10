@@ -27,6 +27,9 @@ Menu paths and shortcuts were written for x64dbg 2026.x and are still to be chec
 
 | Task | How | Shortcut | Chapter |
 | --- | --- | --- | --- |
+| Stop when a DLL loads or at its DllMain | Options → Preferences → Events: **DLL Load** and **DLL Entry**. | | [Chapter 26](chapters/26-dlls-and-the-windows-api.md) |
+| Stop on an API | Command line: `bp LoadLibraryA`, `bp GetProcAddress`. RCX and RDX hold the arguments; Ctrl+F9, then F8, returns with the result in RAX. | | [Chapter 26](chapters/26-dlls-and-the-windows-api.md) |
+| See a DLL's exports | Symbols tab: select the module on the left; its exports are on the right. Right-click → Follow in Disassembler. | | [Chapter 26](chapters/26-dlls-and-the-windows-api.md) |
 | Stop on TLS callbacks | Options → Preferences → Events: tick **TLS Callbacks**, then restart. x64dbg stops at each callback before the entry point; EDX is the reason (1 for process attach). | | [Chapter 25](chapters/25-the-pe-format-and-the-loader.md) |
 | Stop at the entry point, not `main` | Options → Preferences → Events: **Entry Breakpoint** (on by default) stops at AddressOfEntryPoint, the C runtime's startup. | | [Chapter 25](chapters/25-the-pe-format-and-the-loader.md) |
 | Set or clear a breakpoint | Select the instruction and press F2. | F2 | [Chapter 8](chapters/08-first-steps-in-x64dbg.md) |

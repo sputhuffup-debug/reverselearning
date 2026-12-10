@@ -163,8 +163,33 @@ const PE = (() => {
       }
     }
 
+    // Chapter 26: the export table. Each function has an ordinal (base + its index); some also have a
+    // name. An RVA inside the export directory itself is a forwarder string, such as "NTDLL.RtlAllocateHeap".
+    const exports = [];
+    let exportName = '';
+    const expDir = dataDirs[0];
+    if (expDir && expDir.rva && expDir.size) {
+      const e = rvaToOff(expDir.rva);
+      if (e >= 0 && e + 40 <= u8.length) {
+        exportName = cstr(u8, rvaToOff(dv.getUint32(e + 12, true)), 256);
+        const ordBase = dv.getUint32(e + 16, true), nFun = dv.getUint32(e + 20, true), nNames = dv.getUint32(e + 24, true);
+        const fOff = rvaToOff(dv.getUint32(e + 28, true)), nOff = rvaToOff(dv.getUint32(e + 32, true)), oOff = rvaToOff(dv.getUint32(e + 36, true));
+        const names = {};
+        for (let k = 0; k < Math.min(nNames, 65536) && nOff >= 0 && oOff >= 0; k++) {
+          const idx = dv.getUint16(oOff + 2 * k, true);
+          names[idx] = cstr(u8, rvaToOff(dv.getUint32(nOff + 4 * k, true)), 256);
+        }
+        for (let k = 0; k < Math.min(nFun, 65536) && fOff >= 0; k++) {
+          const rva = dv.getUint32(fOff + 4 * k, true);
+          if (!rva) continue;
+          const fwd = rva >= expDir.rva && rva < expDir.rva + expDir.size ? cstr(u8, rvaToOff(rva), 256) : '';
+          exports.push({ ordinal: ordBase + k, name: names[k] || '', rva: fwd ? 0 : rva, forwarder: fwd });
+        }
+      }
+    }
+
     Object.assign(r, {
-      dataDirs, tlsCallbacks, resources,
+      dataDirs, tlsCallbacks, resources, exports, exportName,
       ok: true, size: u8.length, plus, kind: (plus ? 'PE32+' : 'PE32') + (chars & 0x2000 ? ' DLL' : ' executable'),
       machine: MACHINES[machine] || hex(machine), subsystem: SUBSYSTEMS[subsystem] || String(subsystem),
       timestamp: stamp ? new Date(stamp * 1000).toISOString().replace('.000Z', 'Z') : '',

@@ -8,6 +8,9 @@
 # Optional per-program flags: CFLAGS_<exe name> = -O2   (added after CFLAGS)
 # Keep symbol names in one program (no -s):  NOSTRIP_<exe name> = 1
 # Resources for one program: RES_<exe name> = file.rc   (compiled with windres and linked in)
+# DLLs: DLLS = <dll name>:<source>[:<file.def>]   built with -shared into $(OUT)/<dll name>.dll
+#   (a .def file sets the export names and ordinals). A program that imports from one at load time:
+#   LINK_<exe name> = <dll name> ...   (the DLL is built first and linked in directly)
 # Sources ending in .cpp are built with g++.
 
 CC       = gcc
@@ -20,15 +23,23 @@ OUT     ?= ../bin/$(CHAPTER)
 exe_name = $(word 1,$(subst :, ,$(1)))
 exe_src  = $(word 2,$(subst :, ,$(1)))
 EXES    := $(foreach p,$(PROGS),$(OUT)/$(call exe_name,$(p)).exe)
+DLLFILES := $(foreach d,$(DLLS),$(OUT)/$(call exe_name,$(d)).dll)
 
-all: $(EXES)
+all: $(DLLFILES) $(EXES)
 
 res_obj  = $(if $(RES_$(1)),$(OUT)/$(1).res.o)
+link_dll = $(foreach d,$(LINK_$(1)),$(OUT)/$(d).dll)
+dll_def  = $(word 3,$(subst :, ,$(1)))
 
 define prog_rule
-$(OUT)/$(call exe_name,$(1)).exe: $(call exe_src,$(1)) $(call res_obj,$(call exe_name,$(1))) | $(OUT)
-	$$(if $$(filter %.cpp,$$<),$$(CXX),$$(CC)) $$(if $$(NOSTRIP_$(call exe_name,$(1))),$$(filter-out -s,$$(CFLAGS)),$$(CFLAGS)) $$(CFLAGS_$(call exe_name,$(1))) $$< $(call res_obj,$(call exe_name,$(1))) -o $$@
+$(OUT)/$(call exe_name,$(1)).exe: $(call exe_src,$(1)) $(call res_obj,$(call exe_name,$(1))) $(call link_dll,$(call exe_name,$(1))) | $(OUT)
+	$$(if $$(filter %.cpp,$$<),$$(CXX),$$(CC)) $$(if $$(NOSTRIP_$(call exe_name,$(1))),$$(filter-out -s,$$(CFLAGS)),$$(CFLAGS)) $$(CFLAGS_$(call exe_name,$(1))) $$< $(call res_obj,$(call exe_name,$(1))) $(call link_dll,$(call exe_name,$(1))) -o $$@
 endef
+define dll_rule
+$(OUT)/$(call exe_name,$(1)).dll: $(call exe_src,$(1)) $(call dll_def,$(1)) | $(OUT)
+	$$(CC) $$(if $$(NOSTRIP_$(call exe_name,$(1))),$$(filter-out -s,$$(CFLAGS)),$$(CFLAGS)) -shared $$(CFLAGS_$(call exe_name,$(1))) $$< $(call dll_def,$(1)) -o $$@
+endef
+$(foreach d,$(DLLS),$(eval $(call dll_rule,$(d))))
 define res_rule
 $(OUT)/$(1).res.o: $(RES_$(1)) $(wildcard *.bin) | $(OUT)
 	$$(WINDRES) $$< -o $$@
@@ -40,6 +51,6 @@ $(OUT):
 	mkdir -p $@
 
 clean:
-	rm -f $(EXES) $(foreach p,$(PROGS),$(call res_obj,$(call exe_name,$(p))))
+	rm -f $(EXES) $(DLLFILES) $(foreach p,$(PROGS),$(call res_obj,$(call exe_name,$(p))))
 
 .PHONY: all clean
