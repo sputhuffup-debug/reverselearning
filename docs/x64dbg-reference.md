@@ -54,6 +54,8 @@ Menu paths and shortcuts were written for x64dbg 2026.x and are still to be chec
 | Follow a struct in the dump | Click in the dump, press Ctrl+G and enter the struct's address or an expression such as `rax`. Read each field at its offset. | Ctrl+G | [Chapter 20](chapters/20-structs-in-x64dbg-and-type-archives.md) |
 | Follow a pointer field | In the dump, press Ctrl+G and enter the field as an expression, such as `[rcx+8]` for a list node's `next`. Repeat until it is 0. | Ctrl+G | [Chapter 20](chapters/20-structs-in-x64dbg-and-type-archives.md) |
 | Match the dump to a field's size | Right-click the dump and switch between hex bytes, 16-bit or 32-bit integers, and addresses. | | [Chapter 20](chapters/20-structs-in-x64dbg-and-type-archives.md) |
+| Follow `this` through a virtual call | Pause on the indirect `call`. RCX is the object: Follow in Dump. Its first qword is the vtable pointer; Ctrl+G in the dump to it, and the qword at the call's offset is the function it will reach. F7 steps in. | Ctrl+G, F7 | [Chapter 24](chapters/24-cpp-reversing.md) |
+| Read a virtual call's target | The expression `[[rcx]+0x10]` (with the call's offset) is the address of the function that slot holds. | | [Chapter 24](chapters/24-cpp-reversing.md) |
 | Read floating-point registers | Register pane, below the general-purpose registers, in its FPU section. XMM0 to XMM3 hold arguments 1 to 4 by position, and XMM0 holds a `double` result. Values show in hex by default. | | [Chapter 13](chapters/13-floating-point.md) |
 
 ## Watching values

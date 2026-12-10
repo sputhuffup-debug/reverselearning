@@ -46,6 +46,8 @@ powershell -ExecutionPolicy Bypass -File .\atlas\Start-Atlas.ps1 [-Notes D:\note
 | Structs | 19, 20 | Fields (offset, size, type, name, how you know), gaps and overlaps flagged, Copy as C for Ghidra; the type archive it lives in (Chapter 20) |
 | Enums and flags | 21 | Named values or bits, decode a value against them, Copy as C |
 | Scripts | 23 | A log of Ghidra scripts run on the program: what each does, its arguments and its output |
+| C++ classes | 24 | Each class from RTTI and vtables: name, base class, object size, vtable and typeinfo |
+| Virtual functions | 24 | One row per vtable slot: class, slot number, function and name |
 | Answer, Open questions | 2 | As in the template |
 | Journal | 1 | Dated entries: the **investigation template** (investigation, expectation, observation, interpretation, next step) or a free Markdown note |
 
@@ -88,7 +90,7 @@ Type an RVA, or paste a VA and the Atlas converts it. The **RVA, VA and file off
 - **Address map:** every RVA in a program's notes, lowest first, with its VA, file offset (Chapter 6) and section.
 - **Report:** the notes as one Markdown page, including evidence, links, earlier conclusions, diagrams and journal entries; **Export .md** saves it.
 - **Search:** every program at once. An address matches as an RVA or a VA.
-- **Tools:** the course's calculators, each tagged with its chapter: numbers, byte order, text, XOR (3), sub-registers, flags and jumps, RFLAGS (4), RIP-relative targets, jump patches, zero and sign extension (5), RVA, VA and file offset (6), Ghidra and x64dbg addresses (8), where an argument lives (10), magic-number division (11), floating-point bits (13), jump tables (15), table index and address (17), struct layout (19), field address (20) and flags and enums (21). Each one explains its result ("Why"), and the practice cards ask you to predict first (a conversion, a byte order, an XOR, a register write, whether a jump is taken), check your answer, explain it, and send the values to the calculator.
+- **Tools:** the course's calculators, each tagged with its chapter: numbers, byte order, text, XOR (3), sub-registers, flags and jumps, RFLAGS (4), RIP-relative targets, jump patches, zero and sign extension (5), RVA, VA and file offset (6), Ghidra and x64dbg addresses (8), where an argument lives (10), magic-number division (11), floating-point bits (13), jump tables (15), table index and address (17), struct layout (19), field address (20), flags and enums (21), and C++ names and virtual calls (24). Each one explains its result ("Why"), and the practice cards ask you to predict first (a conversion, a byte order, an XOR, a register write, whether a jump is taken), check your answer, explain it, and send the values to the calculator.
 - **Glossary:** the course glossary (`docs/glossary.md`, copied into the kit by the build), filtered as you type.
 - **Settings:** your name, the theme, and the chapter you have reached (later parts and tools are hidden until then).
 

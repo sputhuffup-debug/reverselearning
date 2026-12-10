@@ -19,7 +19,7 @@
 // added, give it a default in migrate() (here) or migrateModel() (model.js).
 'use strict';
 
-const COURSE_CHAPTERS = 23;
+const COURSE_CHAPTERS = 24;
 const STATUSES = [['triage', 'Triage'], ['analysis', 'Analysis'], ['solved', 'Solved'], ['parked', 'Parked']];
 const EXPORT_FORMAT = 'note-atlas-export';
 
@@ -128,6 +128,10 @@ const SECTIONS = [
   { id: 'protections', chapter: 9, title: 'Protections', table: true, linkable: true, about: 'Checks and tricks that stand between you and the answer: debugger checks, encoded data, trial checks. How each works, how you found it, and how you got past it.',
     cols: [COL('offset', 'RVA', 'addr'), COL('kind', 'Kind', 'select', { options: ['debugger check', 'encoded data', 'integrity check', 'trial or expiry', 'decoy', 'other'] }), COL('how', 'How it works'),
       COL('found', 'How you found it'), COL('bypass', 'Bypass', 'select', { options: ['not yet', 'flip a flag', 'patch', 'hide the debugger', 'decoded by hand', 'script'] }), COL('status', 'Status', 'select', { options: ['found', 'understood', 'bypassed'] })] },
+  { id: 'classes', chapter: 24, title: 'C++ classes', table: true, linkable: true, about: 'Classes you recover from RTTI and vtables: the name (demangled), its base class, the object size (from operator new), and where its vtable and typeinfo are. The vtable column is the address the constructor stores in the object (the first function slot).',
+    cols: [COL('name', 'Class', 'mono'), COL('base', 'Base class', 'mono'), COL('size', 'Object size', 'mono'), COL('vtable', 'vtable (first slot)', 'addr'), COL('typeinfo', 'typeinfo', 'addr'), COL('note', 'Note')] },
+  { id: 'vslots', chapter: 24, title: 'Virtual functions', table: true, linkable: true, about: 'One row per vtable slot you identify: which class, the slot number (offset / 8 from the vtable pointer), the function it points to, and your name for it. Inherited slots point to the base class\'s function.',
+    cols: [COL('cls', 'Class', 'mono'), COL('slot', 'Slot', 'mono'), COL('offset', 'Function (RVA)', 'addr'), COL('name', 'Name', 'mono'), COL('note', 'Note')] },
   { id: 'scripts', chapter: 23, title: 'Scripts', table: true, linkable: true, about: 'Ghidra scripts you wrote or ran on this program: what each does, its arguments, and what it printed.',
     cols: [COL('name', 'Script', 'mono'), COL('purpose', 'What it does'), COL('args', 'Arguments', 'mono'), COL('output', 'Output', 'monoarea'), COL('note', 'Note')] },
   { id: 'hypotheses', chapter: 2, title: 'Hypotheses', table: true, linkable: true, numbered: 'H', about: 'Each guess with its evidence, the test you ran, what it showed, and your conclusion afterwards. Keep refuted guesses: they stop you testing the same idea twice.',
@@ -948,6 +952,10 @@ function addressMap(d) {
   }
   if (reached() >= 9) d.protections.forEach(p => add(p.offset, 'Protection (' + p.kind + ')', p.bypass, p.how, p.uid));
   if (reached() >= 10) d.frames.forEach(f => add(f.offset, 'Stack frame', f.name, f.frameSize, f.uid));
+  if (reached() >= 24) {
+    d.classes.forEach(c => { add(c.vtable, 'vtable', c.name, c.base ? 'base ' + c.base : '', c.uid); add(c.typeinfo, 'typeinfo', c.name, '', c.uid); });
+    d.vslots.forEach(v => add(v.offset, 'Virtual function', v.name, (v.cls || '') + (v.slot !== '' && v.slot != null ? ' slot ' + v.slot : ''), v.uid));
+  }
   if (reached() >= 15) d.switches.forEach(s => {
     add(s.offset, 'Switch jump', '', s.note, s.uid); add(s.table, 'Switch table', '', s.count ? s.count + ' cases' : '', s.uid); add(s.fallback, 'Switch default', '', '', s.uid);
     s.cases.forEach(c => add(c.target, 'Switch case ' + c.value, '', c.meaning, s.uid));
@@ -1061,6 +1069,8 @@ function toMarkdown(d) {
     }));
   }
   if (show('protections') && d.protections.length) { L.push('## Protections', ''); tbl(['RVA', 'Kind', 'How it works', 'How you found it', 'Bypass', 'Status'], d.protections.map(p => [code(p.offset), p.kind, p.how, p.found, p.bypass, p.status])); }
+  if (show('classes') && d.classes.length) { L.push('## C++ classes', ''); tbl(['Class', 'Base class', 'Object size', 'vtable', 'typeinfo', 'Note'], d.classes.map(c => [code(c.name), code(c.base), c.size, code(c.vtable), code(c.typeinfo), c.note])); }
+  if (show('vslots') && d.vslots.length) { L.push('## Virtual functions', ''); tbl(['Class', 'Slot', 'Function', 'Name', 'Note'], d.vslots.map(v => [code(v.cls), v.slot, code(v.offset), code(v.name), v.note])); }
   if (show('scripts') && d.scripts.length) {
     L.push('## Scripts', '');
     d.scripts.forEach(sc => { L.push('### ' + code(sc.name || 'script') + (sc.args ? ' ' + code(sc.args) : ''), '', sc.purpose || '', ''); if (sc.output) L.push('```text', sc.output, '```', ''); if (sc.note) L.push(sc.note, ''); });

@@ -96,7 +96,7 @@ A behavior a tool recognizes in a program's code, such as "read file" or "check 
 
 ### Class
 
-In Java, a named bundle of code and data, and the blueprint for objects. Each public class lives in a file of the same name, and a Ghidra script is a class that extends `GhidraScript`. Taught in [Chapter 22](chapters/22-just-enough-java.md).
+A named bundle of code and data, and the blueprint for objects. In Java, each public class lives in a file of the same name, and a Ghidra script is a class that extends `GhidraScript` ([Chapter 22](chapters/22-just-enough-java.md)). In C++, a class compiles to a struct for its data plus functions that receive `this`; a class with virtual functions also has a vtable pointer at offset 0 ([Chapter 24](chapters/24-cpp-reversing.md)).
 
 ### CodeBrowser
 
@@ -129,6 +129,10 @@ An instruction such as `je`, `jne`, `jl` or `jb` that jumps only if the flags me
 ### Confidence level
 
 How sure you are of a conclusion. The Note Atlas uses three levels: hypothesis (a plausible idea, not yet backed), supported (evidence backs it but you haven't tested it), and verified (you tested it). Taught in [Chapter 2](chapters/02-approaching-an-unknown-program.md).
+
+### Constructor
+
+A C++ member function that sets up a new object. In machine code it receives the new memory as `this` (RCX), calls the base class's constructor first, then stores its class's vtable pointer at offset 0 and fills in the members. `new` compiles to `operator new` with the object's size, then the constructor. Taught in [Chapter 24](chapters/24-cpp-reversing.md).
 
 ### Control-flow graph
 
@@ -172,6 +176,10 @@ Ghidra's table of every string it found (Window → Defined Strings), with a fil
 
 To follow a pointer: go to the address it holds and read or write the value there. In C it is `*p`; in assembly it is a memory operand such as `[rcx]`. Taught in [Chapter 3](chapters/03-numbers-bytes-and-text.md).
 
+### Destructor
+
+A C++ member function that cleans up an object, written `~Name`. With a virtual destructor, GCC puts two in the vtable: D1 destroys the object and D0 also frees its memory, which is what `delete p` calls. Taught in [Chapter 24](chapters/24-cpp-reversing.md).
+
 ### Disassembly
 
 Machine code shown as human-readable assembly instructions, such as `mov eax, 5`. Taught in [Chapter 5](chapters/05-reading-assembly.md).
@@ -212,7 +220,7 @@ Something you actually observed, such as an instruction in Ghidra, a register va
 
 ### Exception
 
-Java's way of reporting an error at run time, such as a `NullPointerException`. It stops the current method and travels up to its caller; in a script, Ghidra catches it and prints its name and a stack trace. Taught in [Chapter 22](chapters/22-just-enough-java.md).
+A way to report an error that stops the current function and travels up to a handler. In Java, such as a `NullPointerException`; in a script, Ghidra catches it and prints its name and a stack trace ([Chapter 22](chapters/22-just-enough-java.md)). In C++, `throw` compiles to `__cxa_allocate_exception` and `__cxa_throw` with the thrown type's typeinfo, and a `catch` handler is found through the unwind tables, so it looks unreachable in Ghidra ([Chapter 24](chapters/24-cpp-reversing.md)).
 
 ## F
 
@@ -302,6 +310,10 @@ The address where a program's image starts in memory, where its PE header sits. 
 
 A function a program uses from a DLL, such as `strcmp` from `msvcrt.dll`. Imports keep their names in a stripped program, so they hint at what it does. Taught in [Chapter 6](chapters/06-a-program-in-memory.md).
 
+### Inheritance
+
+Building a C++ class on another one. The derived class's object starts with the base class's members, so a pointer to it works wherever a base-class pointer is expected; it can override the base class's virtual functions. Taught in [Chapter 24](chapters/24-cpp-reversing.md).
+
 ### Inlining
 
 An optimization that copies a small function's body into its caller, so the `call` and often the function itself disappear. Taught in [Chapter 11](chapters/11-optimized-code.md).
@@ -378,6 +390,10 @@ A large constant that the compiler multiplies by, then shifts, to divide by a co
 
 A constant used with AND to keep some bits and clear the rest. `0xff` keeps the low 8 bits; an inverted mask such as `0xfffffffb` clears one bit (here bit 2). Taught in [Chapter 21](chapters/21-bit-flags-enums-and-equates.md).
 
+### Member function
+
+A function that belongs to a C++ class. It receives a pointer to the object, `this`, as a hidden first argument: RCX on Windows x64, so its visible arguments start in RDX. Taught in [Chapter 24](chapters/24-cpp-reversing.md).
+
 ### Memory leak
 
 A heap block that a program allocates and never frees. The memory stays in use until the program exits. Taught in [Chapter 6](chapters/06-a-program-in-memory.md).
@@ -395,6 +411,10 @@ Java's word for a function that belongs to a class. You call it on an object wit
 The name of an instruction in assembly, such as `mov`, `cmp` or `jne`. Taught in [Chapter 5](chapters/05-reading-assembly.md).
 
 ## N
+
+### Name mangling
+
+How a C++ compiler encodes a function's class, name and parameter types into one symbol name, such as `_ZNK9Barometer4readEi` for `Barometer::read(int) const` (GCC) or `?read@Barometer@@...` (Microsoft). `c++filt` and Ghidra's Demangler analyzers turn them back into readable names (demangling). Taught in [Chapter 24](chapters/24-cpp-reversing.md).
 
 ### NaN
 
@@ -416,7 +436,7 @@ Java's value for "no object". Many Ghidra lookups return `null` when they find n
 
 ### Object
 
-A value built from a class, such as a `String` or a Ghidra `Function`. A variable of a class type holds a reference to an object, like a C pointer without arithmetic. Taught in [Chapter 22](chapters/22-just-enough-java.md).
+A value built from a class. In Java, such as a `String` or a Ghidra `Function`; a variable of a class type holds a reference to an object, like a C pointer without arithmetic ([Chapter 22](chapters/22-just-enough-java.md)). In C++, a block of memory laid out like a struct, which member functions receive as `this` ([Chapter 24](chapters/24-cpp-reversing.md)).
 
 ### Offset
 
@@ -549,6 +569,10 @@ Reaching data at a fixed distance from the next instruction, as in `lea rdx, [ri
 ### RSP
 
 The stack pointer: it holds the address of the top of the stack. `push`, `pop`, `call` and `ret` move it, and the stack grows toward lower addresses. Taught in [Chapter 4](chapters/04-registers-flags-and-jumps.md).
+
+### RTTI
+
+Run-time type information: the typeinfo objects a C++ program keeps for `dynamic_cast`, `typeid` and exceptions. Each holds the class's name as a string such as `9Barometer` and, for a derived class, a pointer to its base class's typeinfo. Stripping keeps it, so it names the classes of a stripped program. Taught in [Chapter 24](chapters/24-cpp-reversing.md).
 
 ### Run to user code
 
@@ -686,6 +710,14 @@ A struct holding a tag field and a union, where the tag says how to read the uni
 
 A call that is a function's last action, compiled as `jmp` instead of `call` and `ret`. Because `jmp` pushes no return address, the function that made it is missing from the call stack. Taught in [Chapter 11](chapters/11-optimized-code.md).
 
+### Template
+
+C++ code written once for many types, such as `std::vector<T>`. The compiler generates a separate copy of each function for each type it is used with, so a stripped program has many small, similar functions. Taught in [Chapter 24](chapters/24-cpp-reversing.md).
+
+### This pointer
+
+The hidden first argument of a C++ member function: a pointer to the object it works on. On Windows x64 it arrives in RCX, and member accesses are `this` plus an offset. Taught in [Chapter 24](chapters/24-cpp-reversing.md).
+
 ### Thunk
 
 A small stub function whose only job is to jump somewhere else, such as a 6-byte `jmp` through the IAT to `strcmp` in a DLL. Ghidra marks these as thunks and names them after their target. Taught in [Chapter 23](chapters/23-ghidra-scripting.md).
@@ -726,6 +758,10 @@ A function that takes a variable number of arguments, written with `...` in its 
 
 A Ghidra tool that pairs up the functions and data of two builds of a program, so names and comments can be carried from one to the other. Taught in [Chapter 11](chapters/11-optimized-code.md).
 
+### Virtual function
+
+A C++ member function a derived class can override, called through the object's vtable so that the call reaches the object's own version: load the vtable pointer, load the function from a slot, call it with the object in RCX. Taught in [Chapter 24](chapters/24-cpp-reversing.md).
+
 ### Virtual machine
 
 A complete computer simulated in software, such as a Windows VM in VirtualBox or Hyper-V. You run unfamiliar programs there, not on your own machine. Taught in [Chapter 1](chapters/01-setting-up-the-lab.md).
@@ -733,6 +769,14 @@ A complete computer simulated in software, such as a Windows VM in VirtualBox or
 ### Volatile register
 
 A register any function call may change, so the caller can't rely on it afterwards: RAX, RCX, RDX and R8 to R11 on Windows x64. Nonvolatile registers, such as RBX, must be saved and restored by a function that uses them. Taught in [Chapter 4](chapters/04-registers-flags-and-jumps.md).
+
+### Vtable
+
+A table of function pointers, one per virtual function of a C++ class, in declaration order (destructors first). With GCC, the 16 bytes before the first slot hold the offset-to-top and a pointer to the class's typeinfo. Every object of the class points to it. Taught in [Chapter 24](chapters/24-cpp-reversing.md).
+
+### Vtable pointer
+
+The hidden pointer at offset 0 of a C++ object whose class has virtual functions (also vptr). It points to the first function slot of the class's vtable, and the constructor stores it. Taught in [Chapter 24](chapters/24-cpp-reversing.md).
 
 ## W
 

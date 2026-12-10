@@ -126,6 +126,18 @@ Menu paths and shortcuts were written for Ghidra 12.x and are still to be checke
 | Name a constant (equate) | In the Listing, put the cursor on the constant and press `E` (Set Equate), then type a name. Choose whether it applies to this place only or to more uses. | `E` | [Chapter 21](chapters/21-bit-flags-enums-and-equates.md) |
 | See a constant as text | Right-click the constant in the Listing and choose a character form from the conversion options. | | [Chapter 21](chapters/21-bit-flags-enums-and-equates.md) |
 
+## C++
+
+| Task | How | Shortcut | Chapter |
+| --- | --- | --- | --- |
+| Demangle C++ names | Automatic: the Demangler GNU analyzer (and Demangler Microsoft for `?`-names) runs during auto-analysis on every symbol. Re-run one with Analysis → One Shot. | | [Chapter 24](chapters/24-cpp-reversing.md) |
+| See a program's classes | Symbol Tree → Classes: one namespace per demangled class, with its functions, vtable and typeinfo. | | [Chapter 24](chapters/24-cpp-reversing.md) |
+| Put a function in a class | Rename it `Class::function` (`L`); Ghidra creates the namespace. | `L` | [Chapter 24](chapters/24-cpp-reversing.md) |
+| Find classes in a stripped program | Window → Defined Strings, filter for the typeinfo names (a length and a name, such as `9Barometer`); follow each XREF to the typeinfo, then its XREF to the vtable, then the vtable's XREF (at +0x10) to the constructor. | | [Chapter 24](chapters/24-cpp-reversing.md) |
+| Make a vtable readable | Press `P` on each 8-byte entry to make it a pointer, or apply an array of pointers; better, create a structure of function pointers and apply it. | `P` | [Chapter 24](chapters/24-cpp-reversing.md) |
+| Type `this` | Edit Function Signature: make the first parameter `Class * this`. The decompiler then shows `this->member`. | | [Chapter 24](chapters/24-cpp-reversing.md) |
+| Recover classes from RTTI | Script Manager → C++ → `RecoverClassesFromRTTIScript`. Check its results against one class you recovered by hand. | | [Chapter 24](chapters/24-cpp-reversing.md) |
+
 ## Scripting
 
 Scripts are Java classes that extend `GhidraScript`. Most calls below come from [FlatProgramAPI](https://ghidra.re/ghidra_docs/api/ghidra/program/flatapi/FlatProgramAPI.html), which every script can use directly.
