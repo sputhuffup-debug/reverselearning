@@ -41,7 +41,7 @@ Start by finding out what the file is, before you open it in any tool that runs 
 | **PE32** | 32-bit | x86 | `x32dbg.cmd` | `x86:LE:32` |
 | **PE32+** | 64-bit | x86-64 | `x64dbg.cmd` | `x86:LE:64` |
 
-Every program in Chapters 1 to 23 is PE32+. A 32-bit program won't open in x64dbg; use x32dbg instead, which has the same layout and keys.
+Every program in Chapters 1 to 26 is PE32+; Chapter 27 is about 32-bit programs. A 32-bit program won't open in x64dbg; use x32dbg instead, which has the same layout and keys.
 
 Four quick ways to tell:
 
@@ -714,7 +714,7 @@ A study guide for this chapter. Read it before you move on, and come back to it 
 ### What's important
 
 - **The method.** Record the target, triage, form hypotheses, choose static or dynamic, find the code that matters, read it and name things, and keep notes. You loop through the last five steps many times.
-- **PE32 and PE32+.** A Windows program is a PE file. PE32 is 32-bit and goes in x32dbg; PE32+ is 64-bit and goes in x64dbg. Every program in Chapters 1 to 23 is PE32+.
+- **PE32 and PE32+.** A Windows program is a PE file. PE32 is 32-bit and goes in x32dbg; PE32+ is 64-bit and goes in x64dbg. Every program in Chapters 1 to 26 is PE32+; Chapter 27's are PE32.
 - **Triage before reading.** File kind, sections, imports and strings take minutes and point at the code that matters. Find that code from the clues, not by reading from the entry point.
 - **Tools give clues, not proof.** A compiler or packer signature, a capability and a decoded string are each a hypothesis to check in the code. A tool that finds nothing has only found nothing it recognizes.
 - **Imports are hints, not proof.** Stripping removes the program's own names but not its imports. Set aside the MinGW runtime noise, then ask what each remaining import suggests.

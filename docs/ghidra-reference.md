@@ -155,6 +155,14 @@ Menu paths and shortcuts were written for Ghidra 12.x and are still to be checke
 | Open an imported function in its DLL | Import program and DLL into one project; in the program's Symbol Tree, right-click the DLL under Imports and link it to the DLL in the project (Set External Program or similar). Double-click an import to follow it. | | [Chapter 26](chapters/26-dlls-and-the-windows-api.md) |
 | Name a function found at runtime | Rename the variable that holds `GetProcAddress`'s result after the function, and retype it as a function pointer (Ctrl+L), such as `int (*)(int)`. | Ctrl+L | [Chapter 26](chapters/26-dlls-and-the-windows-api.md) |
 
+## 32-bit code
+
+| Task | How | Shortcut | Chapter |
+| --- | --- | --- | --- |
+| Import a 32-bit program | Accept the detected format: Portable Executable, `x86:LE:32:default`, compiler `windows`. | | [Chapter 27](chapters/27-32-bit-code.md) |
+| Set a function's calling convention | Edit Function Signature → Calling Convention: `__cdecl`, `__stdcall`, `__fastcall` or `__thiscall`. Do it when the decompiler ignores a parameter or misreads ECX and EDX. | | [Chapter 27](chapters/27-32-bit-code.md) |
+| Read stack arguments | In 32-bit code Ghidra names them `param_1`, `param_2` from `[ebp+8]` up, 4 bytes each. | | [Chapter 27](chapters/27-32-bit-code.md) |
+
 ## Scripting
 
 Scripts are Java classes that extend `GhidraScript`. Most calls below come from [FlatProgramAPI](https://ghidra.re/ghidra_docs/api/ghidra/program/flatapi/FlatProgramAPI.html), which every script can use directly.

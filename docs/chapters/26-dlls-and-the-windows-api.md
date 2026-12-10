@@ -375,6 +375,6 @@ This chapter completes the PE format of [Chapter 25](25-the-pe-format-and-the-lo
 
 **If you remember one thing:** the import table is a claim, not the whole truth: look for `GetProcAddress` and for loops that read `[base+0x3c]`.
 
-Chapter 27 turns to 32-bit code: PE32 files, the x86 registers, the cdecl, stdcall and fastcall conventions, and x32dbg. It is planned in the [roadmap](../roadmap.md).
+[Chapter 27](27-32-bit-code.md) turns to 32-bit code: PE32 files, the x86 registers, the cdecl, stdcall and fastcall conventions, and x32dbg.
 
-Next: Chapter 27: 32-bit code (see the [roadmap](../roadmap.md))
+Next: [Chapter 27: 32-bit code](27-32-bit-code.md)

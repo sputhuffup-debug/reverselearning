@@ -19,7 +19,7 @@
 // added, give it a default in migrate() (here) or migrateModel() (model.js).
 'use strict';
 
-const COURSE_CHAPTERS = 26;
+const COURSE_CHAPTERS = 27;
 const STATUSES = [['triage', 'Triage'], ['analysis', 'Analysis'], ['solved', 'Solved'], ['parked', 'Parked']];
 const EXPORT_FORMAT = 'note-atlas-export';
 
@@ -142,6 +142,8 @@ const SECTIONS = [
     cols: [COL('ordinal', 'Ordinal', 'mono'), COL('name', 'Name', 'mono'), COL('offset', 'RVA', 'addr'), COL('forwarder', 'Forwarded to', 'mono'), COL('purpose', 'What it does'), COL('note', 'Note')] },
   { id: 'resolved', chapter: 26, title: 'Resolved at runtime', table: true, linkable: true, about: 'Functions the program finds while it runs instead of importing them: with LoadLibrary and GetProcAddress (by name or ordinal), or by walking an export table and comparing hashes. Where the address is stored, and what it turns out to be.',
     cols: [COL('dll', 'DLL', 'mono'), COL('how', 'How', 'select', { options: ['GetProcAddress by name', 'GetProcAddress by ordinal', 'name hash', 'name built at runtime', 'other'] }), COL('key', 'Name, ordinal or hash', 'mono'), COL('offset', 'Where (RVA)', 'addr'), COL('result', 'It is', 'mono'), COL('note', 'Note')] },
+  { id: 'conventions', chapter: 27, title: 'Calling conventions (32-bit)', table: true, linkable: true, about: 'For each 32-bit function you study: its convention, how its arguments arrive (stack slots from [ebp+8], or ECX and EDX), who removes them (ret N in the callee, or add esp, N in the caller) and its decorated name if the symbols show one.',
+    cols: [COL('offset', 'Function (RVA)', 'addr'), COL('name', 'Name', 'mono'), COL('convention', 'Convention', 'select', { options: ['unknown', 'cdecl', 'stdcall', 'fastcall', 'thiscall'] }), COL('args', 'Arguments', 'mono'), COL('cleanup', 'Cleanup', 'mono'), COL('note', 'Note')] },
   { id: 'scripts', chapter: 23, title: 'Scripts', table: true, linkable: true, about: 'Ghidra scripts you wrote or ran on this program: what each does, its arguments, and what it printed.',
     cols: [COL('name', 'Script', 'mono'), COL('purpose', 'What it does'), COL('args', 'Arguments', 'mono'), COL('output', 'Output', 'monoarea'), COL('note', 'Note')] },
   { id: 'hypotheses', chapter: 2, title: 'Hypotheses', table: true, linkable: true, numbered: 'H', about: 'Each guess with its evidence, the test you ran, what it showed, and your conclusion afterwards. Keep refuted guesses: they stop you testing the same idea twice.',
@@ -987,6 +989,7 @@ function addressMap(d) {
   }
   if (reached() >= 9) d.protections.forEach(p => add(p.offset, 'Protection (' + p.kind + ')', p.bypass, p.how, p.uid));
   if (reached() >= 10) d.frames.forEach(f => add(f.offset, 'Stack frame', f.name, f.frameSize, f.uid));
+  if (reached() >= 27) d.conventions.forEach(x => add(x.offset, 'Function (' + (x.convention || 'unknown') + ')', x.name, x.args, x.uid));
   if (reached() >= 26) {
     d.exports.forEach(x => add(x.offset, 'Export #' + x.ordinal, x.name, x.purpose, x.uid));
     d.resolved.forEach(x => add(x.offset, 'Resolved at runtime', x.key, x.result, x.uid));
@@ -1114,6 +1117,7 @@ function toMarkdown(d) {
   if (show('protections') && d.protections.length) { L.push('## Protections', ''); tbl(['RVA', 'Kind', 'How it works', 'How you found it', 'Bypass', 'Status'], d.protections.map(p => [code(p.offset), p.kind, p.how, p.found, p.bypass, p.status])); }
   if (show('classes') && d.classes.length) { L.push('## C++ classes', ''); tbl(['Class', 'Base class', 'Object size', 'vtable', 'typeinfo', 'Note'], d.classes.map(c => [code(c.name), code(c.base), c.size, code(c.vtable), code(c.typeinfo), c.note])); }
   if (show('vslots') && d.vslots.length) { L.push('## Virtual functions', ''); tbl(['Class', 'Slot', 'Function', 'Name', 'Note'], d.vslots.map(v => [code(v.cls), v.slot, code(v.offset), code(v.name), v.note])); }
+  if (show('conventions') && d.conventions.length) { L.push('## Calling conventions (32-bit)', ''); tbl(['Function', 'Name', 'Convention', 'Arguments', 'Cleanup', 'Note'], d.conventions.map(x => [code(x.offset), code(x.name), x.convention, code(x.args), code(x.cleanup), x.note])); }
   if (show('exports') && d.exports.length) { L.push('## Exports', ''); tbl(['Ordinal', 'Name', 'RVA', 'Forwarded to', 'What it does', 'Note'], d.exports.map(x => [x.ordinal, code(x.name), code(x.offset), code(x.forwarder), x.purpose, x.note])); }
   if (show('resolved') && d.resolved.length) { L.push('## Resolved at runtime', ''); tbl(['DLL', 'How', 'Name, ordinal or hash', 'Where', 'It is', 'Note'], d.resolved.map(x => [code(x.dll), x.how, code(x.key), code(x.offset), code(x.result), x.note])); }
   if (show('datadirs') && d.datadirs.length) { L.push('## Data directories', ''); tbl(['Directory', 'RVA', 'Size', 'In section', 'Note'], d.datadirs.map(x => [x.name, code(x.offset), code(x.size), x.section, x.note])); }

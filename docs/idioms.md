@@ -78,6 +78,9 @@ The examples are representative, not guaranteed. Output varies with the compiler
 | `call LoadLibraryA`, then `call GetProcAddress` with RAX in RCX, and the result stored | Run-time linking: the program loads a DLL and finds a function itself, then calls it through the stored pointer | RDX is the name, or a small number for an ordinal; a name built at runtime shows only in a debugger | [26](chapters/26-dlls-and-the-windows-api.md) |
 | `[base+0x3c]`, then `[nt+0x88]`, then loads at +0x1c, +0x20 and +0x24 of what that points to | Walking a DLL's export table: the address, name and ordinal tables | Followed by a loop over names with a hash and a compare with a constant: API hashing | [26](chapters/26-dlls-and-the-windows-api.md) |
 | A loop over a string with `ror r32, 0xd` and an `add` | The ROR 13 name hash | Hash every export name of the DLL with it to find the one a constant stands for | [26](chapters/26-dlls-and-the-windows-api.md) |
+| `ret 0xc` (any `ret N`) at the end of a 32-bit function | The callee removes N bytes of stack arguments: stdcall, fastcall or thiscall; N / 4 is often the argument count | A plain `ret` with reads from `[ebp+8]` up means cdecl, where the caller cleans up | [27](chapters/27-32-bit-code.md) |
+| `mov dword ptr [esp+N], value` before a 32-bit `call` | GCC writing a stack argument into its reserved area: `[esp]` is the first, `[esp+4]` the second | Other compilers `push` them right to left: the last `push` is the first argument. `sub esp, N` after a stdcall call restores GCC's area | [27](chapters/27-32-bit-code.md) |
+| `add eax, ...` then `adc edx, ...` (or `sub`/`sbb`) in 32-bit code | 64-bit arithmetic on a value held in EDX:EAX | A call with four stack arguments returning EDX:EAX is a runtime helper such as `__udivdi3` or `__umoddi3` | [27](chapters/27-32-bit-code.md) |
 
 
 ## Arithmetic

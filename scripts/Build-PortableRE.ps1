@@ -175,7 +175,7 @@ function Write-IfMissing {
 
 # Generated launchers carry this marker. When the kit's launchers change, bump the number: the build
 # then replaces older copies (keeping a .bak-<time> backup), so old kits pick up fixes on a re-run.
-$LauncherVersion = 3
+$LauncherVersion = 4
 $LauncherMarker  = "portable-re-lab launcher v$LauncherVersion"
 
 function Write-Launcher {
@@ -753,6 +753,9 @@ cd /d "%LAB%"
 >>"%LOG%" echo LAB=%CD%
 rem The toolbox's command-line tools come after the compiler: python, floss, capa and diec.
 set "PATH=%ROOT%__DEVKIT__\bin;%ROOT%python;%ROOT%floss;%ROOT%capa;%ROOT%die;%PATH%"
+rem The 32-bit GCC's folder, with forward slashes, for the lab's 32-bit programs (lab/common.mk).
+if exist "%ROOT%w64devkit32\bin\gcc.exe" set "CC32DIR=%ROOT:\=/%w64devkit32/bin"
+>>"%LOG%" echo CC32DIR=%CC32DIR%
 >>"%LOG%" echo toolchain: %ROOT%__DEVKIT__\bin
 >>"%LOG%" echo toolbox on PATH: python, floss, capa, diec
 "%ROOT%__DEVKIT__\bin\gcc.exe" --version >>"%LOG%" 2>&1

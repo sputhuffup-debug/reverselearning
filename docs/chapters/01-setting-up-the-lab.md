@@ -146,7 +146,7 @@ One rule for all of them: their answers are **clues, not proof**. Detect It Easy
 | Launcher | Starts | Notes |
 | --- | --- | --- |
 | `Ghidra.cmd` | Ghidra, with the kit's own JDK | Updates Ghidra's paths for the kit's current location first, and keeps its settings in `data\`. Save projects in `projects\`. |
-| `x64dbg.cmd` | x64dbg, the 64-bit debugger | For PE32+ programs, which means every program in Chapters 1 to 23. You can pass a program and its arguments. |
+| `x64dbg.cmd` | x64dbg, the 64-bit debugger | For PE32+ programs, which means every program in the course except Chapter 27's. You can pass a program and its arguments. |
 | `x32dbg.cmd` | x32dbg, the 32-bit debugger | Same layout and keys, for PE32 programs |
 | `Devkit.cmd` | A w64devkit shell with GCC, `make` and binutils on the PATH | Opens in the repo's `lab` folder, from `data\lab-path.txt`. Pass a folder to open somewhere else: `Devkit.cmd D:\path\to\lab` |
 | `Devkit32.cmd` | The same shell with the 32-bit GCC from `w64devkit32` | For building 32-bit programs in a later chapter. The build writes it only when the 32-bit compiler is installed. |
