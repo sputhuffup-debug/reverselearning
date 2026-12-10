@@ -71,7 +71,7 @@ The fields you will read most, with their offsets from the start of the PE signa
 | NumberOfRvaAndSizes | NT + 0x84 | 4 | How many data directories follow, normally 16 | 16 |
 | Data directories | NT + 0x88 | 8 each | An RVA and a size for each table below | |
 
-In PE32, the 32-bit format of Chapter 27, ImageBase is 4 bytes, but an extra 4-byte field before it (BaseOfData) keeps everything up to DllCharacteristics at the same offsets. The four stack and heap sizes after DllCharacteristics are 4 bytes each instead of 8, so in PE32 NumberOfRvaAndSizes is at NT + 0x74 and the data directories start at NT + 0x78.
+In PE32, the 32-bit format of [Chapter 27](27-32-bit-code.md), ImageBase is 4 bytes, but an extra 4-byte field before it (BaseOfData) keeps everything up to DllCharacteristics at the same offsets. The four stack and heap sizes after DllCharacteristics are 4 bytes each instead of 8, so in PE32 NumberOfRvaAndSizes is at NT + 0x74 and the data directories start at NT + 0x78.
 
 The 16 data directories, in order. Most programs use only a few:
 

@@ -1,6 +1,6 @@
 # Chapter 23: Ghidra scripting
 
-This chapter closes the first block of the course. Since Chapter 7 you have found things by hand: strings, references, calls, arrays and structs. Now you write Ghidra scripts in Java that do the same work for you. Every script automates a task you first solve by hand, so you always know what the right output looks like.
+This chapter closes Part 6, and with it the course's foundations. Since Chapter 7 you have found things by hand: strings, references, calls, arrays and structs. Now you write Ghidra scripts in Java that do the same work for you. Every script automates a task you first solve by hand, so you always know what the right output looks like.
 
 **Time:** about 6.5 hours (1.5 reading and the tour, 5 hands-on), plus about 2 hours 15 minutes of [labs](#labs). **Before this chapter:** [Chapter 22](22-just-enough-java.md), and [Chapter 9](09-capstone-solve-and-patch-ex3.md) for `ex3`. **Programs:** `lab/ch23`, built with `make ch23`. Exercises 23.1 to 23.3 also use `ex1` from `lab/ch07` and `ex3` from `lab/ch09`, built with `make ch07` and `make ch09`.
 

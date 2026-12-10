@@ -197,7 +197,7 @@ You will write globals with known values, then find their bytes in the built pro
    echo $(( (0xFFFFFFFE ^ 0xFFFFFFFF) + 1 ))
    ```
 
-6. Now check your readings in a hex editor. Start `ImHex.cmd` and open `bytes.exe` from your scratch folder (`C:\Users\<you>\scratch` from Windows; `cd ~/scratch && pwd -W` in the Devkit shell prints it). Search for the hex bytes `78 56 34 12` (Ctrl+F), and click the first of them. The **Data Inspector** panel reads the bytes at the cursor every way at once. Find the 32-bit unsigned value, and switch its byte order between little and big endian. Then click the first `FF` after it, and compare the signed and unsigned 32-bit values.
+6. Now check your readings in a hex editor. Start `ImHex.cmd` and open `bytes.exe` from your scratch folder (`echo ~/scratch` in the Devkit shell prints where it is). Search for the hex bytes `78 56 34 12` (Ctrl+F), and click the first of them. The **Data Inspector** panel reads the bytes at the cursor every way at once. Find the 32-bit unsigned value, and switch its byte order between little and big endian. Then click the first `FF` after it, and compare the signed and unsigned 32-bit values.
 
 **What you should see.** The first line printed is `char 1, short 2, int 4, long 4, long long 8, pointer 8`. The next two show one bit pattern printed two ways. The last two show sign extension and zero extension of the same byte, `0x80`. The full output is in the [Answer key](#answer-key).
 

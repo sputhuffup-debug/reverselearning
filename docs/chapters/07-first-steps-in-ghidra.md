@@ -208,7 +208,7 @@ Chapter 8 pauses this checker on its `memcmp` call, and Chapter 9 patches it.
 2. Find the function whose return value is compared with the number you typed. Rename it `make_serial`.
 3. Clean it up until it reads like source: set its parameter's type to `char *` and call it `name`, rename the loop counter to `i` and the running value to `h`.
 4. Note each constant. Right-click a number to show it in hex or decimal; some constants are easier to recognize in one or the other.
-5. Write a small keygen (Python is fine) that prints the right serial for a given name. Test it on three names.
+5. Write a small keygen (in Python, which the Devkit shell has as `python`, or in C) that prints the right serial for a given name. Test it on three names.
 
 **Stretch goal:** Open the Function Graph (Window → Function Graph) for `make_serial` and point out the loop as boxes and arrows.
 
