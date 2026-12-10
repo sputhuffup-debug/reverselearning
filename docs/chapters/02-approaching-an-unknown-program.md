@@ -50,7 +50,7 @@ Four quick ways to tell:
 - In Ghidra, the import dialog shows the detected format and language before you click OK.
 - A PE file starts with the bytes `4D 5A` (`MZ`). If it doesn't, it is not a Windows program, whatever its name says.
 
-Also note whether it is a console program or a window program, and whether it is an `.exe` or a `.dll`. A DLL has no `main` to find; you start from its exports instead, as a later chapter shows.
+Also note whether it is a console program or a window program, and whether it is an `.exe` or a `.dll`. A DLL has no `main` to find; you start from its exports instead, as [Chapter 26](26-dlls-and-the-windows-api.md) shows.
 
 ## Triage: sections
 
@@ -122,7 +122,7 @@ A **packed** program stores its real code compressed or encrypted and unpacks it
 - **High entropy.** Entropy measures how random a section's bytes look, from 0 to 8 bits per byte. Machine code is usually 5 to 6.5, text and tables lower, and compressed or encrypted data close to 8.
 - **Few functions in Ghidra** after analysis, and a decompiler that shows nonsense for most of them.
 
-None of the programs in Chapters 1 to 23 is packed. Check anyway, so that the check becomes a habit. A later chapter covers unpacking.
+None of the course's programs so far is packed. Check anyway, so that the check becomes a habit. A later chapter covers unpacking.
 
 ## Form hypotheses
 

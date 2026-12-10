@@ -149,7 +149,7 @@ One rule for all of them: their answers are **clues, not proof**. Detect It Easy
 | `x64dbg.cmd` | x64dbg, the 64-bit debugger | For PE32+ programs, which means every program in the course except Chapter 27's. You can pass a program and its arguments. |
 | `x32dbg.cmd` | x32dbg, the 32-bit debugger | Same layout and keys, for PE32 programs |
 | `Devkit.cmd` | A w64devkit shell with GCC, `make` and binutils on the PATH | Opens in the repo's `lab` folder, from `data\lab-path.txt`. Pass a folder to open somewhere else: `Devkit.cmd D:\path\to\lab` |
-| `Devkit32.cmd` | The same shell with the 32-bit GCC from `w64devkit32` | For building 32-bit programs in a later chapter. The build writes it only when the 32-bit compiler is installed. |
+| `Devkit32.cmd` | The same shell with the 32-bit GCC from `w64devkit32` | For your own 32-bit builds; `make` in `Devkit.cmd` already builds [Chapter 27](27-32-bit-code.md)'s 32-bit programs with this compiler. The build writes it only when the 32-bit compiler is installed. |
 | `Atlas.cmd` | The Note Atlas, your analysis notes in the browser at `http://localhost:8765/` | Runs a small server in its own window; close the window to stop it. Notes are saved as JSON in `notes\`. Pass a number to use another port: `Atlas.cmd 9000` |
 | `Workbench.cmd` | Ghidra and x64dbg together, side by side on the screen | `/32` uses x32dbg, `/atlas` adds the Note Atlas in a third column, and a program's full path opens it in the debugger |
 | `ImHex.cmd` | ImHex, a hex editor | Raw bytes, with every way to read them at the cursor. First used in Chapter 3. |
@@ -408,9 +408,11 @@ You saw all four in "Your first reverse-engineered program" above.
 15 to 21   Control flow and data: branches, loops, strings, structs, flags
  |
 22 and 23  Automation: just enough Java, then Ghidra scripts
+ |
+24 to 27   Programs and Windows: C++, the PE format, DLLs, 32-bit code
 ```
 
-The chapters are grouped in six parts:
+The chapters are grouped in parts:
 
 | Part | Chapters | Topic |
 | --- | --- | --- |
@@ -420,8 +422,9 @@ The chapters are grouped in six parts:
 | 4 Control flow and data | 15 to 18 | Branches and loops, recursion, global data, wide strings and arguments |
 | 5 Data structures | 19 to 21 | Structs, arrays and pointers, type archives, bit flags and enums |
 | 6 Scripting | 22 to 23 | Just enough Java, then Ghidra scripts |
+| 7 Programs and Windows | 24 to 27 | C++, the PE format and the loader, DLLs and the Windows API, 32-bit code |
 
-Later chapters, after 23, will cover C++, the PE format, DLLs and 32-bit code, the debugger in depth, more scripting, crypto, file formats, anti-analysis, packing, and a final capstone. The [roadmap](../roadmap.md) has the plan.
+Later chapters will cover the debugger in depth and more scripting (the rest of Part 7), then crypto, file formats, anti-analysis, obfuscation, packing, and a final capstone (Part 8). The [roadmap](../roadmap.md) has the plan.
 
 ### The parts of a chapter
 

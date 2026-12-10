@@ -4,7 +4,7 @@ Globals live in the program's data sections, not on the stack. They hold what a 
 
 This chapter shows how code reaches globals and how string loops and tables of strings look in the Listing. It also shows how to turn raw bytes into a named array of pointers. You recover a passphrase from a word table and an order table, and meet Ghidra's Function Call Trees.
 
-**Time:** about 1 hour (20 minutes reading, 40 minutes hands-on), plus about 1.5 hours of labs. **Before this chapter:** [Chapter 16](16-recursion.md); sections and where variables live from [Chapter 6](06-a-program-in-memory.md). **Programs:** `lab/ch17`, built with `make ch17`.
+**Time:** about 1 hour (20 minutes reading, 40 minutes hands-on), plus about 1 hour 20 minutes of labs. **Before this chapter:** [Chapter 16](16-recursion.md); sections and where variables live from [Chapter 6](06-a-program-in-memory.md). **Programs:** `lab/ch17`, built with `make ch17`.
 
 ## Why am I learning this?
 
