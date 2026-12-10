@@ -67,6 +67,11 @@ The examples are representative, not guaranteed. Output varies with the compiler
 | `and rsp, -16` after `mov rbp, rsp` | The function aligns its stack to 16 bytes itself, usually for arrays on the stack | Its locals are still addressed from RSP, even though it set up RBP | [10](chapters/10-the-stack-and-calling-convention.md#stack-alignment) |
 | `call __main` near the start of a function | MinGW's `main` at `-O0`: `__main` runs startup code | A strong hint you have found `main` in a stripped program | [5](chapters/05-reading-assembly.md#patterns-youll-see-a-lot), [12](chapters/12-library-code-and-stripped-builds.md) |
 | `nop` or `int3` bytes after a `ret` | Padding between functions; it never runs | Long forms such as `nop dword ptr [rax]` are still padding | [5](chapters/05-reading-assembly.md#the-core-instructions) |
+| `mov rax, [rcx]`, then `call qword ptr [rax+0x10]` (or `add rax, 0x10`, `mov rdx, [rax]`, `call rdx`) | A C++ virtual call: load the object's vtable pointer, then the function in slot offset / 8, and call it with the object in RCX | Which function runs depends on the object; find the constructor that stored its vtable pointer, or read it in x64dbg | [24](chapters/24-cpp-reversing.md) |
+| `lea rdx, [<.rdata address>]`, `mov [rcx], rdx` at the start of a function, after a call on the same RCX | A C++ constructor storing its class's vtable pointer (the vtable + 0x10) after building the base class | The base class's constructor stores its own pointer first; the last store is the object's class | [24](chapters/24-cpp-reversing.md) |
+| `mov ecx, <size>`, `call <f>`, then a call with RAX moved to RCX | `new Class(...)`: `operator new` with the object's size, then the constructor on the new memory | In a stripped program both are unnamed; the size is the class's size | [24](chapters/24-cpp-reversing.md) |
+| A call with one small size, the result filled in, then a call with it in RCX and a typeinfo pointer in RDX | A C++ `throw`: `__cxa_allocate_exception`, then `__cxa_throw`, which never returns | The handler (`catch`) looks unreachable in Ghidra; find it from its message and `__cxa_begin_catch` | [24](chapters/24-cpp-reversing.md) |
+
 
 ## Arithmetic
 

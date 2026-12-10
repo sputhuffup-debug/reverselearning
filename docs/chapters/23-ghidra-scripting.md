@@ -726,4 +726,6 @@ This chapter closes the first block of the course. It builds on the Java from [C
 
 **If you remember one thing:** solve it by hand first, then write the script that repeats your steps, one checked `TODO` at a time.
 
-Next: Chapter 24 (planned) covers C++. You'll reverse a small class hierarchy with virtual functions, `std::string`, `std::vector` and an exception. You'll follow the hidden `this` pointer, rebuild vtables as structures, and read RTTI and mangled names.
+[Chapter 24](24-cpp-reversing.md) starts Part 7 with C++. You'll reverse a small class hierarchy with virtual functions, `std::string`, `std::vector` and an exception. You'll follow the hidden `this` pointer, rebuild vtables as structures, and read RTTI and mangled names.
+
+Next: [Chapter 24: C++ reversing](24-cpp-reversing.md)

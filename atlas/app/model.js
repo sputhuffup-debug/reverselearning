@@ -27,7 +27,7 @@ const RECORD_LISTS = [
   ['functions', 'Function'], ['strings', 'String'], ['addresses', 'Address'], ['branches', 'Branch'],
   ['hypotheses', 'Hypothesis'], ['evidence', 'Evidence'], ['listings', 'Listing'], ['patches', 'Patch'],
   ['questions', 'Question'], ['journal', 'Journal entry'], ['flows', 'Diagram'], ['imports', 'Import'], ['runs', 'Run'],
-  ['protections', 'Protection'], ['frames', 'Stack frame'], ['switches', 'Switch'], ['structs', 'Struct'], ['enums', 'Enum'], ['scripts', 'Script'],
+  ['protections', 'Protection'], ['frames', 'Stack frame'], ['switches', 'Switch'], ['structs', 'Struct'], ['enums', 'Enum'], ['scripts', 'Script'], ['classes', 'Class'], ['vslots', 'Virtual function'],
 ];
 
 function migrateModel(doc) {
@@ -102,6 +102,8 @@ function allRecords(doc) {
         case 'structs': label = 'struct ' + (r.name || '?'); break;
         case 'enums': label = (r.kind || 'enum') + ' ' + (r.name || '?'); break;
         case 'scripts': label = 'script ' + (r.name || '?'); break;
+        case 'classes': label = 'class ' + (r.name || '?'); break;
+        case 'vslots': label = (r.cls ? r.cls + '::' : '') + (r.name || 'slot ' + (r.slot || '?')); break;
         default: label = list;
       }
       out.push({ uid: r.uid, list, type, label: label || type, offset: r.offset || '', rec: r, index: i });

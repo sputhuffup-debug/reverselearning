@@ -58,9 +58,15 @@ New to C? Start with [Chapter 0](00-a-c-refresher.md), a short refresher on the 
 | [22. Just enough Java](22-just-enough-java.md) | The Java that Ghidra scripts need |
 | [23. Ghidra scripting](23-ghidra-scripting.md) | The Script Manager and the API, guided scripts from skeletons; checkpoint |
 
+## Part 7: Programs and Windows
+
+| Chapter | What you learn |
+| --- | --- |
+| [24. C++ reversing](24-cpp-reversing.md) | Objects and `this`, vtables and virtual calls, constructors and `new`, RTTI and mangled names, `std::string`, `std::vector` and exceptions |
+
 ## Coming next
 
-Parts 7 (Programs and Windows: C++, the PE format, DLLs, 32-bit code, the debugger in depth, scripting II) and 8 (Real-world skills: crypto, file formats, anti-debugging, obfuscation, packing, a final capstone) are planned. See the [roadmap](../roadmap.md).
+The rest of Part 7 (the PE format, DLLs, 32-bit code, the debugger in depth, scripting II) and Part 8 (Real-world skills: crypto, file formats, anti-debugging, obfuscation, packing, a final capstone) are planned. See the [roadmap](../roadmap.md).
 
 ## Also useful
 
