@@ -506,10 +506,10 @@ A study guide for this chapter. Read it before you move on, and come back to it 
 
 ### The context
 
-This chapter builds on the structs and pointers of [Chapter 19](19-structs-arrays-and-pointers.md), the calling convention of [Chapter 10](10-the-stack-and-calling-convention.md), the library code of [Chapter 12](12-library-code-and-stripped-builds.md) and the jump tables of [Chapter 15](15-branches-loops-and-switches.md), which a vtable resembles: a table of code addresses indexed by a number. C++ is the language of most large Windows programs, so these patterns come back in every later chapter that looks at real software. Chapter 25 turns to the file format that holds all of this, and the final capstone may well be C++.
+This chapter builds on the structs and pointers of [Chapter 19](19-structs-arrays-and-pointers.md), the calling convention of [Chapter 10](10-the-stack-and-calling-convention.md), the library code of [Chapter 12](12-library-code-and-stripped-builds.md) and the jump tables of [Chapter 15](15-branches-loops-and-switches.md), which a vtable resembles: a table of code addresses indexed by a number. C++ is the language of most large Windows programs, so these patterns come back in every later chapter that looks at real software. [Chapter 25](25-the-pe-format-and-the-loader.md) turns to the file format that holds all of this, and the final capstone may well be C++.
 
 **If you remember one thing:** find the constructors, and the rest follows: each one names its vtable, the vtable names its class and its virtual functions, and `new` gives the size.
 
-Chapter 25 looks at the PE file itself: its headers, the import table, relocations, TLS callbacks and what the loader runs before `main`. It is planned in the [roadmap](../roadmap.md).
+[Chapter 25](25-the-pe-format-and-the-loader.md) looks at the PE file itself: its headers, the import table, relocations, TLS callbacks and what the loader runs before `main`.
 
-Next: Chapter 25: The PE format and the loader (see the [roadmap](../roadmap.md))
+Next: [Chapter 25: The PE format and the loader](25-the-pe-format-and-the-loader.md)

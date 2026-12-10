@@ -1,0 +1,2 @@
+// Chapter 25: the resources of ex1. The license data is resource 101, of type RCDATA (raw bytes).
+101 RCDATA "ex1_license.bin"

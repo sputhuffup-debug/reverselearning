@@ -1,4 +1,4 @@
-// Note Atlas: calculators for Part 7 (Chapters 24 to 29). Each one explains its result, like the
+// Note Atlas: calculators for Part 7 (Chapters 24 to 29): C++ names (24), relocations and string tables (25). Each one explains its result, like the
 // others in tools.js, whose helpers (Tools.ui) these reuse. They are added to Tools.list with
 // their chapter.
 'use strict';
@@ -150,7 +150,48 @@ const CppNames = (() => {
     });
   }
 
+  // Chapter 25: a .reloc block's entries, and which STRING block holds a string ID.
+  function peBits(box) {
+    const mode = sel([['reloc', 'Decode a base relocation block'], ['string', 'Which STRING resource holds a string ID?']], 'reloc');
+    const bytes = inp('00 90 00 00 0C 00 00 00 20 A0 28 A0', 'hex bytes from the start of a block in .reloc'), sid = inp('2025', 'the ID passed to LoadString');
+    const fB = field('Block bytes', bytes, 'From PE-bear, ImHex or objdump -s -j .reloc: 4 bytes page RVA, 4 bytes block size, then 2-byte entries.'), fS = field('String ID', sid);
+    const o = out();
+    box.append(field('Question', mode), fB, fS, o);
+    live([mode, bytes, sid], () => {
+      const rel = mode.value === 'reloc';
+      fB.hidden = !rel; fS.hidden = rel;
+      if (!rel) {
+        const n = Num.parse(sid.value, false);
+        if (n == null || n < 0n || n > 0xffffn) return msg(o, 'Enter a string ID from 0 to 65535.');
+        const block = n / 16n + 1n, first = (block - 1n) * 16n;
+        return o.replaceChildren(table(['', 'Value'], [['STRING resource ID (block)', block.toString()], ['Strings in that block', first + ' to ' + (first + 15n)], ['Position in the block', (n - first).toString() + ' (0 to 15)']]),
+          explain(['A STRING resource holds 16 strings. Block number = ID / 16 + 1 (integer division), and the string is entry ID mod 16 in it.',
+            'Each entry is a 2-byte length followed by that many UTF-16 characters; empty slots are a length of 0. So LoadString(' + n + ') reads block ' + block + ', skips ' + (n - first) + ' entries and copies the next.',
+            'In the Devkit shell, windres program.exe prints the resources back as an .rc file, with the string table in readable form.']));
+      }
+      const hexes = bytes.value.replace(/0x/gi, '').match(/[0-9a-f]{2}/gi) || [];
+      if (hexes.length < 8) return msg(o, 'Paste at least the 8-byte block header: page RVA and block size.');
+      const b = hexes.map(x => parseInt(x, 16));
+      const u32 = i => (b[i] | b[i + 1] << 8 | b[i + 2] << 16 | b[i + 3] << 24) >>> 0;
+      const page = u32(0), size = u32(4);
+      const n = Math.max(0, Math.min((size - 8) / 2, (b.length - 8) / 2));
+      const TYPES = { 0: 'ABSOLUTE (padding, skip)', 3: 'HIGHLOW (32-bit address)', 10: 'DIR64 (64-bit address)' };
+      const rows = [];
+      for (let k = 0; k < n; k++) {
+        const e = b[8 + 2 * k] | b[9 + 2 * k] << 8, type = e >> 12, off = e & 0xfff;
+        rows.push([String(k), hx(BigInt(e), 4), TYPES[type] || ('type ' + type), type ? hx(BigInt(page + off)) : '']);
+      }
+      const why = ['A block covers one 4 KB page: its first 4 bytes are the page\'s RVA (' + hx(BigInt(page)) + '), the next 4 the block\'s size in bytes (' + size + ', so ' + ((size - 8) / 2) + ' entries).',
+        'Each entry is 2 bytes: the top 4 bits are the type, the low 12 bits the offset in the page. The RVA it fixes is page RVA + offset.',
+        'DIR64 means "an 8-byte absolute address is stored here": when Windows loads the image at another base, it adds the difference to it. A table of pointers or a vtable needs one entry per pointer.',
+        'Type 0 entries pad the block to a multiple of 4 bytes and fix nothing.'];
+      if ((b.length - 8) / 2 < (size - 8) / 2) why.push('You pasted ' + ((b.length - 8) / 2) + ' of the block\'s ' + ((size - 8) / 2) + ' entries.');
+      o.replaceChildren(table(['#', 'Entry', 'Type', 'Fixes the address stored at RVA'], rows), explain(why));
+    });
+  }
+
   Tools.list.push(
+    { id: 'pe-bits', chapter: 25, title: 'Relocations and string tables', about: 'Decode a .reloc block into the RVAs it fixes, or find the STRING resource block that holds a string ID', render: peBits },
     { id: 'cpp-names', chapter: 24, title: 'C++ names and virtual calls', about: 'Decode a GCC mangled name or typeinfo name, or find which vtable slot a virtual call uses', render: cppNames });
   Tools.list.sort((a, b) => a.chapter - b.chapter);
   window.CppNames = CppNames;

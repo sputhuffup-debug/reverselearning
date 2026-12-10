@@ -27,7 +27,7 @@ const RECORD_LISTS = [
   ['functions', 'Function'], ['strings', 'String'], ['addresses', 'Address'], ['branches', 'Branch'],
   ['hypotheses', 'Hypothesis'], ['evidence', 'Evidence'], ['listings', 'Listing'], ['patches', 'Patch'],
   ['questions', 'Question'], ['journal', 'Journal entry'], ['flows', 'Diagram'], ['imports', 'Import'], ['runs', 'Run'],
-  ['protections', 'Protection'], ['frames', 'Stack frame'], ['switches', 'Switch'], ['structs', 'Struct'], ['enums', 'Enum'], ['scripts', 'Script'], ['classes', 'Class'], ['vslots', 'Virtual function'],
+  ['protections', 'Protection'], ['frames', 'Stack frame'], ['switches', 'Switch'], ['structs', 'Struct'], ['enums', 'Enum'], ['scripts', 'Script'], ['classes', 'Class'], ['vslots', 'Virtual function'], ['resources', 'Resource'], ['beforemain', 'Before main'],
 ];
 
 function migrateModel(doc) {
@@ -103,6 +103,8 @@ function allRecords(doc) {
         case 'enums': label = (r.kind || 'enum') + ' ' + (r.name || '?'); break;
         case 'scripts': label = 'script ' + (r.name || '?'); break;
         case 'classes': label = 'class ' + (r.name || '?'); break;
+        case 'resources': label = 'resource ' + (r.type || '?') + ' ' + (r.id || ''); break;
+        case 'beforemain': label = (r.kind || 'code') + ' at ' + (r.offset || '?') + (r.name ? ' (' + r.name + ')' : ''); break;
         case 'vslots': label = (r.cls ? r.cls + '::' : '') + (r.name || 'slot ' + (r.slot || '?')); break;
         default: label = list;
       }

@@ -2,7 +2,7 @@
 
 The course is a sequence of chapters in eight parts. Each chapter teaches one topic end to end: the background it needs, then hands-on exercises on practice programs built from source in `lab/`, so the answers are known and checked by CI. By the end, a student can take an unfamiliar Windows x64 program, work out what it does and how, defeat common protections, and write it up. They also know Ghidra and x64dbg well beyond the basics, and can write Ghidra scripts in Java that they understand line by line.
 
-Status: Chapters 1 to 24 (Parts 1 to 6 and the start of Part 7) are written; see the [chapter list](chapters/README.md). Chapters 25 to 35 are planned below.
+Status: Chapters 1 to 25 (Parts 1 to 6 and the start of Part 7) are written; see the [chapter list](chapters/README.md). Chapters 26 to 35 are planned below.
 
 ## Where the course ends up
 
@@ -62,7 +62,7 @@ By the end of the course a student can:
 | **6. Scripting** | 22 Just enough Java (done) | | The Java Ghidra scripts need |
 | | 23 Ghidra scripting (done, checkpoint) | ex1 keeper's log | The Script Manager and the API, guided scripts |
 | **7. Programs and Windows** | 24 C++ reversing (done) | ex1 weather station (a class hierarchy with virtual functions, `std::string`, `std::vector`, an exception) | `this`, vtables, RTTI, constructors and destructors, demangling, templates; background: C++ objects in memory |
-| | 25 The PE format and the loader | Programs with resources, TLS callbacks, relocations, delay-loaded imports | PE headers, the IAT, relocations, TLS, what runs before `main`; background: the PE file format |
+| | 25 The PE format and the loader (done) | ex1 license (a resource and a TLS callback), a string-table lab and a program that reads its own headers; delay-loaded imports as a concept (MinGW's linker doesn't make them) | PE headers, the IAT, relocations, TLS, what runs before `main`; background: the PE file format |
 | | 26 DLLs and the Windows API | A program and its own DLL; `GetProcAddress` at runtime; a benign API-hashing example | Exports, `LoadLibrary`/`GetProcAddress` patterns, EXE and DLL together |
 | | 27 32-bit code | Earlier programs rebuilt with `Devkit32.cmd` | PE32, EAX to EDI, cdecl, stdcall and fastcall, `ret N`, x32dbg |
 | | 28 The debugger in depth | Programs that need each breakpoint kind; a multithreaded program | Hardware, memory, conditional and logging breakpoints, tracing, threads, attaching, guided x64dbg scripts; background: how debuggers work |
@@ -139,11 +139,11 @@ A chapter is done when:
 | --- | --- | --- |
 | Kit and CI | Portable kit (64-bit and 32-bit toolchains), launchers with logs, Windows CI | Done |
 | Parts 1 to 6 | Chapters 1 to 23, six checkpoints | Done |
-| Note Atlas | The kit's investigation companion (`Atlas.cmd`), covering Chapters 1 to 24. Phase 3 added the Ghidra import (`ExportToAtlas.java`, tested headless in CI), session snapshots and comparison, the investigation graph, x64dbg addresses and the extension calculator. Atlas 2 added evidence records, three-level confidence with revision history, links between records and a Connections view, RVA, VA and file offset, explaining calculators with predict-first practice, the journal template, guided analysis, hand-drawn control-flow diagrams, contextual glossary help, attachments and a versioned export | Done; grows with each chapter |
+| Note Atlas | The kit's investigation companion (`Atlas.cmd`), covering Chapters 1 to 25. Phase 3 added the Ghidra import (`ExportToAtlas.java`, tested headless in CI), session snapshots and comparison, the investigation graph, x64dbg addresses and the extension calculator. Atlas 2 added evidence records, three-level confidence with revision history, links between records and a Connections view, RVA, VA and file offset, explaining calculators with predict-first practice, the journal template, guided analysis, hand-drawn control-flow diagrams, contextual glossary help, attachments and a versioned export | Done; grows with each chapter |
 | Beginner revisions | Chapter 0 (C refresher), a first win in Chapter 1, C-to-assembly bridges and visual memory (Chapters 3 to 6), the decoy exercise (Chapter 9), compiler variation (Chapter 11), tool diagrams, glossary, idioms, troubleshooting, "Why am I learning this?" | Done |
 | Beginner testing | Rounds with beginner, intermediate and experienced testers, per [beginner-testing.md](beginner-testing.md) | Not started |
 | Real screenshots | Annotated Ghidra and x64dbg screenshots from the lab VM, per [screenshots.md](screenshots.md), to join the layout diagrams | Not started |
-| Part 7 | Chapters 24 to 29 (adds `g++` builds, already in w64devkit) | Started: Chapter 24 done |
+| Part 7 | Chapters 24 to 29 (adds `g++` builds, already in w64devkit, and resources with `windres`) | Started: Chapters 24 and 25 done |
 | Toolbox | ImHex, Detect It Easy, PE-bear, FLOSS, capa, Python, Process Monitor, Process Explorer and ScyllaHide in the kit, with launchers and `Workbench.cmd` (Ghidra and the debugger side by side); used from Chapter 1 ([toolbox.md](toolbox.md)) | Done |
 | Part 8 | Chapters 30 to 35; the kit adds UPX (Chapter 34) | Planned |
 
@@ -160,7 +160,7 @@ Work on the kit that supports the course, in priority order.
 | CI runs solution scripts with `analyzeHeadless -postScript` and checks their output | Chapter 23 | Done (`scripts.psd1`) |
 | Note Atlas: a local web app for analysis notes (JSON per program in `notes\`), with the course's calculators; tested in CI from the repo and the kit | Chapters 1 to 5 | Done |
 | Note Atlas: extend to Chapters 9 to 23 (protections, stack frames, code kinds, switch tables, run arguments, structs with type archives, enums and flags, a script log, and eight more calculators) | Chapters 9 to 23 | Done |
-| Note Atlas: grow with Parts 7 and 8 (C++ objects and vtables, PE headers, DLL exports, 32-bit frames, crypto constants, file formats) | Chapters 24 to 35 | Started: C++ classes, virtual functions and the C++ names tool (24) |
+| Note Atlas: grow with Parts 7 and 8 (C++ objects and vtables, PE headers, DLL exports, 32-bit frames, crypto constants, file formats) | Chapters 24 to 35 | Started: C++ classes, virtual functions and the C++ names tool (24); data directories, resources, code before main and the relocations tool (25) |
 | Note Atlas Phase 3: Ghidra import script, session snapshots and comparison, investigation graph, x64dbg addresses | Chapters 7 and 8 | Done |
 | Version-aware updates: `data\versions.json`, `-Update`, `-Check` | | Not started |
 | Check every chapter's Ghidra and x64dbg menus and shortcuts, and its sample outputs, against the versions the kit installs (Ghidra 12.2, x64dbg 2026.05, w64devkit GCC 16.2) | Chapters 2 to 23 | Started (Chapter 2's section list and import helper fixed) |

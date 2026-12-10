@@ -19,7 +19,7 @@
 // added, give it a default in migrate() (here) or migrateModel() (model.js).
 'use strict';
 
-const COURSE_CHAPTERS = 24;
+const COURSE_CHAPTERS = 25;
 const STATUSES = [['triage', 'Triage'], ['analysis', 'Analysis'], ['solved', 'Solved'], ['parked', 'Parked']];
 const EXPORT_FORMAT = 'note-atlas-export';
 
@@ -132,6 +132,12 @@ const SECTIONS = [
     cols: [COL('name', 'Class', 'mono'), COL('base', 'Base class', 'mono'), COL('size', 'Object size', 'mono'), COL('vtable', 'vtable (first slot)', 'addr'), COL('typeinfo', 'typeinfo', 'addr'), COL('note', 'Note')] },
   { id: 'vslots', chapter: 24, title: 'Virtual functions', table: true, linkable: true, about: 'One row per vtable slot you identify: which class, the slot number (offset / 8 from the vtable pointer), the function it points to, and your name for it. Inherited slots point to the base class\'s function.',
     cols: [COL('cls', 'Class', 'mono'), COL('slot', 'Slot', 'mono'), COL('offset', 'Function (RVA)', 'addr'), COL('name', 'Name', 'mono'), COL('note', 'Note')] },
+  { id: 'datadirs', chapter: 25, title: 'Data directories', table: true, about: 'The optional header\'s table of where each part of the file is: imports, resources, relocations, TLS and the rest. Read the file fills it in; an RVA of 0 means the part isn\'t there.',
+    cols: [COL('name', 'Directory', 'mono'), COL('offset', 'RVA', 'addr'), COL('size', 'Size', 'mono'), COL('section', 'In section', 'mono'), COL('note', 'Note')] },
+  { id: 'resources', chapter: 25, title: 'Resources', table: true, linkable: true, about: 'What is in .rsrc: one row per resource, with its type (RCDATA, STRING, VERSION...), its ID and its size. A STRING resource is a block of 16 strings: block = ID / 16 + 1. Read the file fills it in.',
+    cols: [COL('type', 'Type', 'mono'), COL('id', 'ID or name', 'mono'), COL('offset', 'RVA', 'addr'), COL('size', 'Size', 'mono'), COL('content', 'What it holds'), COL('note', 'Note')] },
+  { id: 'beforemain', chapter: 25, title: 'Before main', table: true, linkable: true, about: 'Code that runs before main: TLS callbacks (the loader calls them before the entry point), the entry point and the C runtime startup, constructors, and DllMain in a DLL. Read the file adds the TLS callbacks and the entry point.',
+    cols: [COL('kind', 'Kind', 'select', { options: ['TLS callback', 'entry point', 'CRT startup', 'constructor', 'DllMain', 'other'] }), COL('offset', 'RVA', 'addr'), COL('name', 'Name', 'mono'), COL('effect', 'What it does'), COL('note', 'Note')] },
   { id: 'scripts', chapter: 23, title: 'Scripts', table: true, linkable: true, about: 'Ghidra scripts you wrote or ran on this program: what each does, its arguments, and what it printed.',
     cols: [COL('name', 'Script', 'mono'), COL('purpose', 'What it does'), COL('args', 'Arguments', 'mono'), COL('output', 'Output', 'monoarea'), COL('note', 'Note')] },
   { id: 'hypotheses', chapter: 2, title: 'Hypotheses', table: true, linkable: true, numbered: 'H', about: 'Each guess with its evidence, the test you ran, what it showed, and your conclusion afterwards. Keep refuted guesses: they stop you testing the same idea twice.',
@@ -665,6 +671,24 @@ async function readFile() {
     entropy: s.entropy.toFixed(2), note: oldNotes[s.name] || (s.perms.includes('W') && s.perms.includes('X') ? 'writable and executable' : '') }));
   const have = new Set(d.imports.map(x => x.dll.toLowerCase() + '!' + x.name));
   for (const imp of pe.imports) if (!have.has(imp.dll.toLowerCase() + '!' + imp.name)) d.imports.push({ uid: uid(), links: [], matters: false, dll: imp.dll, name: imp.name, note: '' });
+  if (reached() >= 25) {
+    // Chapter 25: the data directories, resources and code that runs before main.
+    d.datadirs = pe.dataDirs.filter(x => x.rva || x.size).map(x => {
+      const old = d.datadirs.find(o => o.name === x.name);
+      return { uid: old ? old.uid : uid(), links: old ? old.links : [], name: x.name, offset: x.index === 4 ? '' : hx(x.rva), size: hx(x.size), section: x.section, note: old ? old.note : (x.index === 4 ? 'file offset ' + hx(x.rva) + ', not an RVA' : '') };
+    });
+    const resKey = r => r.type + '/' + r.id;
+    const oldRes = Object.fromEntries(d.resources.map(r => [resKey(r), r]));
+    d.resources = pe.resources.map(r => {
+      const o = oldRes[resKey({ type: r.type, id: String(r.id) })];
+      const strings = r.typeId === 6 && typeof r.id === 'number' ? 'strings ' + ((r.id - 1) * 16) + ' to ' + ((r.id - 1) * 16 + 15) : '';
+      return { uid: o ? o.uid : uid(), links: o ? o.links : [], type: r.type, id: String(r.id), offset: hx(r.rva), size: hx(r.size), content: o ? o.content : strings, note: o ? o.note : '' };
+    });
+    const haveBm = new Set(d.beforemain.map(x => Addr.key(x.offset)));
+    const addBm = (kind, rva, name, effect) => { if (!haveBm.has(Addr.key(hx(rva)))) d.beforemain.push({ uid: uid(), links: [], kind, offset: hx(rva), name, effect, note: '' }); };
+    pe.tlsCallbacks.forEach((rva, i) => addBm('TLS callback', rva, '', 'TLS callback ' + (i + 1) + ' of ' + pe.tlsCallbacks.length + ' (the loader calls them in order, before the entry point)'));
+    addBm('entry point', parseInt(pe.entry, 16), '', 'AddressOfEntryPoint: the C runtime startup, which calls main');
+  }
   state.ui.peStrings = PE.strings(pe.bytes, pe.offToRva, 5, 4000);
   state.ui.peFile = f.name;
   changed(); render();
@@ -952,6 +976,10 @@ function addressMap(d) {
   }
   if (reached() >= 9) d.protections.forEach(p => add(p.offset, 'Protection (' + p.kind + ')', p.bypass, p.how, p.uid));
   if (reached() >= 10) d.frames.forEach(f => add(f.offset, 'Stack frame', f.name, f.frameSize, f.uid));
+  if (reached() >= 25) {
+    d.resources.forEach(r => add(r.offset, 'Resource ' + r.type, r.id, r.content, r.uid));
+    d.beforemain.forEach(b => add(b.offset, 'Before main (' + b.kind + ')', b.name, b.effect, b.uid));
+  }
   if (reached() >= 24) {
     d.classes.forEach(c => { add(c.vtable, 'vtable', c.name, c.base ? 'base ' + c.base : '', c.uid); add(c.typeinfo, 'typeinfo', c.name, '', c.uid); });
     d.vslots.forEach(v => add(v.offset, 'Virtual function', v.name, (v.cls || '') + (v.slot !== '' && v.slot != null ? ' slot ' + v.slot : ''), v.uid));
@@ -1071,6 +1099,9 @@ function toMarkdown(d) {
   if (show('protections') && d.protections.length) { L.push('## Protections', ''); tbl(['RVA', 'Kind', 'How it works', 'How you found it', 'Bypass', 'Status'], d.protections.map(p => [code(p.offset), p.kind, p.how, p.found, p.bypass, p.status])); }
   if (show('classes') && d.classes.length) { L.push('## C++ classes', ''); tbl(['Class', 'Base class', 'Object size', 'vtable', 'typeinfo', 'Note'], d.classes.map(c => [code(c.name), code(c.base), c.size, code(c.vtable), code(c.typeinfo), c.note])); }
   if (show('vslots') && d.vslots.length) { L.push('## Virtual functions', ''); tbl(['Class', 'Slot', 'Function', 'Name', 'Note'], d.vslots.map(v => [code(v.cls), v.slot, code(v.offset), code(v.name), v.note])); }
+  if (show('datadirs') && d.datadirs.length) { L.push('## Data directories', ''); tbl(['Directory', 'RVA', 'Size', 'In section', 'Note'], d.datadirs.map(x => [x.name, code(x.offset), code(x.size), x.section, x.note])); }
+  if (show('resources') && d.resources.length) { L.push('## Resources', ''); tbl(['Type', 'ID', 'RVA', 'Size', 'What it holds', 'Note'], d.resources.map(x => [x.type, code(x.id), code(x.offset), code(x.size), x.content, x.note])); }
+  if (show('beforemain') && d.beforemain.length) { L.push('## Before main', ''); tbl(['Kind', 'RVA', 'Name', 'What it does', 'Note'], d.beforemain.map(x => [x.kind, code(x.offset), code(x.name), x.effect, x.note])); }
   if (show('scripts') && d.scripts.length) {
     L.push('## Scripts', '');
     d.scripts.forEach(sc => { L.push('### ' + code(sc.name || 'script') + (sc.args ? ' ' + code(sc.args) : ''), '', sc.purpose || '', ''); if (sc.output) L.push('```text', sc.output, '```', ''); if (sc.note) L.push(sc.note, ''); });

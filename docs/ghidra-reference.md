@@ -138,6 +138,15 @@ Menu paths and shortcuts were written for Ghidra 12.x and are still to be checke
 | Type `this` | Edit Function Signature: make the first parameter `Class * this`. The decompiler then shows `this->member`. | | [Chapter 24](chapters/24-cpp-reversing.md) |
 | Recover classes from RTTI | Script Manager → C++ → `RecoverClassesFromRTTIScript`. Check its results against one class you recovered by hand. | | [Chapter 24](chapters/24-cpp-reversing.md) |
 
+## PE format
+
+| Task | How | Shortcut | Chapter |
+| --- | --- | --- | --- |
+| See the PE headers | In the Listing, go to the image base (`G`, then the base): the DOS header, NT headers and section headers are typed data structures. The Program Trees window lists them as `Headers`. | `G` | [Chapter 25](chapters/25-the-pe-format-and-the-loader.md) |
+| Find the TLS callbacks | Symbol Tree → Exports or Labels: Ghidra marks the callbacks from the TLS directory as entry points (often `tls_callback_0` and so on). Or follow the TLS directory's AddressOfCallBacks in the Listing. | | [Chapter 25](chapters/25-the-pe-format-and-the-loader.md) |
+| Find resources | Symbol Tree or Listing at `.rsrc`: Ghidra labels resource data (such as `Rsrc_RCData_65_409`); Window → Defined Strings lists string-table strings. | | [Chapter 25](chapters/25-the-pe-format-and-the-loader.md) |
+| Find the writer of a global | Right-click it → References → Show References to; a write from a function with no callers is a TLS callback or constructor. | Ctrl+Shift+F | [Chapter 25](chapters/25-the-pe-format-and-the-loader.md) |
+
 ## Scripting
 
 Scripts are Java classes that extend `GhidraScript`. Most calls below come from [FlatProgramAPI](https://ghidra.re/ghidra_docs/api/ghidra/program/flatapi/FlatProgramAPI.html), which every script can use directly.

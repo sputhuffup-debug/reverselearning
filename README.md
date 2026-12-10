@@ -8,7 +8,7 @@ A beginner's course in reverse engineering Windows programs, and a portable lab 
 
 **What you'll be able to do.** Take a small program you have never seen, work out what it does and how it decides things, prove it with static analysis (Ghidra) and dynamic analysis (x64dbg), and write up the evidence. Along the way you learn to read x86-64 assembly, follow the stack and calls, recover data structures, and automate analysis with Ghidra scripts.
 
-**How long it takes.** About 55 hours over Chapters 0 to 24, at your own pace. Each chapter states its time, and most take one to three hours.
+**How long it takes.** About 58 hours over Chapters 0 to 25, at your own pace. Each chapter states its time, and most take one to three hours.
 
 **What you'll analyze.** Only the course's own practice programs: small, harmless C programs built for each chapter (password and serial checks, decoders, data structures, a few blind checkpoints). You build them yourself from source in `lab/`, so you can check every finding afterwards.
 
@@ -50,7 +50,7 @@ The repo also has:
 
 - `lab/`: the practice programs, one folder per chapter that introduces programs (for example `lab/ch07/`: a plain-text password and a name-based serial). Spoilers, answer checks and extra-credit hints are in `lab/solutions/chNN/`.
 - `atlas/`: the Note Atlas app (a Windows PowerShell server and a browser app), which the build copies into the kit.
-- `docs/`: the course, as [chapters](docs/chapters/README.md) in parts (Chapters 0 to 24 written so far), plus a [glossary](docs/glossary.md), [compiler idioms](docs/idioms.md) and [troubleshooting](docs/troubleshooting.md). Each chapter teaches its own background, then hands-on exercises, and the last chapter of each part ends with a blind checkpoint. Also running [Ghidra](docs/ghidra-reference.md) and [x64dbg](docs/x64dbg-reference.md) references and the [roadmap](docs/roadmap.md).
+- `docs/`: the course, as [chapters](docs/chapters/README.md) in parts (Chapters 0 to 25 written so far), plus a [glossary](docs/glossary.md), [compiler idioms](docs/idioms.md) and [troubleshooting](docs/troubleshooting.md). Each chapter teaches its own background, then hands-on exercises, and the last chapter of each part ends with a blind checkpoint. Also running [Ghidra](docs/ghidra-reference.md) and [x64dbg](docs/x64dbg-reference.md) references and the [roadmap](docs/roadmap.md).
 
 Requires Windows with PowerShell 5.1 or later. Use a VM for practice.
 

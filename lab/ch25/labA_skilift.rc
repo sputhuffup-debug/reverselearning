@@ -1,0 +1,12 @@
+// Chapter 25, Lab 25A: the ski lift's string table. Each STRINGTABLE entry is an ID and a string.
+STRINGTABLE
+BEGIN
+    2000 "Peak Express lift controller"
+    2001 "Welcome to the Peak Express. Have a good run!"
+    2005 "svc:groomer-99"
+    2017 "svc:chairlift-2017"
+    2024 "svc:snowcat-24"
+    2025 "svc:avalanche-0412"
+    2026 "svc:powder-day"
+    2100 "Wind speed above limit: lift stopped."
+END
