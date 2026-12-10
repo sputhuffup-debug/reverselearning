@@ -51,6 +51,8 @@ powershell -ExecutionPolicy Bypass -File .\atlas\Start-Atlas.ps1 [-Notes D:\note
 | Data directories | 25 | The optional header's directories that are present, filled in by Read the file |
 | Resources | 25 | Each resource's type, ID, RVA and size, filled in by Read the file; STRING rows name their string IDs |
 | Before main | 25 | TLS callbacks and the entry point (from Read the file), constructors and anything else that runs first |
+| Exports | 26 | A DLL's exports (ordinal, name, RVA, forwarder) from Read the file, with what each does |
+| Resolved at runtime | 26 | Functions found with GetProcAddress, by ordinal, by hash or by a name built at runtime |
 | Answer, Open questions | 2 | As in the template |
 | Journal | 1 | Dated entries: the **investigation template** (investigation, expectation, observation, interpretation, next step) or a free Markdown note |
 
@@ -93,7 +95,7 @@ Type an RVA, or paste a VA and the Atlas converts it. The **RVA, VA and file off
 - **Address map:** every RVA in a program's notes, lowest first, with its VA, file offset (Chapter 6) and section.
 - **Report:** the notes as one Markdown page, including evidence, links, earlier conclusions, diagrams and journal entries; **Export .md** saves it.
 - **Search:** every program at once. An address matches as an RVA or a VA.
-- **Tools:** the course's calculators, each tagged with its chapter: numbers, byte order, text, XOR (3), sub-registers, flags and jumps, RFLAGS (4), RIP-relative targets, jump patches, zero and sign extension (5), RVA, VA and file offset (6), Ghidra and x64dbg addresses (8), where an argument lives (10), magic-number division (11), floating-point bits (13), jump tables (15), table index and address (17), struct layout (19), field address (20), flags and enums (21), C++ names and virtual calls (24), and relocations and string tables (25). Each one explains its result ("Why"), and the practice cards ask you to predict first (a conversion, a byte order, an XOR, a register write, whether a jump is taken), check your answer, explain it, and send the values to the calculator.
+- **Tools:** the course's calculators, each tagged with its chapter: numbers, byte order, text, XOR (3), sub-registers, flags and jumps, RFLAGS (4), RIP-relative targets, jump patches, zero and sign extension (5), RVA, VA and file offset (6), Ghidra and x64dbg addresses (8), where an argument lives (10), magic-number division (11), floating-point bits (13), jump tables (15), table index and address (17), struct layout (19), field address (20), flags and enums (21), C++ names and virtual calls (24), relocations and string tables (25), and export name hashes (26). Each one explains its result ("Why"), and the practice cards ask you to predict first (a conversion, a byte order, an XOR, a register write, whether a jump is taken), check your answer, explain it, and send the values to the calculator.
 - **Glossary:** the course glossary (`docs/glossary.md`, copied into the kit by the build), filtered as you type.
 - **Settings:** your name, the theme, and the chapter you have reached (later parts and tools are hidden until then).
 

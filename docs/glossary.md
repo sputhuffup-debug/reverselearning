@@ -30,6 +30,10 @@ The system's 8-bit character set that Windows A functions use for text. Its firs
 
 Code that tries to notice a debugger and then refuses to run or behaves differently. A call to `IsDebuggerPresent` followed by a branch to an exit is the simplest form. It is ordinary code, so you can change its answer or patch its branch. Taught in [Chapter 9](chapters/09-capstone-solve-and-patch-ex3.md).
 
+### API hashing
+
+Finding a function by a hash of its name instead of the name: the code walks a DLL's export table, hashes each name (for example rotate right by 13 and add each character) and compares with a stored constant, so the name never appears in the file. Hash the DLL's export names with the same algorithm to find which function a constant stands for. Taught in [Chapter 26](chapters/26-dlls-and-the-windows-api.md).
+
 ### argc and argv
 
 The arguments `main` receives: `argc` counts the command-line arguments, including the program's name, and `argv` is an array of pointers to them. Run as `ex5.exe alice 1234`, a program sees `argc == 3`, and `argv[1]` points at "alice". Taught in [Chapter 18](chapters/18-wide-strings-and-command-line-arguments.md).
@@ -198,7 +202,11 @@ Machine code shown as human-readable assembly instructions, such as `mov eax, 5`
 
 ### DLL
 
-Dynamic-link library: a file of code that many programs share, such as `kernel32.dll`. It is loaded into a program's address space at runtime. Taught in [Chapter 6](chapters/06-a-program-in-memory.md).
+Dynamic-link library: a file of code that many programs share, such as `kernel32.dll`. It is loaded into a program's address space at runtime. Taught in [Chapter 6](chapters/06-a-program-in-memory.md). A DLL lists the functions it offers in its export table and runs `DllMain` when it loads ([Chapter 26](chapters/26-dlls-and-the-windows-api.md)).
+
+### DllMain
+
+The function a DLL's entry point calls when the DLL is loaded into a process (reason 1, `DLL_PROCESS_ATTACH`), when threads start and end, and when it is unloaded. It runs before any export is called, so it can set up data the exports rely on. Taught in [Chapter 26](chapters/26-dlls-and-the-windows-api.md).
 
 ### DOS header
 
@@ -238,6 +246,10 @@ Something you actually observed, such as an instruction in Ghidra, a register va
 
 A way to report an error that stops the current function and travels up to a handler. In Java, such as a `NullPointerException`; in a script, Ghidra catches it and prints its name and a stack trace ([Chapter 22](chapters/22-just-enough-java.md)). In C++, `throw` compiles to `__cxa_allocate_exception` and `__cxa_throw` with the thrown type's typeinfo, and a `catch` handler is found through the unwind tables, so it looks unreachable in Ghidra ([Chapter 24](chapters/24-cpp-reversing.md)).
 
+### Export
+
+A function (or variable) a DLL offers to other programs, listed in its export table with an ordinal and usually a name. The export directory's tables map names to indexes and indexes to RVAs. Taught in [Chapter 26](chapters/26-dlls-and-the-windows-api.md).
+
 ## F
 
 ### Fall through
@@ -255,6 +267,10 @@ The Ghidra class that provides most of the helper methods a script uses, such as
 ### Floating point
 
 The way computers store numbers with a fraction, such as 0.9, in C's `float` (4 bytes) and `double` (8 bytes). On x86-64 these values live in the XMM registers and use their own instructions. Taught in [Chapter 13](chapters/13-floating-point.md).
+
+### Forwarder
+
+An export whose entry in the address table points to a string such as `NTDLL.RtlAllocateHeap` instead of code: the function lives in another DLL, and the loader follows the forward. Taught in [Chapter 26](chapters/26-dlls-and-the-windows-api.md).
 
 ### Frame pointer
 
@@ -384,6 +400,10 @@ The CodeBrowser's center pane: the program's disassembly and data, one line per 
 
 The data model Windows x64 uses: only `long long` and pointers are 64 bits, and `long` stays 4 bytes. Linux x86-64 makes `long` 8 bytes, so struct offsets copied from Linux code can be wrong on Windows. Taught in [Chapter 19](chapters/19-structs-arrays-and-pointers.md).
 
+### Load-time linking
+
+Using a DLL through the import table: the loader loads the DLL and fills the IAT before the program's entry point runs. The opposite of run-time linking. Taught in [Chapter 26](chapters/26-dlls-and-the-windows-api.md).
+
 ### Loader
 
 The part of Windows that reads a PE file's header, maps it into memory, fills in the IAT and starts the program. It also applies the base relocations, runs each DLL's `DllMain` and calls the TLS callbacks before the entry point. Taught in [Chapter 6](chapters/06-a-program-in-memory.md) and [Chapter 25](chapters/25-the-pe-format-and-the-loader.md).
@@ -481,6 +501,10 @@ The compiler option that sets how much it rewrites code to run faster or be smal
 ### Optional header
 
 The part of a PE header after the file header, despite its name required for programs: the entry point, image base, alignments, size of the image, subsystem, DLL characteristics (ASLR, DEP) and the data directories. Magic 0x20b marks PE32+, 0x10b PE32. Taught in [Chapter 25](chapters/25-the-pe-format-and-the-loader.md).
+
+### Ordinal
+
+An export's number: the export directory's Base plus its index in the address table. A function can be exported by ordinal only, and then `GetProcAddress` receives the number, a small value where a name pointer would be. Taught in [Chapter 26](chapters/26-dlls-and-the-windows-api.md).
 
 ### Out parameter
 
@@ -609,6 +633,10 @@ Run-time type information: the typeinfo objects a C++ program keeps for `dynamic
 ### Run to user code
 
 An x64dbg command (Alt+F9) that runs until execution returns to the program's own code. Use it after stopping inside a DLL function to land right after the call that got there. Taught in [Chapter 14](chapters/14-capstone-the-boarding-pass.md).
+
+### Run-time linking
+
+Loading a DLL and finding its functions while the program runs, with `LoadLibraryA` and `GetProcAddress` (or by walking the export table). The functions don't appear in the import table; the program calls them through pointers it stored. Taught in [Chapter 26](chapters/26-dlls-and-the-windows-api.md).
 
 ### RVA
 

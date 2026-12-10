@@ -75,6 +75,9 @@ The examples are representative, not guaranteed. Output varies with the compiler
 | `lea rdx, [<.rdata address>]`, `mov [rcx], rdx` at the start of a function, after a call on the same RCX | A C++ constructor storing its class's vtable pointer (the vtable + 0x10) after building the base class | The base class's constructor stores its own pointer first; the last store is the object's class | [24](chapters/24-cpp-reversing.md) |
 | `mov ecx, <size>`, `call <f>`, then a call with RAX moved to RCX | `new Class(...)`: `operator new` with the object's size, then the constructor on the new memory | In a stripped program both are unnamed; the size is the class's size | [24](chapters/24-cpp-reversing.md) |
 | A call with one small size, the result filled in, then a call with it in RCX and a typeinfo pointer in RDX | A C++ `throw`: `__cxa_allocate_exception`, then `__cxa_throw`, which never returns | The handler (`catch`) looks unreachable in Ghidra; find it from its message and `__cxa_begin_catch` | [24](chapters/24-cpp-reversing.md) |
+| `call LoadLibraryA`, then `call GetProcAddress` with RAX in RCX, and the result stored | Run-time linking: the program loads a DLL and finds a function itself, then calls it through the stored pointer | RDX is the name, or a small number for an ordinal; a name built at runtime shows only in a debugger | [26](chapters/26-dlls-and-the-windows-api.md) |
+| `[base+0x3c]`, then `[nt+0x88]`, then loads at +0x1c, +0x20 and +0x24 of what that points to | Walking a DLL's export table: the address, name and ordinal tables | Followed by a loop over names with a hash and a compare with a constant: API hashing | [26](chapters/26-dlls-and-the-windows-api.md) |
+| A loop over a string with `ror r32, 0xd` and an `add` | The ROR 13 name hash | Hash every export name of the DLL with it to find the one a constant stands for | [26](chapters/26-dlls-and-the-windows-api.md) |
 
 
 ## Arithmetic

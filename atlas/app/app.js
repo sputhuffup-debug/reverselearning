@@ -19,7 +19,7 @@
 // added, give it a default in migrate() (here) or migrateModel() (model.js).
 'use strict';
 
-const COURSE_CHAPTERS = 25;
+const COURSE_CHAPTERS = 26;
 const STATUSES = [['triage', 'Triage'], ['analysis', 'Analysis'], ['solved', 'Solved'], ['parked', 'Parked']];
 const EXPORT_FORMAT = 'note-atlas-export';
 
@@ -138,6 +138,10 @@ const SECTIONS = [
     cols: [COL('type', 'Type', 'mono'), COL('id', 'ID or name', 'mono'), COL('offset', 'RVA', 'addr'), COL('size', 'Size', 'mono'), COL('content', 'What it holds'), COL('note', 'Note')] },
   { id: 'beforemain', chapter: 25, title: 'Before main', table: true, linkable: true, about: 'Code that runs before main: TLS callbacks (the loader calls them before the entry point), the entry point and the C runtime startup, constructors, and DllMain in a DLL. Read the file adds the TLS callbacks and the entry point.',
     cols: [COL('kind', 'Kind', 'select', { options: ['TLS callback', 'entry point', 'CRT startup', 'constructor', 'DllMain', 'other'] }), COL('offset', 'RVA', 'addr'), COL('name', 'Name', 'mono'), COL('effect', 'What it does'), COL('note', 'Note')] },
+  { id: 'exports', chapter: 26, title: 'Exports', table: true, linkable: true, about: 'The functions a DLL offers: each has an ordinal, most a name; a forwarder sends callers to another DLL. Read the file fills it in for a DLL. Name the ones you understand in your own words.',
+    cols: [COL('ordinal', 'Ordinal', 'mono'), COL('name', 'Name', 'mono'), COL('offset', 'RVA', 'addr'), COL('forwarder', 'Forwarded to', 'mono'), COL('purpose', 'What it does'), COL('note', 'Note')] },
+  { id: 'resolved', chapter: 26, title: 'Resolved at runtime', table: true, linkable: true, about: 'Functions the program finds while it runs instead of importing them: with LoadLibrary and GetProcAddress (by name or ordinal), or by walking an export table and comparing hashes. Where the address is stored, and what it turns out to be.',
+    cols: [COL('dll', 'DLL', 'mono'), COL('how', 'How', 'select', { options: ['GetProcAddress by name', 'GetProcAddress by ordinal', 'name hash', 'name built at runtime', 'other'] }), COL('key', 'Name, ordinal or hash', 'mono'), COL('offset', 'Where (RVA)', 'addr'), COL('result', 'It is', 'mono'), COL('note', 'Note')] },
   { id: 'scripts', chapter: 23, title: 'Scripts', table: true, linkable: true, about: 'Ghidra scripts you wrote or ran on this program: what each does, its arguments, and what it printed.',
     cols: [COL('name', 'Script', 'mono'), COL('purpose', 'What it does'), COL('args', 'Arguments', 'mono'), COL('output', 'Output', 'monoarea'), COL('note', 'Note')] },
   { id: 'hypotheses', chapter: 2, title: 'Hypotheses', table: true, linkable: true, numbered: 'H', about: 'Each guess with its evidence, the test you ran, what it showed, and your conclusion afterwards. Keep refuted guesses: they stop you testing the same idea twice.',
@@ -687,7 +691,14 @@ async function readFile() {
     const haveBm = new Set(d.beforemain.map(x => Addr.key(x.offset)));
     const addBm = (kind, rva, name, effect) => { if (!haveBm.has(Addr.key(hx(rva)))) d.beforemain.push({ uid: uid(), links: [], kind, offset: hx(rva), name, effect, note: '' }); };
     pe.tlsCallbacks.forEach((rva, i) => addBm('TLS callback', rva, '', 'TLS callback ' + (i + 1) + ' of ' + pe.tlsCallbacks.length + ' (the loader calls them in order, before the entry point)'));
-    addBm('entry point', parseInt(pe.entry, 16), '', 'AddressOfEntryPoint: the C runtime startup, which calls main');
+    addBm('entry point', parseInt(pe.entry, 16), '', pe.kind.includes('DLL') ? 'AddressOfEntryPoint: the DLL\'s startup, which calls DllMain' : 'AddressOfEntryPoint: the C runtime startup, which calls main');
+  }
+  if (reached() >= 26 && pe.exports.length) {
+    const oldEx = Object.fromEntries(d.exports.map(x => [String(x.ordinal), x]));
+    d.exports = pe.exports.map(x => {
+      const o = oldEx[String(x.ordinal)];
+      return { uid: o ? o.uid : uid(), links: o ? o.links : [], ordinal: String(x.ordinal), name: x.name || '(no name)', offset: x.rva ? hx(x.rva) : '', forwarder: x.forwarder, purpose: o ? o.purpose : '', note: o ? o.note : '' };
+    });
   }
   state.ui.peStrings = PE.strings(pe.bytes, pe.offToRva, 5, 4000);
   state.ui.peFile = f.name;
@@ -976,6 +987,10 @@ function addressMap(d) {
   }
   if (reached() >= 9) d.protections.forEach(p => add(p.offset, 'Protection (' + p.kind + ')', p.bypass, p.how, p.uid));
   if (reached() >= 10) d.frames.forEach(f => add(f.offset, 'Stack frame', f.name, f.frameSize, f.uid));
+  if (reached() >= 26) {
+    d.exports.forEach(x => add(x.offset, 'Export #' + x.ordinal, x.name, x.purpose, x.uid));
+    d.resolved.forEach(x => add(x.offset, 'Resolved at runtime', x.key, x.result, x.uid));
+  }
   if (reached() >= 25) {
     d.resources.forEach(r => add(r.offset, 'Resource ' + r.type, r.id, r.content, r.uid));
     d.beforemain.forEach(b => add(b.offset, 'Before main (' + b.kind + ')', b.name, b.effect, b.uid));
@@ -1099,6 +1114,8 @@ function toMarkdown(d) {
   if (show('protections') && d.protections.length) { L.push('## Protections', ''); tbl(['RVA', 'Kind', 'How it works', 'How you found it', 'Bypass', 'Status'], d.protections.map(p => [code(p.offset), p.kind, p.how, p.found, p.bypass, p.status])); }
   if (show('classes') && d.classes.length) { L.push('## C++ classes', ''); tbl(['Class', 'Base class', 'Object size', 'vtable', 'typeinfo', 'Note'], d.classes.map(c => [code(c.name), code(c.base), c.size, code(c.vtable), code(c.typeinfo), c.note])); }
   if (show('vslots') && d.vslots.length) { L.push('## Virtual functions', ''); tbl(['Class', 'Slot', 'Function', 'Name', 'Note'], d.vslots.map(v => [code(v.cls), v.slot, code(v.offset), code(v.name), v.note])); }
+  if (show('exports') && d.exports.length) { L.push('## Exports', ''); tbl(['Ordinal', 'Name', 'RVA', 'Forwarded to', 'What it does', 'Note'], d.exports.map(x => [x.ordinal, code(x.name), code(x.offset), code(x.forwarder), x.purpose, x.note])); }
+  if (show('resolved') && d.resolved.length) { L.push('## Resolved at runtime', ''); tbl(['DLL', 'How', 'Name, ordinal or hash', 'Where', 'It is', 'Note'], d.resolved.map(x => [code(x.dll), x.how, code(x.key), code(x.offset), code(x.result), x.note])); }
   if (show('datadirs') && d.datadirs.length) { L.push('## Data directories', ''); tbl(['Directory', 'RVA', 'Size', 'In section', 'Note'], d.datadirs.map(x => [x.name, code(x.offset), code(x.size), x.section, x.note])); }
   if (show('resources') && d.resources.length) { L.push('## Resources', ''); tbl(['Type', 'ID', 'RVA', 'Size', 'What it holds', 'Note'], d.resources.map(x => [x.type, code(x.id), code(x.offset), code(x.size), x.content, x.note])); }
   if (show('beforemain') && d.beforemain.length) { L.push('## Before main', ''); tbl(['Kind', 'RVA', 'Name', 'What it does', 'Note'], d.beforemain.map(x => [x.kind, code(x.offset), code(x.name), x.effect, x.note])); }

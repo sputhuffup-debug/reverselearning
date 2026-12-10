@@ -147,6 +147,14 @@ Menu paths and shortcuts were written for Ghidra 12.x and are still to be checke
 | Find resources | Symbol Tree or Listing at `.rsrc`: Ghidra labels resource data (such as `Rsrc_RCData_65_409`); Window → Defined Strings lists string-table strings. | | [Chapter 25](chapters/25-the-pe-format-and-the-loader.md) |
 | Find the writer of a global | Right-click it → References → Show References to; a write from a function with no callers is a TLS callback or constructor. | Ctrl+Shift+F | [Chapter 25](chapters/25-the-pe-format-and-the-loader.md) |
 
+## DLLs
+
+| Task | How | Shortcut | Chapter |
+| --- | --- | --- | --- |
+| See a DLL's exports | Symbol Tree → Exports; an export with no name shows as `Ordinal_N`. The entry point (`entry`) leads to `DllMain`. | | [Chapter 26](chapters/26-dlls-and-the-windows-api.md) |
+| Open an imported function in its DLL | Import program and DLL into one project; in the program's Symbol Tree, right-click the DLL under Imports and link it to the DLL in the project (Set External Program or similar). Double-click an import to follow it. | | [Chapter 26](chapters/26-dlls-and-the-windows-api.md) |
+| Name a function found at runtime | Rename the variable that holds `GetProcAddress`'s result after the function, and retype it as a function pointer (Ctrl+L), such as `int (*)(int)`. | Ctrl+L | [Chapter 26](chapters/26-dlls-and-the-windows-api.md) |
+
 ## Scripting
 
 Scripts are Java classes that extend `GhidraScript`. Most calls below come from [FlatProgramAPI](https://ghidra.re/ghidra_docs/api/ghidra/program/flatapi/FlatProgramAPI.html), which every script can use directly.

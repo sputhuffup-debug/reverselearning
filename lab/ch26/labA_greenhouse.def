@@ -1,0 +1,6 @@
+; Chapter 26, Lab 26A: the exports of greenhouse.dll. NONAME exports a function by ordinal only.
+LIBRARY greenhouse.dll
+EXPORTS
+    plan_water @1
+    plan_light @2
+    plan_mix   @3 NONAME

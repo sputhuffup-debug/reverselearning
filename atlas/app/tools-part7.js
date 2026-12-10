@@ -1,4 +1,4 @@
-// Note Atlas: calculators for Part 7 (Chapters 24 to 29): C++ names (24), relocations and string tables (25). Each one explains its result, like the
+// Note Atlas: calculators for Part 7 (Chapters 24 to 29): C++ names (24), relocations and string tables (25), export name hashes (26). Each one explains its result, like the
 // others in tools.js, whose helpers (Tools.ui) these reuse. They are added to Tools.list with
 // their chapter.
 'use strict';
@@ -190,7 +190,39 @@ const CppNames = (() => {
     });
   }
 
+  // Chapter 26: hashes of export names, as code that finds functions without their names uses them.
+  const HASHES = {
+    ror13: { label: 'ROR 13, add (h = ror(h, 13) + c)', fn: str => { let h = 0; for (const c of str) h = (((h >>> 13) | (h << 19)) + c.charCodeAt(0)) >>> 0; return h; },
+      how: 'For each character: rotate the 32-bit hash right by 13 bits, then add the character. Look for ror r32, 0xd (or shr 13 and shl 19 with an or) and an add in a loop over a name.' },
+    djb2: { label: 'djb2 (h = h * 33 + c, start 5381)', fn: str => { let h = 5381; for (const c of str) h = (Math.imul(h, 33) + c.charCodeAt(0)) >>> 0; return h; },
+      how: 'Start at 5381 (0x1505); for each character multiply by 33 (often shl 5 then add) and add the character.' },
+    fnv1a: { label: 'FNV-1a 32 (h ^= c; h *= 0x01000193)', fn: str => { let h = 0x811c9dc5; for (const c of str) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0; return h; },
+      how: 'Start at 0x811c9dc5; for each character XOR it in, then multiply by 0x01000193. Both constants are distinctive in a disassembly.' },
+    sdbm: { label: 'sdbm (h = c + (h << 6) + (h << 16) - h)', fn: str => { let h = 0; for (const c of str) h = (c.charCodeAt(0) + (h << 6) + (h << 16) - h) >>> 0; return h; },
+      how: 'For each character: the character plus the hash shifted left by 6 and by 16, minus the hash.' },
+  };
+  function apiHash(box) {
+    const algo = sel(Object.entries(HASHES).map(([k, v]) => [k, v.label]), 'ror13');
+    const names = h('textarea', { rows: 6, class: 'mono', spellcheck: 'false', placeholder: 'One name per line: the export names from PE-bear, objdump -p or the Exports part' });
+    names.value = 'vault_name\nvault_open\nvault_seal_amber\nvault_seal_cobalt\nvault_seal_ivory';
+    const want = inp('', 'the constant the code compares with, such as 0x7f4b5829'), o = out();
+    box.append(field('Hash', algo), field('Names', names), field('Hash to find (optional)', want), o);
+    live([algo, names, want], () => {
+      const H = HASHES[algo.value];
+      const list = names.value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+      if (!list.length) return msg(o, 'Paste some names, one per line.');
+      const target = want.value.trim() ? Num.parse(want.value, true) : null;
+      let hit = null;
+      const rows = list.map(n => { const v = BigInt(H.fn(n)); if (target != null && v === target) hit = n; return [n, hx(v, 8), target != null && v === target ? 'this one' : '']; });
+      const why = [H.how, 'Code that hides which functions it uses walks a DLL\'s export names, hashes each one and compares it with a stored constant, instead of calling GetProcAddress with a readable name. Hash every export name of that DLL with the same algorithm, and the match names the function.',
+        'Check the details in the code before you trust a match: the start value, upper or lower case, whether the terminating zero is hashed, and whether the DLL name is mixed in.'];
+      if (target != null) why.unshift(hit ? hx(target, 8) + ' is the hash of ' + hit + '.' : 'None of these names hashes to ' + hx(target, 8) + ' with this algorithm: try another algorithm, or more names (all of the DLL\'s exports).');
+      o.replaceChildren(table(['Name', 'Hash', target != null ? 'Match' : ''], rows), explain(why));
+    });
+  }
+
   Tools.list.push(
+    { id: 'api-hash', chapter: 26, title: 'Export name hashes', about: 'Hash a list of export names (ROR 13, djb2, FNV-1a, sdbm) and find the one a constant in the code stands for', render: apiHash },
     { id: 'pe-bits', chapter: 25, title: 'Relocations and string tables', about: 'Decode a .reloc block into the RVAs it fixes, or find the STRING resource block that holds a string ID', render: peBits },
     { id: 'cpp-names', chapter: 24, title: 'C++ names and virtual calls', about: 'Decode a GCC mangled name or typeinfo name, or find which vtable slot a virtual call uses', render: cppNames });
   Tools.list.sort((a, b) => a.chapter - b.chapter);

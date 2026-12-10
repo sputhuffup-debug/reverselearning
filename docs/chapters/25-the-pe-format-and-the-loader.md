@@ -10,7 +10,7 @@ Real programs hide things in exactly these places. A license key in a resource, 
 
 Triage reads the headers; packers rewrite them; malware analysts and game modders alike look for what runs before `main`. Without the format in your head, PE-bear's tables are a wall of numbers and a TLS callback is a function nothing seems to call. With it, every field says something: what kind of program this is, where its code starts, what it imports, what it carries with it, and what runs first.
 
-It is also the basis for the rest of the course. DLLs in [Chapter 26](../roadmap.md) are PE files with exports. Packers, later, rebuild the import table and move the entry point. Anti-debugging tricks hide in TLS callbacks.
+It is also the basis for the rest of the course. DLLs in [Chapter 26](26-dlls-and-the-windows-api.md) are PE files with exports. Packers, later, rebuild the import table and move the entry point. Anti-debugging tricks hide in TLS callbacks.
 
 **New terms:** [DOS header](../glossary.md#dos-header), [PE header](../glossary.md#pe-header), [optional header](../glossary.md#optional-header), [data directory](../glossary.md#data-directory), [import descriptor](../glossary.md#import-descriptor), [base relocation](../glossary.md#base-relocation), [TLS callback](../glossary.md#tls-callback), [resource](../glossary.md#resource), [delay-load import](../glossary.md#delay-load-import), [loader](../glossary.md#loader)
 
@@ -77,7 +77,7 @@ The 16 data directories, in order. Most programs use only a few:
 
 | # | Directory | Holds |
 | --- | --- | --- |
-| 0 | Export | The functions a DLL offers ([Chapter 26](../roadmap.md)) |
+| 0 | Export | The functions a DLL offers ([Chapter 26](26-dlls-and-the-windows-api.md)) |
 | 1 | Import | One descriptor per imported DLL |
 | 2 | Resource | The resource tree (`.rsrc`) |
 | 3 | Exception | Unwind information for every function (`.pdata`), used by exceptions and the debugger |
@@ -185,7 +185,7 @@ A resource is data, so a strings search may find it, but encoded or binary data 
 
 1. **The loader maps the image.** It reserves SizeOfImage bytes at a base (random with ASLR), copies the headers and each section to its RVA, and sets each section's protection.
 2. **It applies the relocations** if the base is not the preferred one.
-3. **It loads each imported DLL** and fills the IAT. Each DLL runs its own `DllMain` with `DLL_PROCESS_ATTACH` ([Chapter 26](../roadmap.md)).
+3. **It loads each imported DLL** and fills the IAT. Each DLL runs its own `DllMain` with `DLL_PROCESS_ATTACH` ([Chapter 26](26-dlls-and-the-windows-api.md)).
 4. **It calls the TLS callbacks**, in order, with `DLL_PROCESS_ATTACH` (1). A **TLS callback** is a function listed in the TLS directory; it runs before the entry point, and again for each thread that starts.
 5. **It jumps to the entry point**, AddressOfEntryPoint. In a MinGW program that is the C runtime's startup (`mainCRTStartup`), not `main`.
 6. **The C runtime starts up**: it sets up the heap and stdio, gets the command line, and runs constructors: C++ global objects and functions marked `__attribute__((constructor))`, through `__main` ([Chapter 5](05-reading-assembly.md#patterns-youll-see-a-lot) met the call).
@@ -427,6 +427,6 @@ This chapter reads in full the file format whose pieces you met in [Chapter 2](0
 
 **If you remember one thing:** start from the headers, not from `main`: the data directories tell you where everything is, and the TLS directory tells you what runs first.
 
-Chapter 26 turns to DLLs: the export table, programs that find functions at runtime with `GetProcAddress`, and a program and its own DLL analyzed together. It is planned in the [roadmap](../roadmap.md).
+[Chapter 26](26-dlls-and-the-windows-api.md) turns to DLLs: the export table, programs that find functions at runtime with `GetProcAddress`, and a program and its own DLL analyzed together.
 
-Next: Chapter 26: DLLs and the Windows API (see the [roadmap](../roadmap.md))
+Next: [Chapter 26: DLLs and the Windows API](26-dlls-and-the-windows-api.md)
