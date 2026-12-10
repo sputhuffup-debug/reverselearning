@@ -125,7 +125,7 @@ Does it say "ERROR: debugger not found"?
 
 **(B) No window.** The log ends with `starting x64dbg.exe` and `start exit code: 0`, but nothing appears. Check the taskbar; the window may be behind another one. If Windows security software blocked it, its notification says so. A debugger can look suspicious to such software. Allow it only if you built the kit yourself with the course's script, which checks each download's SHA-256.
 
-**(C) The wrong debugger.** x64dbg opens only 64-bit programs (PE32+), and x32dbg only 32-bit ones (PE32). Every program in Chapters 1 to 23 is PE32+. In the Devkit shell, `objdump -f program.exe` prints `pei-x86-64` for PE32+ and `pei-i386` for PE32. Use `x32dbg.cmd` for a PE32 program.
+**(C) The wrong debugger.** x64dbg opens only 64-bit programs (PE32+), and x32dbg only 32-bit ones (PE32). Every program in the course is PE32+ except Chapter 27's, which are PE32. In the Devkit shell, `objdump -f program.exe` prints `pei-x86-64` for PE32+ and `pei-i386` for PE32. Use `x32dbg.cmd` for a PE32 program.
 
 **(D) It stops at once, or waits.** Both are normal:
 

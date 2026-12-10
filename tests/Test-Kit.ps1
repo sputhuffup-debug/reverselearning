@@ -161,6 +161,7 @@ foreach ($l in 'x64dbg', 'x32dbg', 'Devkit', 'Devkit32', 'ImHex', 'DIE', 'PE-bea
 $d = Invoke-Launcher 'Devkit'
 Write-Result ($d.Log -match 'gcc --version exit code: 0') 'Devkit.cmd /check finds the compiler' "(log: $($d.Log))"
 Write-Result ($d.Log -match 'toolbox on PATH: python, floss, capa, diec') 'Devkit.cmd puts the toolbox on PATH' "(log: $($d.Log))"
+Write-Result ($d.Log -match 'CC32DIR=.+/w64devkit32/bin') 'Devkit.cmd names the 32-bit compiler for make' "(log: $($d.Log))"
 foreach ($wb in @(@{ Args = @(); Expect = 'layout=halves' }, @{ Args = @('/32', '/atlas'); Expect = 'debugger=x32dbg layout=thirds' })) {
     $w = Invoke-Launcher 'Workbench' $wb.Args
     Write-Result ($w.Code -eq 0 -and $w.Log -match [regex]::Escape($wb.Expect)) "Workbench.cmd /check $($wb.Args -join ' ') exits 0 ($($wb.Expect))" "(exit $($w.Code): $($w.Output)`n$($w.Log))"
@@ -181,6 +182,8 @@ Write-Host "Compile lab (output in $OutDir)"
 # Uses lab\Makefile with the kit's make, the same way a student builds from Devkit.cmd.
 $make = Join-Path $Kit 'w64devkit\bin\make.exe'
 $env:PATH = (Join-Path $Kit 'w64devkit\bin') + ';' + $env:PATH
+# The 32-bit compiler for the lab's 32-bit programs, as Devkit.cmd sets it (forward slashes).
+if (Test-Path -LiteralPath (Join-Path $Kit 'w64devkit32\bin\gcc.exe')) { $env:CC32DIR = (Join-Path $Kit 'w64devkit32\bin') -replace '\\', '/' }
 $built = $false
 if ($OutDir -match ' ') {
     Write-Result $false 'make lab' "(OUT path has a space, which make can't handle: $OutDir; pass -OutDir)"

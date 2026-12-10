@@ -27,6 +27,9 @@ Menu paths and shortcuts were written for x64dbg 2026.x and are still to be chec
 
 | Task | How | Shortcut | Chapter |
 | --- | --- | --- | --- |
+| Debug a 32-bit program | Use `x32dbg.cmd`: same layout and keys, registers EAX to EDI and EIP. x64dbg refuses PE32 files. | | [Chapter 27](chapters/27-32-bit-code.md) |
+| Read a 32-bit call's arguments | Pause on the `call`: `[esp]` is the first argument, `[esp+4]` the second, in the stack pane. Inside the callee after `push ebp`, they are at `[ebp+8]` and up. | | [Chapter 27](chapters/27-32-bit-code.md) |
+| See `ret N` at work | Note ESP before a call to a stdcall function and after it (F8): it grows by N, the bytes of arguments the callee removed. | F8 | [Chapter 27](chapters/27-32-bit-code.md) |
 | Stop when a DLL loads or at its DllMain | Options → Preferences → Events: **DLL Load** and **DLL Entry**. | | [Chapter 26](chapters/26-dlls-and-the-windows-api.md) |
 | Stop on an API | Command line: `bp LoadLibraryA`, `bp GetProcAddress`. RCX and RDX hold the arguments; Ctrl+F9, then F8, returns with the result in RAX. | | [Chapter 26](chapters/26-dlls-and-the-windows-api.md) |
 | See a DLL's exports | Symbols tab: select the module on the left; its exports are on the right. Right-click → Follow in Disassembler. | | [Chapter 26](chapters/26-dlls-and-the-windows-api.md) |

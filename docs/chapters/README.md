@@ -65,10 +65,11 @@ New to C? Start with [Chapter 0](00-a-c-refresher.md), a short refresher on the 
 | [24. C++ reversing](24-cpp-reversing.md) | Objects and `this`, vtables and virtual calls, constructors and `new`, RTTI and mangled names, `std::string`, `std::vector` and exceptions |
 | [25. The PE format and the loader](25-the-pe-format-and-the-loader.md) | Every header field that matters, data directories, imports to the last byte, relocations, resources, TLS callbacks and what runs before `main` |
 | [26. DLLs and the Windows API](26-dlls-and-the-windows-api.md) | Export tables and ordinals, `DllMain`, a program and its DLL together, `LoadLibrary` and `GetProcAddress`, and API hashing |
+| [27. 32-bit code](27-32-bit-code.md) | PE32 and x86 registers, stack frames, the cdecl, stdcall, fastcall and thiscall conventions, 64-bit arithmetic in 32-bit code, x32dbg |
 
 ## Coming next
 
-The rest of Part 7 ( 32-bit code, the debugger in depth, scripting II) and Part 8 (Real-world skills: crypto, file formats, anti-debugging, obfuscation, packing, a final capstone) are planned. See the [roadmap](../roadmap.md).
+The rest of Part 7 (the debugger in depth, scripting II) and Part 8 (Real-world skills: crypto, file formats, anti-debugging, obfuscation, packing, a final capstone) are planned. See the [roadmap](../roadmap.md).
 
 ## Also useful
 

@@ -102,6 +102,10 @@ A drawing of the calls a function makes for one input, one line per call, indent
 
 A behavior a tool recognizes in a program's code, such as "read file" or "check for a debugger". capa reports capabilities by matching rules (patterns of API calls, constants and instructions) against the code. Like an import, a capability is a clue to check in the code, not proof. Taught in [Chapter 2](chapters/02-approaching-an-unknown-program.md).
 
+### cdecl
+
+The default 32-bit C calling convention: all arguments on the stack, pushed right to left, and the caller removes them afterwards, so the callee ends with a plain `ret`. GCC names such functions `_name`. Taught in [Chapter 27](chapters/27-32-bit-code.md).
+
 ### Class
 
 A named bundle of code and data, and the blueprint for objects. In Java, each public class lives in a file of the same name, and a Ghidra script is a class that extends `GhidraScript` ([Chapter 22](chapters/22-just-enough-java.md)). In C++, a class compiles to a struct for its data plus functions that receive `this`; a class with virtual functions also has a vtable pointer at offset 0 ([Chapter 24](chapters/24-cpp-reversing.md)).
@@ -255,6 +259,10 @@ A function (or variable) a DLL offers to other programs, listed in its export ta
 ### Fall through
 
 What a conditional jump does when its condition is false: the CPU carries on with the next instruction instead of jumping. Taught in [Chapter 4](chapters/04-registers-flags-and-jumps.md).
+
+### fastcall
+
+A 32-bit calling convention that passes the first two 4-byte arguments in ECX and EDX and the rest on the stack; the callee removes the stack ones with `ret N`. GCC names it `@name@N`. Taught in [Chapter 27](chapters/27-32-bit-code.md).
 
 ### File offset
 
@@ -451,6 +459,10 @@ Java's word for a function that belongs to a class. You call it on an object wit
 The name of an instruction in assembly, such as `mov`, `cmp` or `jne`. Taught in [Chapter 5](chapters/05-reading-assembly.md).
 
 ## N
+
+### Name decoration
+
+The extra characters 32-bit compilers add to a C function's symbol name to show its calling convention and argument bytes: `_name` (cdecl), `_name@8` (stdcall), `@name@8` (fastcall). Seen in symbols, imports and exports. Taught in [Chapter 27](chapters/27-32-bit-code.md).
 
 ### Name mangling
 
@@ -720,6 +732,10 @@ Code whose behaviour depends on a stored state, often a global, that moves from 
 
 Studying a program without running it, for example in Ghidra or with `objdump` and `strings`. It shows every path through the code. Taught in [Chapter 2](chapters/02-approaching-an-unknown-program.md).
 
+### stdcall
+
+The 32-bit calling convention of the Windows API: all arguments on the stack, right to left, and the callee removes them with `ret N`, where N is the bytes of arguments. GCC names it `_name@N`. Taught in [Chapter 27](chapters/27-32-bit-code.md).
+
 ### Step into
 
 A debugger command that runs one instruction and, on a `call`, stops at the first instruction of the called function. In x64dbg it is F7. Taught in [Chapter 8](chapters/08-first-steps-in-x64dbg.md).
@@ -777,6 +793,10 @@ C++ code written once for many types, such as `std::vector<T>`. The compiler gen
 ### This pointer
 
 The hidden first argument of a C++ member function: a pointer to the object it works on. On Windows x64 it arrives in RCX, and member accesses are `this` plus an offset. Taught in [Chapter 24](chapters/24-cpp-reversing.md).
+
+### thiscall
+
+The 32-bit calling convention for C++ member functions: `this` in ECX, the other arguments on the stack, removed by the callee. Taught in [Chapter 27](chapters/27-32-bit-code.md).
 
 ### Thunk
 
@@ -856,7 +876,15 @@ A string of 2-byte characters (`wchar_t`), used by Windows API functions whose n
 
 The wide version of `main`, used by programs built with `-municode`. Each `argv[i]` points at a UTF-16 string, and the program imports `__wgetmainargs` instead of `__getmainargs`. Taught in [Chapter 18](chapters/18-wide-strings-and-command-line-arguments.md).
 
+### WoW64
+
+Windows 32-bit on Windows 64-bit: the layer that runs 32-bit programs on 64-bit Windows, with 32-bit system DLLs from `C:\Windows\SysWOW64`. Debug such programs with x32dbg. Taught in [Chapter 27](chapters/27-32-bit-code.md).
+
 ## X
+
+### x86
+
+The 32-bit Intel instruction set and its registers EAX to EDI, ESP, EBP and EIP; x86-64 extends it to 64 bits. 32-bit Windows programs are PE32 files for x86 (Machine 0x14c). Taught in [Chapter 27](chapters/27-32-bit-code.md).
 
 ### XMM register
 

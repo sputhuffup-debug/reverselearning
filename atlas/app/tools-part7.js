@@ -1,4 +1,4 @@
-// Note Atlas: calculators for Part 7 (Chapters 24 to 29): C++ names (24), relocations and string tables (25), export name hashes (26). Each one explains its result, like the
+// Note Atlas: calculators for Part 7 (Chapters 24 to 29): C++ names (24), relocations and string tables (25), export name hashes (26), 32-bit arguments (27). Each one explains its result, like the
 // others in tools.js, whose helpers (Tools.ui) these reuse. They are added to Tools.list with
 // their chapter.
 'use strict';
@@ -221,7 +221,40 @@ const CppNames = (() => {
     });
   }
 
+  // Chapter 27: where a 32-bit function's arguments are, and who removes them.
+  function args32(box) {
+    const conv = sel([['cdecl', 'cdecl (C functions; the caller cleans up)'], ['stdcall', 'stdcall (Windows API; the callee cleans up)'], ['fastcall', 'fastcall (first two in ECX, EDX)'], ['thiscall', 'thiscall (C++ member functions; this in ECX)']], 'cdecl');
+    const sizes = inp('4 4 4', 'each argument\'s size in bytes, left to right: 4 for int or a pointer, 8 for long long or double'), o = out();
+    box.append(field('Convention', conv), field('Argument sizes', sizes, 'Left to right, as in the C call. A char or short still takes 4 bytes on the stack.'), o);
+    live([conv, sizes], () => {
+      const list = sizes.value.trim().split(/[\s,]+/).filter(Boolean).map(Number);
+      if (!list.length || list.some(n => ![1, 2, 4, 8].includes(n))) return msg(o, 'Enter each argument\'s size: 1, 2, 4 or 8.');
+      const c = conv.value, rows = [], why = [];
+      let regs = c === 'fastcall' ? ['ECX', 'EDX'] : c === 'thiscall' ? ['ECX'] : [];
+      let stack = 0;
+      list.forEach((n, i) => {
+        const size = n === 8 ? 8 : 4;
+        if (regs.length && size === 4) {
+          rows.push([String(i + 1) + (c === 'thiscall' && i === 0 ? ' (this)' : ''), regs.shift(), '', '']);
+        } else {
+          rows.push([String(i + 1), 'stack', '[esp+' + hx(BigInt(stack)) + '] at the call', '[ebp+' + hx(BigInt(8 + stack)) + '] in the callee']);
+          stack += size;
+        }
+      });
+      const cleanup = c === 'cdecl' ? 'the caller: add esp, ' + hx(BigInt(stack)) + ' after the call (or GCC reuses a fixed area and does nothing)' : stack ? 'the callee: ret ' + hx(BigInt(stack)) : 'nothing to remove: ret';
+      rows.push(['Cleanup', cleanup, '', ''], ['Decorated name', c === 'cdecl' ? '_name' : c === 'stdcall' ? '_name@' + stack : c === 'fastcall' ? '@name@' + list.reduce((a, n) => a + (n === 8 ? 8 : 4), 0) : 'mangled C++ name', '', '']);
+      why.push('32-bit code passes arguments on the stack, pushed right to left, so the first one is lowest: at [esp] when the call starts and at [ebp+8] once the callee has done push ebp / mov ebp, esp ([ebp+4] is the return address).');
+      if (c === 'fastcall') why.push('fastcall puts the first two 4-byte arguments in ECX and EDX; anything else, and any 8-byte argument, goes on the stack.');
+      if (c === 'thiscall') why.push('thiscall passes this in ECX (MSVC and MinGW GCC for C++ member functions); the other arguments go on the stack and the callee removes them.');
+      if (c !== 'cdecl') why.push('The callee removes its stack arguments with ret N, so a function ending in ret ' + hx(BigInt(stack)) + ' took ' + stack + ' bytes of arguments: a strong clue to stdcall or fastcall, and to how many arguments there are.');
+      else why.push('cdecl leaves the arguments for the caller to remove, so the function ends with a plain ret. That is what makes variable-argument functions such as printf possible.');
+      why.push('A result comes back in EAX, a 64-bit one in EDX:EAX, and a float or double in ST(0), the x87 register stack.');
+      o.replaceChildren(table(['Argument', 'Where', 'At the call', 'In the callee'], rows), explain(why));
+    });
+  }
+
   Tools.list.push(
+    { id: 'args32', chapter: 27, title: '32-bit arguments', about: 'Where each argument of a 32-bit function is (stack slots or ECX/EDX), who removes them and its decorated name, for cdecl, stdcall, fastcall and thiscall', render: args32 },
     { id: 'api-hash', chapter: 26, title: 'Export name hashes', about: 'Hash a list of export names (ROR 13, djb2, FNV-1a, sdbm) and find the one a constant in the code stands for', render: apiHash },
     { id: 'pe-bits', chapter: 25, title: 'Relocations and string tables', about: 'Decode a .reloc block into the RVAs it fixes, or find the STRING resource block that holds a string ID', render: peBits },
     { id: 'cpp-names', chapter: 24, title: 'C++ names and virtual calls', about: 'Decode a GCC mangled name or typeinfo name, or find which vtable slot a virtual call uses', render: cppNames });
