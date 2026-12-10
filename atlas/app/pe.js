@@ -93,7 +93,78 @@ const PE = (() => {
       }
     }
 
+    // Chapter 25: the data directories, the TLS callbacks the loader runs before the entry point,
+    // and the resources (type, ID, size), read from the resource tree's three levels.
+    const DIR_NAMES = ['Export', 'Import', 'Resource', 'Exception', 'Security (certificates)', 'Base relocation', 'Debug', 'Architecture',
+      'Global pointer', 'TLS', 'Load configuration', 'Bound import', 'IAT', 'Delay import', 'CLR runtime', 'Reserved'];
+    const dataDirs = [];
+    for (let k = 0; k < Math.min(ndirs, 16); k++) {
+      const d = dirs + k * 8;
+      if (d + 8 > u8.length) break;
+      const rva = dv.getUint32(d, true), size = dv.getUint32(d + 4, true);
+      dataDirs.push({ index: k, name: DIR_NAMES[k], rva, size, section: k === 4 ? '(file offset)' : sectionOf(rva) });
+    }
+    const tlsCallbacks = [];
+    const tlsDir = dataDirs[9];
+    if (tlsDir && tlsDir.rva && tlsDir.size) {
+      const t = rvaToOff(tlsDir.rva);
+      if (t >= 0 && t + (plus ? 40 : 24) <= u8.length) {
+        const cbVa = plus ? dv.getBigUint64(t + 24, true) : BigInt(dv.getUint32(t + 12, true));
+        if (cbVa) {
+          let c = rvaToOff(Number(cbVa - base));
+          for (let n = 0; c >= 0 && n < 64; n++, c += plus ? 8 : 4) {
+            const va = plus ? dv.getBigUint64(c, true) : BigInt(dv.getUint32(c, true));
+            if (!va) break;
+            tlsCallbacks.push(Number(va - base));
+          }
+        }
+      }
+    }
+    const RES_TYPES = { 1: 'CURSOR', 2: 'BITMAP', 3: 'ICON', 4: 'MENU', 5: 'DIALOG', 6: 'STRING', 7: 'FONTDIR', 8: 'FONT', 9: 'ACCELERATOR', 10: 'RCDATA',
+      11: 'MESSAGETABLE', 12: 'GROUP_CURSOR', 14: 'GROUP_ICON', 16: 'VERSION', 24: 'MANIFEST' };
+    const resources = [];
+    const resDir = dataDirs[2];
+    if (resDir && resDir.rva && resDir.size) {
+      const root = rvaToOff(resDir.rva);
+      const resName = (base0, field) => {
+        if (field & 0x80000000) {
+          const o = base0 + (field & 0x7fffffff), n = dv.getUint16(o, true);
+          let t = ''; for (let j = 0; j < n && j < 64; j++) t += String.fromCharCode(dv.getUint16(o + 2 + 2 * j, true));
+          return t;
+        }
+        return field & 0xffff;
+      };
+      const entries = off => {
+        const out = [];
+        if (off < 0 || off + 16 > u8.length) return out;
+        const count = dv.getUint16(off + 12, true) + dv.getUint16(off + 14, true);
+        for (let k = 0; k < count && k < 256; k++) {
+          const e = off + 16 + k * 8;
+          if (e + 8 > u8.length) break;
+          out.push({ name: dv.getUint32(e, true), target: dv.getUint32(e + 4, true) });
+        }
+        return out;
+      };
+      if (root >= 0) {
+        for (const ty of entries(root)) {
+          if (!(ty.target & 0x80000000)) continue;
+          const tName = resName(root, ty.name);
+          for (const id of entries(root + (ty.target & 0x7fffffff))) {
+            if (!(id.target & 0x80000000)) continue;
+            for (const lang of entries(root + (id.target & 0x7fffffff))) {
+              if (lang.target & 0x80000000) continue;
+              const de = root + lang.target;
+              if (de + 16 > u8.length) continue;
+              resources.push({ type: typeof tName === 'number' ? (RES_TYPES[tName] || String(tName)) : tName, typeId: tName,
+                id: resName(root, id.name), lang: lang.name & 0xffff, rva: dv.getUint32(de, true), size: dv.getUint32(de + 4, true) });
+            }
+          }
+        }
+      }
+    }
+
     Object.assign(r, {
+      dataDirs, tlsCallbacks, resources,
       ok: true, size: u8.length, plus, kind: (plus ? 'PE32+' : 'PE32') + (chars & 0x2000 ? ' DLL' : ' executable'),
       machine: MACHINES[machine] || hex(machine), subsystem: SUBSYSTEMS[subsystem] || String(subsystem),
       timestamp: stamp ? new Date(stamp * 1000).toISOString().replace('.000Z', 'Z') : '',

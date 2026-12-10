@@ -25,7 +25,7 @@ A signature, a capability rule or a string is a **clue**, never proof. Each one 
 | **x64dbg**, **x32dbg** | `x64dbg.cmd`, `x32dbg.cmd` | What happens when it runs? (debugger) | [Chapter 2](chapters/02-approaching-an-unknown-program.md), properly in [Chapter 8](chapters/08-first-steps-in-x64dbg.md) |
 | **Workbench** | `Workbench.cmd` | Ghidra and the debugger side by side on one screen | [Chapter 1](chapters/01-setting-up-the-lab.md) |
 | **Detect It Easy** (DIE) | `DIE.cmd`, or `diec program.exe` in the Devkit shell | What is this file? File type, compiler, linker, packer, and entropy per section | [Chapter 1](chapters/01-setting-up-the-lab.md) |
-| **PE-bear** | `PE-bear.cmd` | How is the file laid out? Headers, sections, imports and exports in tables | [Chapter 2](chapters/02-approaching-an-unknown-program.md), properly in [Chapter 6](chapters/06-a-program-in-memory.md) |
+| **PE-bear** | `PE-bear.cmd` | How is the file laid out? Headers, sections, imports and exports in tables | [Chapter 2](chapters/02-approaching-an-unknown-program.md), properly in [Chapter 6](chapters/06-a-program-in-memory.md) and [Chapter 25](chapters/25-the-pe-format-and-the-loader.md) (every header, resources, relocations, TLS) |
 | **FLOSS** | `floss program.exe` in the Devkit shell | What text does it contain, including text it builds or decodes at runtime? | [Chapter 2](chapters/02-approaching-an-unknown-program.md) |
 | **capa** | `capa program.exe` in the Devkit shell | What can it do? Capabilities recognized from the code | [Chapter 2](chapters/02-approaching-an-unknown-program.md) |
 | **Process Monitor** | `ProcMon.cmd` | What does it touch while it runs? Files, registry keys, processes and threads | [Chapter 2](chapters/02-approaching-an-unknown-program.md) |

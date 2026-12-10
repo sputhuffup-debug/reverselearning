@@ -27,6 +27,8 @@ Menu paths and shortcuts were written for x64dbg 2026.x and are still to be chec
 
 | Task | How | Shortcut | Chapter |
 | --- | --- | --- | --- |
+| Stop on TLS callbacks | Options → Preferences → Events: tick **TLS Callbacks**, then restart. x64dbg stops at each callback before the entry point; EDX is the reason (1 for process attach). | | [Chapter 25](chapters/25-the-pe-format-and-the-loader.md) |
+| Stop at the entry point, not `main` | Options → Preferences → Events: **Entry Breakpoint** (on by default) stops at AddressOfEntryPoint, the C runtime's startup. | | [Chapter 25](chapters/25-the-pe-format-and-the-loader.md) |
 | Set or clear a breakpoint | Select the instruction and press F2. | F2 | [Chapter 8](chapters/08-first-steps-in-x64dbg.md) |
 | Break on a DLL function | Symbols tab → select the DLL (for example `msvcrt.dll`) → find the function, such as `strcmp`, and press F2. | F2 | [Chapter 10](chapters/10-the-stack-and-calling-convention.md) |
 | Stop only when a condition is true | Breakpoints tab, right-click the breakpoint → Edit, and fill in Break Condition, such as `eax == 7`. | | [Chapter 15](chapters/15-branches-loops-and-switches.md) |

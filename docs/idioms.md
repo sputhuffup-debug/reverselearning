@@ -52,6 +52,10 @@ The examples are representative, not guaranteed. Output varies with the compiler
 | `[reg + const]`, with reads of different sizes on one pointer | Fields of a struct: the constant is the field's offset, and the read size is its size | One read alone could also be `a[2]` of an array. Collect every offset used with the same pointer before you decide | [19](chapters/19-structs-arrays-and-pointers.md#structs) |
 | `lea rax, [rdx+rdx*4]`, then `[rcx+rax*8+0x14]` | An array of structs: work out the total multiplier (here 5 × 8 = 40) for the stride, and the constant (`0x14`) for the field | Other compilers write `imul rax, rax, 0x28` for the same stride | [19](chapters/19-structs-arrays-and-pointers.md#arrays-of-structs) |
 | Two loads in a row, the first result used as the address of the second | A pointer to a pointer (`**pp`), or following a link such as `n->next` | In a loop that writes the result back to the same variable, it is walking a linked list | [19](chapters/19-structs-arrays-and-pointers.md#pointers-to-pointers), [19](chapters/19-structs-arrays-and-pointers.md#linked-lists) |
+| `call GetModuleHandleA` with RCX = 0, then a load of `[rax+0x3c]` added to RAX | The program reading its own PE header: the base, then e_lfanew, then fields at offsets from the `PE` signature (+4 Machine, +0x18 Magic, +0x28 entry point) | Name each offset with the PE header table; the same code on another module's base reads that module's headers | [25](chapters/25-the-pe-format-and-the-loader.md) |
+| `FindResourceA`, `LoadResource`, `LockResource`, `SizeofResource` in a row | Load a resource: the ID and type in the first call (small numbers, such as 101 and 10 for RCDATA) say which | The bytes may be encoded; follow what the code does with the pointer `LockResource` returns | [25](chapters/25-the-pe-format-and-the-loader.md) |
+| `LoadStringA(module, id, buffer, size)` | Copy string `id` from the string table | String `id` is in STRING resource `id / 16 + 1`; the code may still strip or decode it | [25](chapters/25-the-pe-format-and-the-loader.md) |
+
 
 ## Calls and the stack
 

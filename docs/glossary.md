@@ -56,6 +56,10 @@ A jump to a lower address that sends execution back to the start of a loop. Ever
 
 The test in a recursive function that returns without calling itself, such as `if (n <= 1) return 1;`. Find it first: it tells you when the recursion stops. Taught in [Chapter 16](chapters/16-recursion.md).
 
+### Base relocation
+
+An entry in a PE file's `.reloc` table naming an absolute address stored in the image, which the loader must fix if the image is loaded away from its preferred base. Entries come in blocks per 4 KB page; each is 2 bytes, a type (10, DIR64, for an 8-byte address) and an offset in the page. Taught in [Chapter 25](chapters/25-the-pe-format-and-the-loader.md).
+
 ### Baseline
 
 A program that does almost nothing, built with the same compiler as the target. Its imports and strings are runtime noise, so whatever the target has beyond them is its own. Taught in [Chapter 2](chapters/02-approaching-an-unknown-program.md).
@@ -152,6 +156,10 @@ A row of `char` values that ends with a zero byte (`\0`). C stores no length, so
 
 ## D
 
+### Data directory
+
+One of 16 RVA-and-size pairs at the end of a PE file's optional header, saying where the imports, resources, exception data, relocations, TLS and other tables are. An RVA of 0 means that table isn't there. Taught in [Chapter 25](chapters/25-the-pe-format-and-the-loader.md).
+
 ### Data inspector
 
 A hex editor's panel that reads the bytes at the cursor in every common way at once: signed and unsigned integers of each size, little- and big-endian, floating point and text. ImHex has one. Taught in [Chapter 3](chapters/03-numbers-bytes-and-text.md).
@@ -172,6 +180,10 @@ A tool that tries to rebuild C-like source from machine code. Ghidra's decompile
 
 Ghidra's table of every string it found (Window → Defined Strings), with a filter box. Double-clicking a row jumps to the string in the Listing; it is usually the fastest way into a program. Taught in [Chapter 7](chapters/07-first-steps-in-ghidra.md).
 
+### Delay-load import
+
+An import whose DLL is loaded on the first call to one of its functions, not at start. Data directory 13 lists them; the IAT slot first points to a stub that calls a helper, which loads the DLL and patches the slot. Taught in [Chapter 25](chapters/25-the-pe-format-and-the-loader.md).
+
 ### Dereference
 
 To follow a pointer: go to the address it holds and read or write the value there. In C it is `*p`; in assembly it is a memory operand such as `[rcx]`. Taught in [Chapter 3](chapters/03-numbers-bytes-and-text.md).
@@ -187,6 +199,10 @@ Machine code shown as human-readable assembly instructions, such as `mov eax, 5`
 ### DLL
 
 Dynamic-link library: a file of code that many programs share, such as `kernel32.dll`. It is loaded into a program's address space at runtime. Taught in [Chapter 6](chapters/06-a-program-in-memory.md).
+
+### DOS header
+
+The first 64 bytes of a PE file, starting with `MZ`. Only one field still matters: e_lfanew, at offset 0x3c, the file offset of the PE header. Taught in [Chapter 25](chapters/25-the-pe-format-and-the-loader.md).
 
 ### Dword
 
@@ -310,6 +326,10 @@ The address where a program's image starts in memory, where its PE header sits. 
 
 A function a program uses from a DLL, such as `strcmp` from `msvcrt.dll`. Imports keep their names in a stripped program, so they hint at what it does. Taught in [Chapter 6](chapters/06-a-program-in-memory.md).
 
+### Import descriptor
+
+A 20-byte entry in a PE file's import table, one per imported DLL: the RVA of its lookup table (which functions, by name or ordinal), its name, and its part of the IAT, which the loader fills with the functions' addresses. Taught in [Chapter 25](chapters/25-the-pe-format-and-the-loader.md).
+
 ### Inheritance
 
 Building a C++ class on another one. The derived class's object starts with the base class's members, so a pointer to it works wherever a base-class pointer is expected; it can override the base class's virtual functions. Taught in [Chapter 24](chapters/24-cpp-reversing.md).
@@ -366,7 +386,7 @@ The data model Windows x64 uses: only `long long` and pointers are 64 bits, and 
 
 ### Loader
 
-The part of Windows that reads a PE file's header, maps it into memory, fills in the IAT and starts the program. Taught in [Chapter 6](chapters/06-a-program-in-memory.md).
+The part of Windows that reads a PE file's header, maps it into memory, fills in the IAT and starts the program. It also applies the base relocations, runs each DLL's `DllMain` and calls the TLS callbacks before the entry point. Taught in [Chapter 6](chapters/06-a-program-in-memory.md) and [Chapter 25](chapters/25-the-pe-format-and-the-loader.md).
 
 ### Loop rotation
 
@@ -458,6 +478,10 @@ Changes a compiler makes so code runs faster or is smaller, while behaving the s
 
 The compiler option that sets how much it rewrites code to run faster or be smaller: `-O0` (none), `-O1`, `-O2`, `-O3` and `-Os` for GCC. The same source gives very different machine code at each level. Taught in [Chapter 11](chapters/11-optimized-code.md).
 
+### Optional header
+
+The part of a PE header after the file header, despite its name required for programs: the entry point, image base, alignments, size of the image, subsystem, DLL characteristics (ASLR, DEP) and the data directories. Magic 0x20b marks PE32+, 0x10b PE32. Taught in [Chapter 25](chapters/25-the-pe-format-and-the-loader.md).
+
 ### Out parameter
 
 A function argument that the function writes a result through, rather than reads from. The caller passes the address of one of its locals, which shows up as a `lea` from `[rbp-...]` into an argument register right before the call. Taught in [Chapter 20](chapters/20-structs-in-x64dbg-and-type-archives.md).
@@ -483,6 +507,10 @@ Unused bytes the compiler adds inside or at the end of a struct so each field st
 ### Patch
 
 A change to a program's bytes, saved to a copy of the file, so the change lasts beyond one run. Turning a `je` (`74`) into a `jmp` (`EB`) is a typical one-byte patch. Taught in [Chapter 9](chapters/09-capstone-solve-and-patch-ex3.md).
+
+### PE header
+
+The `PE\0\0` signature, the file header (Machine, NumberOfSections, time stamp, Characteristics) and the optional header that follow it, at the file offset e_lfanew gives. Also called the NT headers. Taught in [Chapter 25](chapters/25-the-pe-format-and-the-loader.md).
 
 ### PE32+
 
@@ -549,6 +577,10 @@ The kind of a Ghidra reference, shown next to each arrow in Show References to. 
 ### Register
 
 A small, fast storage place inside the CPU, such as RAX or RCX. Instructions do their work in registers. Taught in [Chapter 4](chapters/04-registers-flags-and-jumps.md).
+
+### Resource
+
+Data a Windows program carries in its `.rsrc` section: icons, version information, a manifest, string tables, dialogs and raw data (RCDATA). Stored as a tree of type, ID and language, and read with `FindResource`, `LoadResource` and `LockResource`, or `LoadString`. Taught in [Chapter 25](chapters/25-the-pe-format-and-the-loader.md).
 
 ### Return address
 
@@ -721,6 +753,10 @@ The hidden first argument of a C++ member function: a pointer to the object it w
 ### Thunk
 
 A small stub function whose only job is to jump somewhere else, such as a 6-byte `jmp` through the IAT to `strcmp` in a DLL. Ghidra marks these as thunks and names them after their target. Taught in [Chapter 23](chapters/23-ghidra-scripting.md).
+
+### TLS callback
+
+A function listed in a PE file's TLS directory, which the loader calls before the entry point (and for each new thread), with the reason in EDX. Nothing in the code calls it, so it can change data before `main` runs; x64dbg can stop on it. Taught in [Chapter 25](chapters/25-the-pe-format-and-the-loader.md).
 
 ### Triage
 
