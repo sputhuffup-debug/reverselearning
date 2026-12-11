@@ -21,6 +21,30 @@ By the end of this chapter you can:
 3. List everything that runs before `main`, and stop on a TLS callback in x64dbg.
 4. Recover data a program keeps in its resources.
 
+## Warm-up
+
+Two questions on earlier chapters that this one builds on. Answer them from memory before you look anything up: the effort of recalling is what makes it stick, and a miss shows you what to look back at first. [How to study with this course](../how-to-study.md) explains why.
+
+<details><summary>Quiz: What does the loader write into the IAT?</summary>
+
+- [x] The addresses of the imported functions
+- [ ] The names of the imported functions
+- [ ] The program's own functions
+
+Each IAT slot gets the address of one imported function when the program loads, and the code calls through that slot. This chapter reads the tables behind it. Look back: [Chapter 6](06-a-program-in-memory.md).
+
+</details>
+
+<details><summary>Quiz: In a C++ object of a class with virtual functions, what is at offset 0?</summary>
+
+- [x] The vtable pointer
+- [ ] The first data member
+- [ ] The object's size
+
+The vtable pointer comes first; the data members follow. Look back: [Chapter 24](24-cpp-reversing.md).
+
+</details>
+
 ## Build the practice programs
 
 This chapter's sources are in the repo's `lab/ch25` folder. Some programs have resources: a `.rc` file, which `make` compiles with `windres` and links into the program. As before, don't read the sources once they are built.

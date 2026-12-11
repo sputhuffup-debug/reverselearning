@@ -14,6 +14,28 @@ Without these moves, a stripped program is thousands of unnamed functions. With 
 
 **New terms:** [decompiler](../glossary.md#decompiler), [pseudocode](../glossary.md#pseudocode), [XREF](../glossary.md#xref), [CodeBrowser](../glossary.md#codebrowser), [Listing](../glossary.md#listing), [Defined Strings](../glossary.md#defined-strings), [Function Graph](../glossary.md#function-graph), [keygen](../glossary.md#keygen)
 
+## Warm-up
+
+Two questions on earlier chapters that this one builds on. Answer them from memory before you look anything up: the effort of recalling is what makes it stick, and a miss shows you what to look back at first. [How to study with this course](../how-to-study.md) explains why.
+
+<details><summary>Quiz: MinGW's image base is `0x140000000`. What is the offset of the address `0x140001450`, in hex?</summary>
+
+Answer: 0x1450
+
+Offset = address − image base = 0x1450. The offset stays the same in Ghidra, in x64dbg and on every run. Look back: [Chapter 6](06-a-program-in-memory.md).
+
+</details>
+
+<details><summary>Quiz: `lea rcx, [rip+0x2bd9]` comes right before `call puts`. What is in RCX?</summary>
+
+- [x] The address of a string
+- [ ] The first 8 bytes of a string
+- [ ] A value read from memory
+
+`lea` reads no memory: it puts the address itself in RCX, the first argument. `puts` then gets a pointer to the text. Look back: [Chapter 5](05-reading-assembly.md).
+
+</details>
+
 ## What you need
 
 - The portable kit from [Chapter 1](01-setting-up-the-lab.md): Ghidra, its JDK, x64dbg, and the w64devkit GCC toolchain with `make`.

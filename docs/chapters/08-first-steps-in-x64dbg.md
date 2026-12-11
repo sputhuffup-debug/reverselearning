@@ -16,6 +16,31 @@ That speeds up your work. Instead of tracing a long calculation by hand, you sto
 
 You need the Ghidra project from Chapter 7, with `main` and `make_serial` renamed. Keep your notes from Chapter 7 open; this chapter adds runtime values to them.
 
+## Warm-up
+
+Two questions on earlier chapters that this one builds on. Answer them from memory before you look anything up: the effort of recalling is what makes it stick, and a miss shows you what to look back at first. [How to study with this course](../how-to-study.md) explains why.
+
+<details><summary>Quiz: In a stripped program, how does Ghidra show `main`?</summary>
+
+- [ ] As `main`
+- [x] As a name such as `FUN_140001450`
+- [ ] As `entry`
+
+Stripping removes the function names, so Ghidra names each function after its address. `entry` is the entry point, which is startup code, not `main`. Look back: [Chapter 7](07-first-steps-in-ghidra.md).
+
+</details>
+
+<details><summary>Quiz: Which registers may any call overwrite on Windows x64? (Choose all that apply.)</summary>
+
+- [x] RAX
+- [x] RCX
+- [ ] RBX
+- [x] RDX
+
+RAX, RCX, RDX and R8 to R11 are volatile. RBX is nonvolatile: a function that uses it saves and restores it. Look back: [Chapter 4](04-registers-flags-and-jumps.md).
+
+</details>
+
 ## A tour of x64dbg (55 min)
 
 1. **Open a program.** Start `x64dbg.cmd` and use File → Open on `ex1.exe`. It pauses first at a system breakpoint inside Windows. Press F9 once to reach the program's own entry point.

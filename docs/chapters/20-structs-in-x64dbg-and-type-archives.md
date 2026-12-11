@@ -19,6 +19,30 @@ By the end of this chapter you can:
 1. Save a type to a type archive (`.gdt`) and apply it in a second program.
 2. Watch struct fields in x64dbg and follow a struct and a linked list in the dump.
 
+## Warm-up
+
+Two questions on earlier chapters that this one builds on. Answer them from memory before you look anything up: the effort of recalling is what makes it stick, and a miss shows you what to look back at first. [How to study with this course](../how-to-study.md) explains why.
+
+<details><summary>Quiz: The result of one load becomes the address of the next. What does that suggest?</summary>
+
+- [x] A pointer to a pointer
+- [ ] An array of `int`
+- [ ] A floating-point value
+
+Two loads in a row mean `**`: an array of pointers, or a function that changes the caller's pointer. Look back: [Chapter 19](19-structs-arrays-and-pointers.md).
+
+</details>
+
+<details><summary>Quiz: Paused on `call strcmp`, where are the two strings it compares?</summary>
+
+- [x] RCX and RDX point to them
+- [ ] RAX and RCX
+- [ ] On the stack
+
+The first two arguments go in RCX and RDX. Follow each in the dump to read the text. Look back: [Chapter 8](08-first-steps-in-x64dbg.md).
+
+</details>
+
 ## Build the practice program
 
 This chapter's source is in the repo's `lab/ch20` folder. As before, don't reread it once it's compiled.

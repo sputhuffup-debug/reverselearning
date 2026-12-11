@@ -6,6 +6,7 @@
 //   #/p/<id>/report         the notes as a Markdown report
 //   #/tools                 calculators and predict-first practice      #/search?q=...  #/glossary  #/settings
 //   #/manual[/<path>]       the course itself, as a book (manual.js)
+//   #/review                spaced review of the course's quick checks (review.js)
 // Notes are saved to the server as you type (one JSON file per program).
 //
 // Atlas helps learners organize, connect, test and explain what they find in Ghidra and x64dbg;
@@ -1338,6 +1339,7 @@ async function importJson() {
 // --- routing ----------------------------------------------------------------------------
 async function route() {
   const hash = location.hash || '#/';
+  Review.updateBadge();
   document.querySelectorAll('.side-links a').forEach(a => a.classList.toggle('active', hash.startsWith(a.getAttribute('href')) && a.getAttribute('href') !== '#/' || (hash === '#/' && a.getAttribute('href') === '#/')));
   try {
     let m;
@@ -1349,6 +1351,7 @@ async function route() {
     else if (hash.startsWith('#/search')) { saveSoon.flush(); const q = decodeURIComponent((hash.split('q=')[1] || '')); await viewSearch(q); }
     else if (hash === '#/settings') { saveSoon.flush(); viewSettings(); }
     else if (hash.startsWith('#/manual')) { saveSoon.flush(); state.doc = null; state.id = null; renderSidebar(); await Manual.view(hash.slice('#/manual'.length)); }
+    else if (hash === '#/review') { saveSoon.flush(); state.doc = null; state.id = null; renderSidebar(); await Review.view(); }
     else if (hash.startsWith('#/glossary')) { saveSoon.flush(); await viewGlossary(decodeURIComponent(hash.split('q=')[1] || '')); }
     else if (hash.startsWith('#sec-')) { /* in-page link */ }
     else { saveSoon.flush(); viewHome(); }

@@ -22,6 +22,29 @@ By the end of the chapter you can:
 
 The worked example follows the conventions in [How to read the worked examples](15-branches-loops-and-switches.md#how-to-read-the-worked-examples).
 
+## Warm-up
+
+Two questions on earlier chapters that this one builds on. Answer them from memory before you look anything up: the effort of recalling is what makes it stick, and a miss shows you what to look back at first. [How to study with this course](../how-to-study.md) explains why.
+
+<details><summary>Quiz: A loop over a string ends on `test al, al`. What is it looking for?</summary>
+
+- [x] The terminating zero byte
+- [ ] A space
+- [ ] The letter `a`
+
+`test al, al` sets ZF when AL is 0, and a C string ends with a 0 byte. This chapter shows the wide version of the same loop. Look back: [Chapter 17](17-global-data-and-strings.md).
+
+</details>
+
+<details><summary>Quiz: What is the ASCII code of the digit `0`, in hex?</summary>
+
+Answer: 0x30
+Answer: 48
+
+The digits `0` to `9` are 0x30 to 0x39. Subtracting 0x30 turns a digit character into its value, which you will see in code that parses arguments. Look back: [Chapter 3](03-numbers-bytes-and-text.md).
+
+</details>
+
 ## Build the practice programs
 
 [**ex5\_wide.c**](../../lab/ch18/ex5_wide.c): a badge reader that takes a name and a code on its command line, as wide strings. Don't read the source until you have finished with the tools.

@@ -14,6 +14,28 @@ You also practice two techniques you will use on large programs. Some programs b
 
 **New terms:** [stack string](../glossary.md#stack-string), [run to user code](../glossary.md#run-to-user-code).
 
+## Warm-up
+
+Two questions on earlier chapters that this one builds on. Answer them from memory before you look anything up: the effort of recalling is what makes it stick, and a miss shows you what to look back at first. [How to study with this course](../how-to-study.md) explains why.
+
+<details><summary>Quiz: XMM0 holds the `double` 2.9. What is in EAX after `cvttsd2si eax, xmm0`?</summary>
+
+Answer: 2
+
+The extra `t` means truncate: the fraction is dropped toward zero, like a C cast to `int`. Look back: [Chapter 13](13-floating-point.md).
+
+</details>
+
+<details><summary>Quiz: Why might x64dbg's call stack skip a function you know was on the path?</summary>
+
+- [x] It ended with a tail call (`jmp` instead of `call` then `ret`)
+- [ ] It was recursive
+- [ ] It uses floating point
+
+A tail call leaves no return address for the middle function, so the call stack can't show it. Look back: [Chapter 11](11-optimized-code.md).
+
+</details>
+
 ## The programs
 
 | Program | Source | Built with | What it is |

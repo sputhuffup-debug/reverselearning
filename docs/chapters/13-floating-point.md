@@ -12,6 +12,30 @@ The instructions look unfamiliar, but the method doesn't change: find where each
 
 **New terms:** [floating point](../glossary.md#floating-point), [XMM register](../glossary.md#xmm-register), [scalar instruction](../glossary.md#scalar-instruction), [packed instruction](../glossary.md#packed-instruction), [truncation](../glossary.md#truncation), [NaN](../glossary.md#nan), [variadic function](../glossary.md#variadic-function).
 
+## Warm-up
+
+Two questions on earlier chapters that this one builds on. Answer them from memory before you look anything up: the effort of recalling is what makes it stick, and a miss shows you what to look back at first. [How to study with this course](../how-to-study.md) explains why.
+
+<details><summary>Quiz: What is the entry point of a MinGW console program?</summary>
+
+- [ ] `main`
+- [x] `mainCRTStartup`, the runtime's startup code
+- [ ] `WinMain`
+
+The entry point is the C runtime's startup, which sets things up and then calls `main`. Look back: [Chapter 12](12-library-code-and-stripped-builds.md).
+
+</details>
+
+<details><summary>Quiz: A function needs a value to survive a call it makes. Which register is it likely to keep it in?</summary>
+
+- [ ] RCX
+- [ ] RAX
+- [x] RBX
+
+RBX is nonvolatile: a callee must give it back unchanged. RAX and RCX are volatile and may change across any call. Look back: [Chapter 10](10-the-stack-and-calling-convention.md).
+
+</details>
+
 ## The program
 
 This chapter uses one new program for its exercise, and two more for its [labs](#labs). Their sources are in the repo's `lab/ch13` folder.

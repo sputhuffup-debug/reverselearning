@@ -14,6 +14,30 @@ Strings won't always lead you in, either. Some programs hide every message or bu
 
 **New terms:** [symbol table](../glossary.md#symbol-table), [stripped binary](../glossary.md#stripped-program), [startup code](../glossary.md#startup-code), [library code](../glossary.md#library-code), [Function ID](../glossary.md#function-id), [analyzer](../glossary.md#analyzer).
 
+## Warm-up
+
+Two questions on earlier chapters that this one builds on. Answer them from memory before you look anything up: the effort of recalling is what makes it stick, and a miss shows you what to look back at first. [How to study with this course](../how-to-study.md) explains why.
+
+<details><summary>Quiz: What does `lea eax, [rax+rax*4]` compute?</summary>
+
+- [x] EAX = RAX × 5
+- [ ] EAX = RAX × 4
+- [ ] EAX = the value at address RAX × 5
+
+`lea` does arithmetic without reading memory: RAX + RAX × 4 = RAX × 5. Optimized code uses this for small multiplies. Look back: [Chapter 11](11-optimized-code.md).
+
+</details>
+
+<details><summary>Quiz: Why do imports such as `strcmp` keep their names in a stripped program?</summary>
+
+- [x] Windows needs the names to load the program
+- [ ] Ghidra looks them up online
+- [ ] `-s` forgets to remove them
+
+The import table lists each function by name so the loader can find it in its DLL. Stripping removes only the program's own symbols. Look back: [Chapter 7](07-first-steps-in-ghidra.md).
+
+</details>
+
 ## The program
 
 The exercise program has no source of its own: the Makefile builds Chapter 7's serial check again, keeping its symbol names. The folder also holds the two [labs](#labs)' programs.

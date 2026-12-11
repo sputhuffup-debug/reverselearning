@@ -14,6 +14,31 @@ Assembly also shows how a function call works: where the arguments go, how the C
 
 **New terms:** [disassembly](../glossary.md#disassembly), [mnemonic](../glossary.md#mnemonic), [operand](../glossary.md#operand), [Intel syntax](../glossary.md#intel-syntax), [memory operand](../glossary.md#memory-operand), [LEA](../glossary.md#lea), [RIP-relative addressing](../glossary.md#rip-relative-addressing), [return address](../glossary.md#return-address), [shadow space](../glossary.md#shadow-space), [prologue](../glossary.md#prologue)
 
+## Warm-up
+
+Two questions on earlier chapters that this one builds on. Answer them from memory before you look anything up: the effort of recalling is what makes it stick, and a miss shows you what to look back at first. [How to study with this course](../how-to-study.md) explains why.
+
+<details><summary>Quiz: EAX is 0. Which flag does `test eax, eax` set?</summary>
+
+- [x] ZF
+- [ ] CF
+- [ ] SF
+- [ ] OF
+
+`test` ANDs the value with itself and sets the flags from the result. A zero result sets ZF, the zero flag; the top bit is 0, so SF is clear. Look back: [Chapter 4](04-registers-flags-and-jumps.md).
+
+</details>
+
+<details><summary>Quiz: Which jump compares unsigned values?</summary>
+
+- [ ] `jl`
+- [x] `jb`
+- [ ] `jg`
+
+"Below" and "above" (`jb`, `ja`) are unsigned; "less" and "greater" (`jl`, `jg`) are signed. Look back: [Chapter 4](04-registers-flags-and-jumps.md).
+
+</details>
+
 ## Intel syntax
 
 **Assembly** is the human-readable form of machine code: one line per instruction. Each line has a **mnemonic**, the instruction's name, followed by its **operands**, the values it works on. Ghidra and x64dbg both use **Intel syntax**, where the destination comes first:

@@ -114,7 +114,7 @@ try {
     $r = Invoke-Http GET '/'
     Write-Result ($r.Status -eq 200 -and $r.Body -match '<title>Note Atlas</title>' -and $r.Type -match 'text/html') 'GET / serves index.html'
     Write-Result ($r.Csp -match "default-src 'self'") 'pages carry a Content-Security-Policy'
-    foreach ($f in 'app.js', 'atlas.css', 'markdown.js', 'pe.js', 'tools.js', 'util.js', 'model.js', 'flow.js', 'guide.js', 'quiz.js', 'sessions.js', 'graph.js', 'import.js', 'tools-more.js', 'parts.js', 'manual.js', 'tools-part7.js', 'icon.svg') {
+    foreach ($f in 'app.js', 'atlas.css', 'markdown.js', 'pe.js', 'tools.js', 'util.js', 'model.js', 'flow.js', 'guide.js', 'quiz.js', 'sessions.js', 'graph.js', 'import.js', 'tools-more.js', 'parts.js', 'manual.js', 'review.js', 'tools-part7.js', 'icon.svg') {
         $r = Invoke-Http GET "/$f"
         Write-Result ($r.Status -eq 200) "GET /$f" "($($r.Status))"
     }
@@ -256,11 +256,21 @@ if (-not $Kit -and (Test-Path -LiteralPath $chapterDir)) {
     Write-Host "Quick checks in the chapters"
     $quizCount = 0
     $badQuiz = @()
-    foreach ($file in Get-ChildItem -LiteralPath $chapterDir -Filter '*.md') {
+    $noWarmup = @()
+    $twice = @()
+    foreach ($file in (Get-ChildItem -LiteralPath $chapterDir -Filter '*.md' | Where-Object { $_.Name -match '^\d\d-' })) {
         $text = [IO.File]::ReadAllText($file.FullName, [Text.Encoding]::UTF8)
+        # From Chapter 1 on, a Warm-up with two quick checks follows "Why am I learning this?".
+        $warm = [regex]::Match($text, '(?ms)^## Warm-up\s*$(.*?)(?=^## )')
+        if ([int]$file.Name.Substring(0, 2) -ge 1 -and -not ($warm.Success -and [regex]::Matches($warm.Groups[1].Value, '(?m)^<details><summary>Quiz:').Count -eq 2)) { $noWarmup += $file.Name }
+        # The Review page knows a question by its text, so a chapter may not ask the same one twice.
+        $seen = @{}
         $pattern = '(?ms)^<details><summary>Quiz:(.*?)</summary>\s*$(.*?)^</details>\s*$'
         foreach ($m in [regex]::Matches($text, $pattern)) {
             $quizCount++
+            $question = $m.Groups[1].Value.Trim()
+            if ($seen.ContainsKey($question)) { $twice += "$($file.Name):$question" }
+            $seen[$question] = $true
             $body = $m.Groups[2].Value
             $options = [regex]::Matches($body, '(?m)^\s*[-*]\s+\[([ xX])\]\s+\S')
             $right = @($options | Where-Object { $_.Groups[1].Value -match '[xX]' }).Count
@@ -271,6 +281,8 @@ if (-not $Kit -and (Test-Path -LiteralPath $chapterDir)) {
     }
     Write-Result ($quizCount -gt 0) "the chapters have quick checks ($quizCount)"
     Write-Result ($badQuiz.Count -eq 0) 'every quick check has two or more options with one checked, or an Answer: line' ($badQuiz -join '; ')
+    Write-Result ($noWarmup.Count -eq 0) 'Chapters 1 on open with a Warm-up of two quick checks' ($noWarmup -join ', ')
+    Write-Result ($twice.Count -eq 0) 'no chapter asks the same quick check twice' ($twice -join '; ')
 }
 
 Write-Host ""

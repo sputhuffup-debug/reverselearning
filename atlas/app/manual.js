@@ -50,7 +50,7 @@ const Manual = (() => {
     if (toc) return toc;
     const md = (await fetchCourse(INDEX)).body;
     const groups = [];
-    let cur = { title: 'Start here', items: [{ title: 'Course overview', path: INDEX }] };
+    let cur = { title: 'Start here', items: [{ title: 'Course overview', path: INDEX }, { title: 'How to study', path: 'docs/how-to-study.md' }] };
     groups.push(cur);
     for (const line of md.split(/\r?\n/)) {
       const hm = line.match(/^##\s+(.*)$/);
@@ -130,11 +130,22 @@ const Manual = (() => {
   // --- quick checks: the interactive quizzes in the chapters ---------------------------
   // Results are kept per browser (Settings), by page and question, so a chapter shows your score
   // when you come back to it, and the table of contents shows each chapter's progress.
-  const qKey = (path, q, k) => path + '#' + k + ':' + q.slice(0, 60);
-  const quizStore = () => Settings.get('quiz', {});
+  // Keyed by page and question text, so adding a question doesn't move the others' results.
+  const qKey = (path, q) => path + '#' + q.slice(0, 60);
+  function quizStore() {
+    const all = Settings.get('quiz', {});
+    let moved = false;
+    for (const k of Object.keys(all)) {   // older keys carried the question's position: path#3:text
+      const m = k.match(/^(.*?)#\d+:(.*)$/);
+      if (m) { const nk = m[1] + '#' + m[2]; if (all[nk] !== 1) all[nk] = all[k]; delete all[k]; moved = true; }
+    }
+    if (moved) Settings.set('quiz', all);
+    return all;
+  }
   function quizScore(path) {
     const all = quizStore(), keys = Object.keys(all).filter(k => k.startsWith(path + '#'));
-    return { right: keys.filter(k => all[k] === 1).length, total: (Settings.get('quizCount', {})[path]) || 0 };
+    const total = (Settings.get('quizCount', {})[path]) || 0;
+    return { right: Math.min(total, keys.filter(k => all[k] === 1).length), total };
   }
   function normal(t) { return String(t).trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.!]$/, '').replace(/^["'`]|["'`]$/g, ''); }
   function sameAnswer(typed, accepted) {
@@ -142,6 +153,52 @@ const Manual = (() => {
     if (a === b) return true;
     const x = Num.parse(typed, false), y = Num.parse(accepted, false);   // 28, 0x1c and 1ch are one number
     return x != null && y != null && /^[-+]?(0x[0-9a-f]+|0b[01]+|[0-9a-f]+h|\d+)$/i.test(a) && x === y;
+  }
+  // Wires one quiz card: picking options, Check, the result and the explanation.
+  // onResult(ok) runs after each check. With again: false (the Review page), the button is
+  // hidden after a check instead of turning into "Try again".
+  function resetCard(card) {
+    card.classList.remove('is-right', 'is-wrong', 'checked');
+    card.querySelectorAll('.quiz-opt').forEach(b => { b.classList.remove('picked', 'right', 'wrong', 'missed'); b.setAttribute('aria-pressed', 'false'); b.disabled = false; });
+    const inp = card.querySelector('.quiz-input'); if (inp) { inp.value = ''; inp.disabled = false; }
+    card.querySelector('.quiz-explain').hidden = true;
+    card.querySelector('.quiz-result').textContent = '';
+    const check = card.querySelector('.quiz-check'); check.textContent = 'Check'; check.hidden = false;
+  }
+  function wireCard(card, onResult, again) {
+    const kind = card.dataset.kind;
+    const opts = [...card.querySelectorAll('.quiz-opt')], input = card.querySelector('.quiz-input');
+    const check = card.querySelector('.quiz-check'), result = card.querySelector('.quiz-result');
+    opts.forEach(b => b.addEventListener('click', () => {
+      if (card.classList.contains('checked')) return;
+      if (kind === 'single') opts.forEach(o => { if (o !== b) { o.classList.remove('picked'); o.setAttribute('aria-pressed', 'false'); } });
+      b.classList.toggle('picked'); b.setAttribute('aria-pressed', String(b.classList.contains('picked')));
+    }));
+    if (input) input.addEventListener('keydown', e => { if (e.key === 'Enter') check.click(); });
+    check.addEventListener('click', () => {
+      if (card.classList.contains('checked')) { resetCard(card); (input || opts[0]).focus(); return; }
+      let ok;
+      if (kind === 'text') {
+        if (!input.value.trim()) { result.textContent = 'Type an answer first.'; return; }
+        ok = JSON.parse(card.dataset.answers || '[]').some(a => sameAnswer(input.value, a));
+        input.disabled = true;
+      } else {
+        const picked = opts.filter(o => o.classList.contains('picked'));
+        if (!picked.length) { result.textContent = 'Pick an answer first.'; return; }
+        ok = opts.every(o => o.classList.contains('picked') === !!o.dataset.right);
+        opts.forEach(o => {
+          o.disabled = true;
+          if (o.dataset.right) o.classList.add(o.classList.contains('picked') ? 'right' : 'missed');
+          else if (o.classList.contains('picked')) o.classList.add('wrong');
+        });
+      }
+      card.classList.add('checked', ok ? 'is-right' : 'is-wrong');
+      const tail = again === false ? 'Read why below.' : 'Read why below, then try again.';
+      result.textContent = ok ? 'Right.' : (kind === 'text' ? 'Not quite. ' + tail : 'Not quite: the right answer is marked. ' + tail);
+      card.querySelector('.quiz-explain').hidden = false;
+      if (again === false) check.hidden = true; else check.textContent = 'Try again';
+      if (onResult) onResult(ok);
+    });
   }
   function wireQuizzes(body, path) {
     const cards = [...body.querySelectorAll('.quiz')];
@@ -152,49 +209,14 @@ const Manual = (() => {
       const s = quizScore(path);
       score.replaceChildren(h('span', {}, 'Quick checks in this chapter: ' + s.right + ' of ' + s.total + ' right'), s.right ? h('button', { type: 'button', class: 'btn-link small', onclick: () => {
         const all = quizStore(); for (const k of Object.keys(all)) if (k.startsWith(path + '#')) delete all[k]; Settings.set('quiz', all);
-        cards.forEach(c => reset(c)); drawScore(); if (tocNav) renderToc(tocNav, tocPath);
+        cards.forEach(c => resetCard(c)); drawScore(); if (tocNav) renderToc(tocNav, tocPath);
       } }, 'Reset') : null);
     };
-    const reset = card => {
-      card.classList.remove('is-right', 'is-wrong', 'checked');
-      card.querySelectorAll('.quiz-opt').forEach(b => { b.classList.remove('picked', 'right', 'wrong', 'missed'); b.setAttribute('aria-pressed', 'false'); b.disabled = false; });
-      const inp = card.querySelector('.quiz-input'); if (inp) { inp.value = ''; inp.disabled = false; }
-      card.querySelector('.quiz-explain').hidden = true;
-      card.querySelector('.quiz-result').textContent = '';
-      card.querySelector('.quiz-check').textContent = 'Check';
-    };
-    cards.forEach((card, k) => {
-      const kind = card.dataset.kind, q = card.querySelector('.quiz-q').textContent, key = qKey(path, q, k);
-      const opts = [...card.querySelectorAll('.quiz-opt')], input = card.querySelector('.quiz-input');
-      const check = card.querySelector('.quiz-check'), result = card.querySelector('.quiz-result');
-      opts.forEach(b => b.addEventListener('click', () => {
-        if (card.classList.contains('checked')) return;
-        if (kind === 'single') opts.forEach(o => { if (o !== b) { o.classList.remove('picked'); o.setAttribute('aria-pressed', 'false'); } });
-        b.classList.toggle('picked'); b.setAttribute('aria-pressed', String(b.classList.contains('picked')));
-      }));
-      if (input) input.addEventListener('keydown', e => { if (e.key === 'Enter') check.click(); });
-      check.addEventListener('click', () => {
-        if (card.classList.contains('checked')) { reset(card); (input || opts[0]).focus(); return; }
-        let ok;
-        if (kind === 'text') {
-          if (!input.value.trim()) { result.textContent = 'Type an answer first.'; return; }
-          ok = JSON.parse(card.dataset.answers || '[]').some(a => sameAnswer(input.value, a));
-          input.disabled = true;
-        } else {
-          const picked = opts.filter(o => o.classList.contains('picked'));
-          if (!picked.length) { result.textContent = 'Pick an answer first.'; return; }
-          ok = opts.every(o => o.classList.contains('picked') === !!o.dataset.right);
-          opts.forEach(o => {
-            o.disabled = true;
-            if (o.dataset.right) o.classList.add(o.classList.contains('picked') ? 'right' : 'missed');
-            else if (o.classList.contains('picked')) o.classList.add('wrong');
-          });
-        }
-        card.classList.add('checked', ok ? 'is-right' : 'is-wrong');
-        result.textContent = ok ? 'Right.' : (kind === 'text' ? 'Not quite. Read why below, then try again.' : 'Not quite: the right answer is marked. Read why below, then try again.');
-        card.querySelector('.quiz-explain').hidden = false;
-        check.textContent = 'Try again';
+    cards.forEach(card => {
+      const q = card.querySelector('.quiz-q').textContent, key = qKey(path, q);
+      wireCard(card, ok => {
         const all = quizStore(); if (all[key] !== 1) all[key] = ok ? 1 : 0; Settings.set('quiz', all);
+        Review.seen(path, q);   // it comes back on the Review page tomorrow
         drawScore();
         if (tocNav) renderToc(tocNav, tocPath);
       });
@@ -303,5 +325,5 @@ const Manual = (() => {
     if (active && active.scrollIntoView) active.scrollIntoView({ block: 'nearest' });
   }
 
-  return { view, resolve, cache };
+  return { view, resolve, cache, fetchCourse, loadInfo, loadToc, chapters, chapterNo, toRoute, fixLinks, wireCard, qKey, quizStore };
 })();

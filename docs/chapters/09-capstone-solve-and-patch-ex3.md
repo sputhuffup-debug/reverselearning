@@ -12,6 +12,27 @@ You also build the habit that turns a guess into a result. Leads can be wrong, b
 
 **New terms:** [anti-debugging](../glossary.md#anti-debugging), [patch](../glossary.md#patch), [NOP](../glossary.md#nop), [hypothesis log](../glossary.md#hypothesis-log).
 
+## Warm-up
+
+Two questions on earlier chapters that this one builds on. Answer them from memory before you look anything up: the effort of recalling is what makes it stick, and a miss shows you what to look back at first. [How to study with this course](../how-to-study.md) explains why.
+
+<details><summary>Quiz: You flipped ZF on a `jz` in x64dbg to take the other branch. Does that last after you restart the program?</summary>
+
+- [ ] Yes, x64dbg saves it
+- [x] No, it lasts only for this run
+
+A flag flip changes the running process, not the file. To make a change last, you patch the bytes and save the file, which this chapter does. Look back: [Chapter 8](08-first-steps-in-x64dbg.md).
+
+</details>
+
+<details><summary>Quiz: What is `0x41 ^ 0x20`, in hex?</summary>
+
+Answer: 0x61
+
+0x41 is `A`, and XOR with 0x20 flips one bit, giving 0x61, `a`. XOR with a key flips the same bits each time, which is why XOR decoders are so common. Look back: [Chapter 3](03-numbers-bytes-and-text.md).
+
+</details>
+
 ## Build the programs
 
 [**ex3\_crackme.c**](../../lab/ch09/ex3_crackme.c): a key that is only decoded at runtime, plus a debugger check. Don't read it before the answer key.

@@ -21,6 +21,30 @@ By the end of the chapter you can:
 
 The worked examples follow the conventions in [How to read the worked examples](15-branches-loops-and-switches.md#how-to-read-the-worked-examples).
 
+## Warm-up
+
+Two questions on earlier chapters that this one builds on. Answer them from memory before you look anything up: the effort of recalling is what makes it stick, and a miss shows you what to look back at first. [How to study with this course](../how-to-study.md) explains why.
+
+<details><summary>Quiz: What does `cmp edx, eax` followed by `cmovge eax, edx` compute?</summary>
+
+- [x] The larger of the two (a max)
+- [ ] The smaller of the two
+- [ ] Their difference
+
+`cmovge` moves EDX into EAX only when EDX ≥ EAX, so EAX ends up with the larger value, without a jump. Look back: [Chapter 16](16-recursion.md).
+
+</details>
+
+<details><summary>Quiz: Which section holds the code and is marked R X (read and execute)?</summary>
+
+- [x] `.text`
+- [ ] `.data`
+- [ ] `.rdata`
+
+`.text` holds code. `.data` holds initialized globals and `.rdata` constants and string literals; neither is executable. Look back: [Chapter 6](06-a-program-in-memory.md).
+
+</details>
+
 ## Build the practice program
 
 [**ex4\_phrase.c**](../../lab/ch17/ex4_phrase.c): a passphrase made of words from a global table. Don't read the source until you have finished with the tools.
