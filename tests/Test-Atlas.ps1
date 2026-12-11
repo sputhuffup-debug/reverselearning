@@ -279,6 +279,15 @@ if (-not $Kit -and (Test-Path -LiteralPath $chapterDir)) {
             if (-not $ok) { $badQuiz += "$($file.Name):$($m.Groups[1].Value.Trim())" }
         }
     }
+    # Every picture a chapter shows must be in the repo (docs/images).
+    $missingImg = @()
+    foreach ($file in Get-ChildItem -LiteralPath $chapterDir -Filter '*.md') {
+        $text = [IO.File]::ReadAllText($file.FullName, [Text.Encoding]::UTF8)
+        foreach ($m in [regex]::Matches($text, '!\[[^\]]*\]\(([^)\s]+)\)')) {
+            if (-not (Test-Path -LiteralPath (Join-Path $chapterDir $m.Groups[1].Value))) { $missingImg += "$($file.Name): $($m.Groups[1].Value)" }
+        }
+    }
+    Write-Result ($missingImg.Count -eq 0) 'every picture the chapters show exists' ($missingImg -join '; ')
     Write-Result ($quizCount -gt 0) "the chapters have quick checks ($quizCount)"
     Write-Result ($badQuiz.Count -eq 0) 'every quick check has two or more options with one checked, or an Answer: line' ($badQuiz -join '; ')
     Write-Result ($noWarmup.Count -eq 0) 'Chapters 1 on open with a Warm-up of two quick checks' ($noWarmup -join ', ')

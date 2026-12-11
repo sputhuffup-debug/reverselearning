@@ -143,6 +143,8 @@ A value of more than one byte has to be stored in some order. x86-64 is **little
 
 So the 4-byte value `0x12345678` is stored as the bytes `78 56 34 12`. To read a value out of a dump, take its bytes in order and reverse them.
 
+![The bytes of 0x12345678 as written and as stored, lowest byte first](../images/little-endian.svg)
+
 Here is one line of a stack dump, as x64dbg's dump pane shows it. The address is on the left, then 16 bytes, then the same bytes as text.
 
 ```
@@ -183,6 +185,8 @@ The same bits can mean two different numbers. **Unsigned** values are never nega
 Signed numbers use **two's complement**. To negate a value, flip every bit and add 1. For example, 1 is `0x00000001`; flipped it is `0xFFFFFFFE`; add 1 and you get `0xFFFFFFFF`. So -1 as an `int` is `0xFFFFFFFF`.
 
 A few more to recognize: -2 is `0xFFFFFFFE`, -5 is `0xFFFFFFFB`, and the most negative `int` is `0x80000000`. A large hex value that starts with `F` is often a small negative number.
+
+![The 256 byte values read as unsigned and as signed](../images/signed-unsigned.svg)
 
 Two's complement means addition and subtraction work the same for signed and unsigned values. The CPU doesn't store which one a value is. The code that uses it decides, by its choice of instruction: for example `jl` compares signed and `jb` unsigned. [Chapter 4](04-registers-flags-and-jumps.md) shows how.
 

@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="800" height="400" role="img" aria-labelledby="title desc" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="title">Who removes the arguments: cdecl and stdcall</title>
+  <desc id="desc">A 32-bit call with two 4-byte arguments. In the callee, after push ebp and mov ebp, esp: the saved EBP at [ebp], the return address at [ebp+4], argument 1 at [ebp+8], argument 2 at [ebp+0xc]. A cdecl callee ends with ret: the arguments are still on the stack and the caller removes them. A stdcall callee ends with ret 8: it removes its own 8 bytes of arguments.</desc>
+  <style>
+    text { white-space: pre; fill: #1f2328; font-size: 13px; }
+    .t  { font-size: 17px; font-weight: bold; }
+    .st { font-size: 12px; fill: #57606a; }
+    .b  { font-weight: bold; }
+    .s  { font-size: 11px; }
+    .xs { font-size: 10px; }
+    .mu { fill: #57606a; }
+    .m  { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 12px; }
+    .ms { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 11px; }
+    .ml { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 14px; }
+    .acc { fill: #c2410c; }
+  </style>
+  <defs><marker id="arr-c2410c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker></defs>
+  <rect x="0.5" y="0.5" width="799" height="399" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="22" y="32" class="t">Two 4-byte arguments, two ways to clean up</text><text x="22" y="52" class="st">32-bit: every argument on the stack, the first one lowest. Higher addresses at the top.</text>
+  <text x="70" y="86" class="b s">In the callee</text>
+  <rect x="70" y="96" width="170" height="32" rx="5" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+  <text x="155" y="116.5" class="s" text-anchor="middle">caller's frame</text>
+  <rect x="70" y="128" width="170" height="32" rx="5" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+  <text x="155" y="148.5" class="s" text-anchor="middle">argument 2</text>
+  <text x="246" y="148" class="ms mu">[ebp+0xc]</text>
+  <rect x="70" y="160" width="170" height="32" rx="5" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+  <text x="155" y="180.5" class="s" text-anchor="middle">argument 1</text>
+  <text x="246" y="180" class="ms mu">[ebp+0x8]</text>
+  <rect x="70" y="192" width="170" height="32" rx="5" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+  <text x="155" y="212.5" class="s" text-anchor="middle">return address</text>
+  <text x="246" y="212" class="ms mu">[ebp+0x4]</text>
+  <rect x="70" y="224" width="170" height="32" rx="5" fill="#fff1e5" stroke="#fb8f44" stroke-width="1"/>
+  <text x="155" y="244.5" class="s" text-anchor="middle">saved EBP</text>
+  <text x="246" y="244" class="ms mu">[ebp]</text>
+  <rect x="70" y="256" width="170" height="32" rx="5" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+  <text x="155" y="276.5" class="s" text-anchor="middle">locals</text>
+  <text x="246" y="276" class="ms mu">[ebp-0x4] ...</text>
+  <line x1="30" y1="240" x2="67" y2="240" stroke="#c2410c" stroke-width="2" marker-end="url(#arr-c2410c)"/>
+  <text x="26" y="244" class="ms b" text-anchor="end" style="fill:#c2410c">ebp</text>
+  <text x="70" y="310" class="s b">No shadow space, no register</text>
+  <text x="70" y="326" class="s">arguments by default.</text>
+  <text x="400" y="86" class="b s">After ret (cdecl)</text>
+  <rect x="400" y="96" width="170" height="32" rx="5" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+  <text x="485" y="116.5" class="s" text-anchor="middle">caller's frame</text>
+  <rect x="400" y="128" width="170" height="32" rx="5" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+  <text x="485" y="148.5" class="s" text-anchor="middle">argument 2</text>
+  <rect x="400" y="160" width="170" height="32" rx="5" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+  <text x="485" y="180.5" class="s" text-anchor="middle">argument 1</text>
+  <line x1="360" y1="176" x2="397" y2="176" stroke="#c2410c" stroke-width="2" marker-end="url(#arr-c2410c)"/>
+  <text x="356" y="180" class="ms b" text-anchor="end" style="fill:#c2410c">esp</text>
+  <text x="400" y="214" class="s b">The arguments are still there.</text>
+  <text x="400" y="230" class="s">The caller removes them:</text>
+  <text x="400" y="246" class="s">add esp, 8 (GCC reuses its area).</text>
+  <text x="624" y="86" class="b s">After ret 8 (stdcall)</text>
+  <rect x="624" y="96" width="170" height="32" rx="5" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+  <text x="709" y="116.5" class="s" text-anchor="middle">caller's frame</text>
+  <rect x="624" y="128" width="170" height="32" rx="5" fill="#ffffff" stroke="#d0d7de" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="709" y="148.5" class="s mu" text-anchor="middle">(argument 2)</text>
+  <rect x="624" y="160" width="170" height="32" rx="5" fill="#ffffff" stroke="#d0d7de" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="709" y="180.5" class="s mu" text-anchor="middle">(argument 1)</text>
+  <line x1="584" y1="112" x2="621" y2="112" stroke="#c2410c" stroke-width="2" marker-end="url(#arr-c2410c)"/>
+  <text x="580" y="116" class="ms b" text-anchor="end" style="fill:#c2410c">esp</text>
+  <text x="624" y="214" class="s b">The callee removed its 8 bytes.</text>
+  <text x="624" y="230" class="s">Windows API functions do this:</text>
+  <text x="624" y="246" class="s">MessageBoxA ends with ret 0x10.</text>
+  <text x="400" y="384" class="st" text-anchor="middle">The callee's last instruction tells you: ret N means N bytes of stack arguments, removed by the callee.</text>
+</svg>

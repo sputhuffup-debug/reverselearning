@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 380" width="800" height="380" role="img" aria-labelledby="title desc" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="title">How the import table is laid out</title>
+  <desc id="desc">An import descriptor for KERNEL32.dll. OriginalFirstThunk points to the import lookup table (ILT), whose entries point to hint/name entries such as 0119 DeleteCriticalSection. Name points to the string KERNEL32.dll. FirstThunk points to this DLL's part of the IAT: in the file a copy of the ILT; after loading, the loader has overwritten each slot with the function's address. Code calls through the IAT slot.</desc>
+  <style>
+    text { white-space: pre; fill: #1f2328; font-size: 13px; }
+    .t  { font-size: 17px; font-weight: bold; }
+    .st { font-size: 12px; fill: #57606a; }
+    .b  { font-weight: bold; }
+    .s  { font-size: 11px; }
+    .xs { font-size: 10px; }
+    .mu { fill: #57606a; }
+    .m  { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 12px; }
+    .ms { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 11px; }
+    .ml { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 14px; }
+    .acc { fill: #c2410c; }
+  </style>
+  <defs><marker id="arr-0969da" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0969da"/></marker><marker id="arr-1a7f37" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker><marker id="arr-9a6700" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9a6700"/></marker><marker id="arr-c2410c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker></defs>
+  <rect x="0.5" y="0.5" width="799" height="379" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="22" y="32" class="t">From import descriptor to IAT</text><text x="22" y="52" class="st">One descriptor per DLL; the loader fills in the IAT</text>
+  <text x="40" y="86" class="b s">import descriptor (KERNEL32.dll)</text>
+  <rect x="40" y="94" width="200" height="28" rx="5" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+  <text x="50" y="112.5" class="ms">OriginalFirstThunk</text>
+  <text x="234" y="112" class="xs mu" text-anchor="end">+0x00</text>
+  <rect x="40" y="122" width="200" height="28" rx="5" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+  <text x="50" y="140.5" class="ms">TimeDateStamp</text>
+  <text x="234" y="140" class="xs mu" text-anchor="end">+0x04</text>
+  <rect x="40" y="150" width="200" height="28" rx="5" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+  <text x="50" y="168.5" class="ms">ForwarderChain</text>
+  <text x="234" y="168" class="xs mu" text-anchor="end">+0x08</text>
+  <rect x="40" y="178" width="200" height="28" rx="5" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+  <text x="50" y="196.5" class="ms">Name</text>
+  <text x="234" y="196" class="xs mu" text-anchor="end">+0x0C</text>
+  <rect x="40" y="206" width="200" height="28" rx="5" fill="#dafbe1" stroke="#4ac26b" stroke-width="1"/>
+  <text x="50" y="224.5" class="ms">FirstThunk</text>
+  <text x="234" y="224" class="xs mu" text-anchor="end">+0x10</text>
+  <text x="300" y="86" class="b s">ILT (which functions)</text>
+  <rect x="300" y="94" width="96" height="28" rx="5" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+  <text x="348" y="112.5" class="ms" text-anchor="middle">0x0000d3d0</text>
+  <rect x="398" y="94" width="96" height="28" rx="5" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+  <text x="446" y="112.5" class="ms" text-anchor="middle">0x0000d3e8</text>
+  <rect x="496" y="94" width="96" height="28" rx="5" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+  <text x="544" y="112.5" class="ms" text-anchor="middle">...</text>
+  <rect x="594" y="94" width="96" height="28" rx="5" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+  <text x="642" y="112.5" class="ms" text-anchor="middle">0</text>
+  <path d="M240,108 L298,108" fill="none" stroke="#0969da" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arr-0969da)"/>
+  <line x1="348" y1="122" x2="340" y2="150" stroke="#0969da" stroke-width="1.2" marker-end="url(#arr-0969da)"/>
+  <rect x="300" y="152" width="230" height="28" rx="5" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+  <text x="310" y="170.5" class="ms">0119  DeleteCriticalSection</text>
+  <line x1="446" y1="122" x2="590" y2="150" stroke="#0969da" stroke-width="1.2" marker-end="url(#arr-0969da)"/>
+  <rect x="550" y="152" width="230" height="28" rx="5" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+  <text x="560" y="170.5" class="ms">013d  EnterCriticalSection</text>
+  <text x="300" y="196" class="xs mu">hint/name entries: a 2-byte hint, then the name</text>
+  <path d="M240,192 L262,192 L262,220 L298,220" fill="none" stroke="#9a6700" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arr-9a6700)"/>
+  <rect x="300" y="206" width="150" height="28" rx="5" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+  <text x="375" y="224.5" class="ms" text-anchor="middle">&quot;KERNEL32.dll&quot;</text>
+  <text x="300" y="262" class="b s">IAT in the file: a copy of the ILT</text>
+  <rect x="300" y="270" width="96" height="28" rx="5" fill="#dafbe1" stroke="#4ac26b" stroke-width="1"/>
+  <text x="348" y="288.5" class="ms" text-anchor="middle">0x0000d3d0</text>
+  <rect x="398" y="270" width="96" height="28" rx="5" fill="#dafbe1" stroke="#4ac26b" stroke-width="1"/>
+  <text x="446" y="288.5" class="ms" text-anchor="middle">0x0000d3e8</text>
+  <rect x="496" y="270" width="96" height="28" rx="5" fill="#dafbe1" stroke="#4ac26b" stroke-width="1"/>
+  <text x="544" y="288.5" class="ms" text-anchor="middle">...</text>
+  <path d="M240,220 L252,220 L252,284 L298,284" fill="none" stroke="#1a7f37" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arr-1a7f37)"/>
+  <line x1="600" y1="284" x2="640" y2="284" stroke="#c2410c" stroke-width="2" marker-end="url(#arr-c2410c)"/>
+  <text x="620" y="276" class="xs b" text-anchor="middle" style="fill:#c2410c">loader</text>
+  <text x="646" y="262" class="b s">after loading</text>
+  <rect x="646" y="270" width="140" height="28" rx="5" fill="#dafbe1" stroke="#4ac26b" stroke-width="1"/>
+  <text x="716" y="288.5" class="ms" text-anchor="middle">&amp;DeleteCritical...</text>
+  <rect x="646" y="298" width="140" height="28" rx="5" fill="#dafbe1" stroke="#4ac26b" stroke-width="1"/>
+  <text x="716" y="316.5" class="ms" text-anchor="middle">&amp;EnterCritical...</text>
+  <rect x="40" y="316" width="520" height="46" rx="6" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+  <text x="52" y="336" class="s b">The code calls through a slot:</text>
+  <text x="52" y="352" class="ms">call qword ptr [rip+...]   ; the IAT slot for the function</text>
+</svg>

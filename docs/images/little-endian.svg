@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 320" width="720" height="320" role="img" aria-labelledby="title desc" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="title">Little-endian byte order</title>
+  <desc id="desc">The value 0x12345678 written as you read it, highest byte 12 first, and as stored in memory on x86-64: the lowest byte 78 at the lowest address, then 56, 34, 12. Arrows connect each byte to its place in memory.</desc>
+  <style>
+    text { white-space: pre; fill: #1f2328; font-size: 13px; }
+    .t  { font-size: 17px; font-weight: bold; }
+    .st { font-size: 12px; fill: #57606a; }
+    .b  { font-weight: bold; }
+    .s  { font-size: 11px; }
+    .xs { font-size: 10px; }
+    .mu { fill: #57606a; }
+    .m  { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 12px; }
+    .ms { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 11px; }
+    .ml { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 14px; }
+    .acc { fill: #c2410c; }
+  </style>
+  <defs><marker id="arr-0969da" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0969da"/></marker><marker id="arr-1a7f37" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker><marker id="arr-8250df" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8250df"/></marker><marker id="arr-9a6700" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9a6700"/></marker></defs>
+  <rect x="0.5" y="0.5" width="719" height="319" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="22" y="32" class="t">Little-endian: the lowest byte goes first</text><text x="22" y="52" class="st">The value 0x12345678, as you write it and as it sits in memory</text>
+  <text x="40" y="104" class="b">As you write it</text>
+  <text x="40" y="120" class="s mu">highest byte on the left</text>
+  <rect x="250" y="82" width="68" height="48" rx="5" fill="#fbefff" stroke="#c297ff" stroke-width="1"/>
+  <text x="284" y="110.5" class="ml b" text-anchor="middle">12</text>
+  <rect x="326" y="82" width="68" height="48" rx="5" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+  <text x="360" y="110.5" class="ml b" text-anchor="middle">34</text>
+  <rect x="402" y="82" width="68" height="48" rx="5" fill="#dafbe1" stroke="#4ac26b" stroke-width="1"/>
+  <text x="436" y="110.5" class="ml b" text-anchor="middle">56</text>
+  <rect x="478" y="82" width="68" height="48" rx="5" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+  <text x="512" y="110.5" class="ml b" text-anchor="middle">78</text>
+  <text x="250" y="148" class="xs mu">high byte</text>
+  <text x="546" y="148" class="xs mu" text-anchor="end">low byte</text>
+  <text x="40" y="238" class="b">In memory</text>
+  <text x="40" y="254" class="s mu">lowest address first</text>
+  <rect x="250" y="216" width="68" height="48" rx="5" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+  <text x="284" y="244.5" class="ml b" text-anchor="middle">78</text>
+  <text x="284" y="206" class="ms mu" text-anchor="middle">addr + 0</text>
+  <rect x="326" y="216" width="68" height="48" rx="5" fill="#dafbe1" stroke="#4ac26b" stroke-width="1"/>
+  <text x="360" y="244.5" class="ml b" text-anchor="middle">56</text>
+  <text x="360" y="206" class="ms mu" text-anchor="middle">addr + 1</text>
+  <rect x="402" y="216" width="68" height="48" rx="5" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+  <text x="436" y="244.5" class="ml b" text-anchor="middle">34</text>
+  <text x="436" y="206" class="ms mu" text-anchor="middle">addr + 2</text>
+  <rect x="478" y="216" width="68" height="48" rx="5" fill="#fbefff" stroke="#c297ff" stroke-width="1"/>
+  <text x="512" y="244.5" class="ml b" text-anchor="middle">12</text>
+  <text x="512" y="206" class="ms mu" text-anchor="middle">addr + 3</text>
+  <line x1="284" y1="132" x2="512" y2="190" stroke="#8250df" stroke-width="1.6" marker-end="url(#arr-8250df)"/>
+  <line x1="360" y1="132" x2="436" y2="190" stroke="#9a6700" stroke-width="1.6" marker-end="url(#arr-9a6700)"/>
+  <line x1="436" y1="132" x2="360" y2="190" stroke="#1a7f37" stroke-width="1.6" marker-end="url(#arr-1a7f37)"/>
+  <line x1="512" y1="132" x2="284" y2="190" stroke="#0969da" stroke-width="1.6" marker-end="url(#arr-0969da)"/>
+  <text x="360" y="298" class="st" text-anchor="middle">To read a value from a dump, take its bytes in order and reverse them.</text>
+</svg>

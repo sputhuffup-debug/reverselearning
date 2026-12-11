@@ -253,16 +253,9 @@ struct item {
 
 The largest alignment is 8, from the pointer, so the size rounds up from 0x22 to 0x28 (40 bytes).
 
-```text
-offset  +0 +1 +2 +3 +4 +5 +6 +7
-0x00    [ id      ] [stk] [ name ...
-0x08    ... name ............... ]
-0x10    fl pd [rro] [ price   ]
-0x18    [ alt (8-byte pointer)  ]
-0x20    [bin] pd pd pd pd pd pd
-```
+![struct item drawn byte by byte, 8 bytes per row, with its padding](../images/struct-layout.svg)
 
-`pd` marks padding. Its bytes hold whatever was there before, often zero, and code never reads them.
+Padding bytes hold whatever was there before, often zero, and code never reads them.
 
 ### Exercise 19.1: Lay out a struct on paper (10 min)
 
@@ -329,10 +322,7 @@ A linked list is a chain of structs, called nodes, where each node holds a point
 struct node { int value; struct node *next; };   /* value at 0, 4 bytes padding, next at 8 */
 ```
 
-```text
-head --> +0 value = 3      +--> +0 value = 9      +--> +0 value = 1
-         +8 next ----------+    +8 next ----------+    +8 next = 0 (end)
-```
+![Three list nodes on the heap, each next pointer leading to the next node](../images/linked-list.svg)
 
 Walking the list shows up as a loop that loads `next` into the same pointer it reads from:
 

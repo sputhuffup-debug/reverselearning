@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" width="760" height="300" role="img" aria-labelledby="title desc" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="title">The same text as an ASCII string and as a wide string</title>
+  <desc id="desc">&quot;OK&quot; as a C string takes 3 bytes: 4F 4B 00. L&quot;OK&quot; as a UTF-16 wide string takes 6 bytes: 4F 00 4B 00 00 00, two bytes per character, low byte first, ended by a 2-byte zero. strlen on the wide string stops at the first 00 byte and returns 1.</desc>
+  <style>
+    text { white-space: pre; fill: #1f2328; font-size: 13px; }
+    .t  { font-size: 17px; font-weight: bold; }
+    .st { font-size: 12px; fill: #57606a; }
+    .b  { font-weight: bold; }
+    .s  { font-size: 11px; }
+    .xs { font-size: 10px; }
+    .mu { fill: #57606a; }
+    .m  { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 12px; }
+    .ms { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 11px; }
+    .ml { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 14px; }
+    .acc { fill: #c2410c; }
+  </style>
+  <defs><marker id="arr-c2410c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker></defs>
+  <rect x="0.5" y="0.5" width="759" height="299" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="22" y="32" class="t">&quot;OK&quot; and L&quot;OK&quot; in memory</text><text x="22" y="52" class="st">One byte per character, or two</text>
+  <text x="40" y="104" class="ml b">&quot;OK&quot;</text>
+  <text x="40" y="120" class="s mu">char, 1 byte each</text>
+  <rect x="200" y="84" width="52" height="40" rx="5" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+  <text x="226" y="108.5" class="ml b" text-anchor="middle">4F</text>
+  <rect x="256" y="84" width="52" height="40" rx="5" fill="#dafbe1" stroke="#4ac26b" stroke-width="1"/>
+  <text x="282" y="108.5" class="ml b" text-anchor="middle">4B</text>
+  <rect x="312" y="84" width="52" height="40" rx="5" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+  <text x="338" y="108.5" class="ml b" text-anchor="middle">00</text>
+  <text x="228" y="140" class="ms mu" text-anchor="middle">'O'</text>
+  <text x="284" y="140" class="ms mu" text-anchor="middle">'K'</text>
+  <text x="340" y="140" class="ms mu" text-anchor="middle">end</text>
+  <text x="390" y="110" class="s b">3 bytes</text>
+  <text x="40" y="194" class="ml b">L&quot;OK&quot;</text>
+  <text x="40" y="210" class="s mu">wchar_t, 2 bytes each</text>
+  <rect x="200" y="174" width="52" height="40" rx="5" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+  <text x="226" y="198.5" class="ml b" text-anchor="middle">4F</text>
+  <rect x="256" y="174" width="52" height="40" rx="5" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+  <text x="282" y="198.5" class="ml b" text-anchor="middle">00</text>
+  <rect x="312" y="174" width="52" height="40" rx="5" fill="#dafbe1" stroke="#4ac26b" stroke-width="1"/>
+  <text x="338" y="198.5" class="ml b" text-anchor="middle">4B</text>
+  <rect x="368" y="174" width="52" height="40" rx="5" fill="#dafbe1" stroke="#4ac26b" stroke-width="1"/>
+  <text x="394" y="198.5" class="ml b" text-anchor="middle">00</text>
+  <rect x="424" y="174" width="52" height="40" rx="5" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+  <text x="450" y="198.5" class="ml b" text-anchor="middle">00</text>
+  <rect x="480" y="174" width="52" height="40" rx="5" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+  <text x="506" y="198.5" class="ml b" text-anchor="middle">00</text>
+  <text x="256" y="230" class="ms mu" text-anchor="middle">'O'</text>
+  <text x="368" y="230" class="ms mu" text-anchor="middle">'K'</text>
+  <text x="480" y="230" class="ms mu" text-anchor="middle">end (2 bytes)</text>
+  <text x="550" y="200" class="s b">6 bytes = 2n + 2</text>
+  <line x1="282" y1="252" x2="282" y2="218" stroke="#c2410c" stroke-width="1.6" marker-end="url(#arr-c2410c)"/>
+  <text x="40" y="268" class="s" style="fill:#c2410c">strlen(L&quot;OK&quot;) stops at the first 00 byte and says 1. wcslen counts 2-byte characters and says 2.</text>
+</svg>

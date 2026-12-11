@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 290" width="780" height="290" role="img" aria-labelledby="title desc" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="title">A linked list in memory</title>
+  <desc id="desc">Three nodes of struct node { int value; struct node *next; } on the heap. head points to the first node (value 3); its next field at offset 8 points to the second (value 9), whose next points to the third (value 1), whose next is 0, the end of the list. Each node has 4 bytes of padding at offset 4.</desc>
+  <style>
+    text { white-space: pre; fill: #1f2328; font-size: 13px; }
+    .t  { font-size: 17px; font-weight: bold; }
+    .st { font-size: 12px; fill: #57606a; }
+    .b  { font-weight: bold; }
+    .s  { font-size: 11px; }
+    .xs { font-size: 10px; }
+    .mu { fill: #57606a; }
+    .m  { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 12px; }
+    .ms { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 11px; }
+    .ml { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 14px; }
+    .acc { fill: #c2410c; }
+  </style>
+  <defs><marker id="arr-1a7f37" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker><marker id="arr-57606a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#57606a"/></marker></defs>
+  <rect x="0.5" y="0.5" width="779" height="289" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="22" y="32" class="t">A linked list: each node points to the next</text><text x="22" y="52" class="st">struct node { int value; struct node *next; }  value at +0, padding at +4, next at +8</text>
+  <rect x="30" y="120" width="70" height="40" rx="5" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+  <text x="65" y="144.5" class="m b" text-anchor="middle">head</text>
+  <text x="150" y="98" class="ms mu">0x1D4C3E21A40</text>
+  <rect x="150" y="106" width="170" height="28" rx="5" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+  <text x="160" y="124.5" class="ms">+0  value = 3</text>
+  <rect x="150" y="134" width="170" height="16" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="160" y="146" class="xs mu">+4  padding</text>
+  <rect x="150" y="150" width="170" height="28" rx="5" fill="#dafbe1" stroke="#4ac26b" stroke-width="1"/>
+  <text x="160" y="168.5" class="ms">+8  next</text>
+  <text x="360" y="98" class="ms mu">0x1D4C3E21A80</text>
+  <rect x="360" y="106" width="170" height="28" rx="5" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+  <text x="370" y="124.5" class="ms">+0  value = 9</text>
+  <rect x="360" y="134" width="170" height="16" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="370" y="146" class="xs mu">+4  padding</text>
+  <rect x="360" y="150" width="170" height="28" rx="5" fill="#dafbe1" stroke="#4ac26b" stroke-width="1"/>
+  <text x="370" y="168.5" class="ms">+8  next</text>
+  <text x="570" y="98" class="ms mu">0x1D4C3E21AC0</text>
+  <rect x="570" y="106" width="170" height="28" rx="5" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+  <text x="580" y="124.5" class="ms">+0  value = 1</text>
+  <rect x="570" y="134" width="170" height="16" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="580" y="146" class="xs mu">+4  padding</text>
+  <rect x="570" y="150" width="170" height="28" rx="5" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+  <text x="580" y="168.5" class="ms">+8  next = 0 (end)</text>
+  <line x1="100" y1="140" x2="148" y2="120" stroke="#57606a" stroke-width="1.5" marker-end="url(#arr-57606a)"/>
+  <path d="M320,164 L340,164 L340,120 L358,120" fill="none" stroke="#1a7f37" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arr-1a7f37)"/>
+  <path d="M530,164 L550,164 L550,120 L568,120" fill="none" stroke="#1a7f37" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arr-1a7f37)"/>
+  <rect x="150" y="204" width="590" height="64" rx="6" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+  <text x="162" y="224" class="s b">Walking it: the loop loads next into the same pointer it reads from.</text>
+  <text x="162" y="244" class="ms">mov rax, qword ptr [rax+8]   ; n = n-&gt;next</text>
+  <text x="162" y="260" class="ms">cmp / jne back until the pointer is 0</text>
+  <text x="30" y="196" class="xs mu">Heap addresses</text>
+  <text x="30" y="208" class="xs mu">change every run.</text>
+</svg>

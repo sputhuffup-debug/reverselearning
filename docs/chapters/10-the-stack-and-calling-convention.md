@@ -132,33 +132,11 @@ MinGW GCC usually writes `add rsp` and `pop rbp`. Other compilers, and some GCC 
 
 **RBP** (the frame pointer) stays fixed for the whole function, while RSP can still move. That makes RBP a steady reference point: locals are at negative offsets from it, such as `[rbp-0x4]`, and the caller's data at positive ones.
 
-Here is the stack right after a `call`, before the prologue runs. Higher addresses are at the top; the stack grows down the page.
+The picture shows the stack twice: right after a `call`, before the prologue runs, and again after `push rbp`, `mov rbp, rsp` and `sub rsp, 0x70`. Higher addresses are at the top; the stack grows down the page.
 
-```
-        higher addresses
-          |  caller's frame                |
-          |  arguments 5, 6, ... (if any)  |  rsp+0x28, rsp+0x30 ...
-          |  shadow space, 32 bytes        |  rsp+0x08 to rsp+0x27
- rsp -->  |  return address                |  rsp+0x00
-        lower addresses
-```
+![The stack right after a call and after the prologue, with the offsets from RSP and RBP](../images/stack-frame.svg)
 
-The shadow space is explained under the calling convention below. Here is the same stack after `push rbp`, `mov rbp, rsp` and `sub rsp, 0x70`:
-
-```
-        higher addresses
-          |  arguments 5, 6, ... (if any)  |  rbp+0x30, rbp+0x38 ...
-          |  shadow space, 32 bytes        |  rbp+0x10 to rbp+0x2f
-          |  return address                |  rbp+0x08
- rbp -->  |  caller's saved RBP            |  rbp+0x00
-          |  local variables               |  rbp-0x01 and down
-          |  ...                           |
-          |  space for calls this function |
-          |  makes (their shadow space and |
-          |  stack arguments)              |
- rsp -->  |                                |  rbp-0x70
-        lower addresses
-```
+The shadow space is explained under the calling convention below.
 
 The same layout as a table, for a function built at `-O0`, after its `push rbp` and `mov rbp, rsp`:
 

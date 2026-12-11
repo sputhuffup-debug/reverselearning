@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 330" width="800" height="330" role="img" aria-labelledby="title desc" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="title">How a DLL's export table finds a function by name</title>
+  <desc id="desc">Three parallel tables. AddressOfNames: vault_name, vault_open, vault_seal_amber, sorted. AddressOfNameOrdinals: 2-byte indexes 0, 1, 2 at the same positions. AddressOfFunctions: RVAs 0x13ea, 0x13f7, 0x1492. To find vault_open: its position in the names is 1, the index at position 1 is 1, and the address table at index 1 is 0x13f7. Its ordinal is Base + index = 1 + 1 = 2.</desc>
+  <style>
+    text { white-space: pre; fill: #1f2328; font-size: 13px; }
+    .t  { font-size: 17px; font-weight: bold; }
+    .st { font-size: 12px; fill: #57606a; }
+    .b  { font-weight: bold; }
+    .s  { font-size: 11px; }
+    .xs { font-size: 10px; }
+    .mu { fill: #57606a; }
+    .m  { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 12px; }
+    .ms { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 11px; }
+    .ml { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 14px; }
+    .acc { fill: #c2410c; }
+  </style>
+  <defs><marker id="arr-c2410c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker></defs>
+  <rect x="0.5" y="0.5" width="799" height="329" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="22" y="32" class="t">Looking up vault_open in vault.dll</text><text x="22" y="52" class="st">Name position -&gt; 2-byte index -&gt; address. Ordinal = Base + index; here Base = 1.</text>
+  <text x="40" y="90" class="b s">AddressOfNames (sorted)</text>
+  <text x="32" y="120" class="xs mu" text-anchor="end">[0]</text>
+  <rect x="40" y="100" width="200" height="32" rx="5" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+  <text x="140" y="120.5" class="ms" text-anchor="middle">&quot;vault_name&quot;</text>
+  <text x="32" y="158" class="xs mu" text-anchor="end">[1]</text>
+  <rect x="40" y="138" width="200" height="32" rx="5" fill="#fff1e5" stroke="#fb8f44" stroke-width="1"/>
+  <text x="140" y="158.5" class="ms b" text-anchor="middle">&quot;vault_open&quot;</text>
+  <text x="32" y="196" class="xs mu" text-anchor="end">[2]</text>
+  <rect x="40" y="176" width="200" height="32" rx="5" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+  <text x="140" y="196.5" class="ms" text-anchor="middle">&quot;vault_seal_amber&quot;</text>
+  <text x="300" y="90" class="b s">AddressOfNameOrdinals</text>
+  <text x="292" y="120" class="xs mu" text-anchor="end">[0]</text>
+  <rect x="300" y="100" width="150" height="32" rx="5" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+  <text x="375" y="120.5" class="ms" text-anchor="middle">0</text>
+  <text x="292" y="158" class="xs mu" text-anchor="end">[1]</text>
+  <rect x="300" y="138" width="150" height="32" rx="5" fill="#fff1e5" stroke="#fb8f44" stroke-width="1"/>
+  <text x="375" y="158.5" class="ms b" text-anchor="middle">1</text>
+  <text x="292" y="196" class="xs mu" text-anchor="end">[2]</text>
+  <rect x="300" y="176" width="150" height="32" rx="5" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+  <text x="375" y="196.5" class="ms" text-anchor="middle">2</text>
+  <text x="510" y="90" class="b s">AddressOfFunctions</text>
+  <text x="502" y="120" class="xs mu" text-anchor="end">[0]</text>
+  <rect x="510" y="100" width="140" height="32" rx="5" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+  <text x="580" y="120.5" class="ms" text-anchor="middle">0x13ea</text>
+  <text x="502" y="158" class="xs mu" text-anchor="end">[1]</text>
+  <rect x="510" y="138" width="140" height="32" rx="5" fill="#fff1e5" stroke="#fb8f44" stroke-width="1"/>
+  <text x="580" y="158.5" class="ms b" text-anchor="middle">0x13f7</text>
+  <text x="502" y="196" class="xs mu" text-anchor="end">[2]</text>
+  <rect x="510" y="176" width="140" height="32" rx="5" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+  <text x="580" y="196.5" class="ms" text-anchor="middle">0x1492</text>
+  <text x="660" y="120" class="s mu">ordinal 1</text>
+  <text x="660" y="158" class="s b">ordinal 2</text>
+  <text x="660" y="196" class="s mu">ordinal 3</text>
+  <line x1="240" y1="154" x2="298" y2="154" stroke="#c2410c" stroke-width="2" marker-end="url(#arr-c2410c)"/>
+  <line x1="450" y1="154" x2="508" y2="154" stroke="#c2410c" stroke-width="2" marker-end="url(#arr-c2410c)"/>
+  <text x="269" y="144" class="xs mu" text-anchor="middle">same position</text>
+  <text x="479" y="144" class="xs mu" text-anchor="middle">index</text>
+  <rect x="40" y="230" width="720" height="72" rx="6" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+  <text x="52" y="250" class="s b">GetProcAddress(h, &quot;vault_open&quot;):</text>
+  <text x="52" y="268" class="s">find &quot;vault_open&quot; in the names (position 1)  -&gt;  read the index at position 1 (1)  -&gt;  read the address at index 1</text>
+  <text x="52" y="286" class="s">= RVA 0x13f7; add the DLL's base. Asked by ordinal 2 instead: index = 2 - Base = 1, the same function.</text>
+</svg>

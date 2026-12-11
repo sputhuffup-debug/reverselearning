@@ -313,6 +313,8 @@ Square brackets mean "the memory at this address". The address can be built from
 - **scale**: 1, 2, 4 or 8, usually the size of an array element.
 - **displacement**: a signed constant, such as a field offset or a local variable's offset.
 
+![A memory operand split into its base, index, scale and displacement](../images/memory-operand.svg)
+
 Any part can be missing. Some examples:
 
 | Operand | Address | Typical C |

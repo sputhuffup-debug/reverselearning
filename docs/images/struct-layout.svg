@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 360" width="760" height="360" role="img" aria-labelledby="title desc" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="title">The byte layout of struct item</title>
+  <desc id="desc">struct item drawn as 5 rows of 8 bytes. id at 0x00 (4 bytes), stock at 0x04 (2), name at 0x06 (10 bytes, to 0x0F), flags at 0x10 (1), 1 byte of padding at 0x11, reorder at 0x12 (2), price at 0x14 (4), alt at 0x18 (an 8-byte pointer), bin at 0x20 (2), then 6 bytes of padding to 0x28: sizeof is 40.</desc>
+  <style>
+    text { white-space: pre; fill: #1f2328; font-size: 13px; }
+    .t  { font-size: 17px; font-weight: bold; }
+    .st { font-size: 12px; fill: #57606a; }
+    .b  { font-weight: bold; }
+    .s  { font-size: 11px; }
+    .xs { font-size: 10px; }
+    .mu { fill: #57606a; }
+    .m  { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 12px; }
+    .ms { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 11px; }
+    .ml { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 14px; }
+    .acc { fill: #c2410c; }
+  </style>
+  <defs></defs>
+  <rect x="0.5" y="0.5" width="759" height="359" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="22" y="32" class="t">struct item, byte by byte</text><text x="22" y="52" class="st">Each row is 8 bytes. Gray hatched cells are padding: the code never reads them.</text>
+  <text x="130" y="88" class="ms mu" text-anchor="middle">+0</text>
+  <text x="190" y="88" class="ms mu" text-anchor="middle">+1</text>
+  <text x="250" y="88" class="ms mu" text-anchor="middle">+2</text>
+  <text x="310" y="88" class="ms mu" text-anchor="middle">+3</text>
+  <text x="370" y="88" class="ms mu" text-anchor="middle">+4</text>
+  <text x="430" y="88" class="ms mu" text-anchor="middle">+5</text>
+  <text x="490" y="88" class="ms mu" text-anchor="middle">+6</text>
+  <text x="550" y="88" class="ms mu" text-anchor="middle">+7</text>
+  <text x="88" y="120" class="ms mu" text-anchor="end">0x00</text>
+  <text x="88" y="160" class="ms mu" text-anchor="end">0x08</text>
+  <text x="88" y="200" class="ms mu" text-anchor="end">0x10</text>
+  <text x="88" y="240" class="ms mu" text-anchor="end">0x18</text>
+  <text x="88" y="280" class="ms mu" text-anchor="end">0x20</text>
+  <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#f6f8fa"/><line x1="0" y1="0" x2="0" y2="6" stroke="#d0d7de" stroke-width="2"/></pattern>
+  <rect x="101" y="98" width="238" height="36" rx="5" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+  <text x="220" y="120.5" class="m b" text-anchor="middle">id</text>
+  <rect x="341" y="98" width="118" height="36" rx="5" fill="#dafbe1" stroke="#4ac26b" stroke-width="1"/>
+  <text x="400" y="120.5" class="m b" text-anchor="middle">stock</text>
+  <rect x="461" y="98" width="118" height="36" rx="5" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+  <text x="520" y="120.5" class="m b" text-anchor="middle">name[10]</text>
+  <rect x="101" y="138" width="478" height="36" rx="5" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+  <text x="340" y="160.5" class="m b" text-anchor="middle">name ...</text>
+  <rect x="101" y="178" width="58" height="36" rx="5" fill="#fbefff" stroke="#c297ff" stroke-width="1"/>
+  <text x="130" y="200.5" class="ms b" text-anchor="middle">flags</text>
+  <rect x="161" y="178" width="58" height="36" rx="4" fill="url(#hatch)" stroke="#d0d7de"/>
+  <rect x="221" y="178" width="118" height="36" rx="5" fill="#fff1e5" stroke="#fb8f44" stroke-width="1"/>
+  <text x="280" y="200.5" class="m b" text-anchor="middle">reorder</text>
+  <rect x="341" y="178" width="238" height="36" rx="5" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+  <text x="460" y="200.5" class="m b" text-anchor="middle">price</text>
+  <rect x="101" y="218" width="478" height="36" rx="5" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+  <text x="340" y="240.5" class="m b" text-anchor="middle">alt (pointer)</text>
+  <rect x="101" y="258" width="118" height="36" rx="5" fill="#dafbe1" stroke="#4ac26b" stroke-width="1"/>
+  <text x="160" y="280.5" class="m b" text-anchor="middle">bin</text>
+  <rect x="221" y="258" width="358" height="36" rx="4" fill="url(#hatch)" stroke="#d0d7de"/>
+  <text x="596" y="200" class="s mu">1 byte of padding: reorder</text>
+  <text x="596" y="214" class="s mu">must start on an even offset</text>
+  <text x="596" y="274" class="s mu">6 bytes of padding: the size</text>
+  <text x="596" y="288" class="s mu">rounds up to a multiple of 8</text>
+  <text x="100" y="326" class="s">sizeof(struct item) = 0x28 = 40 bytes. The largest alignment is 8, from the pointer alt.</text>
+</svg>

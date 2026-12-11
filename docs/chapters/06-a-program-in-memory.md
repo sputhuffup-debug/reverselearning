@@ -382,6 +382,8 @@ offset         = Ghidra address  - 0x140000000      0x1400014f3 - 0x140000000 = 
 x64dbg address = x64dbg base     + offset           0x7FF6A1B20000 + 0x14f3   = 0x7FF6A1B214F3
 ```
 
+![The program file, its image at the preferred base in Ghidra, and the same image at a random base in x64dbg](../images/pe-to-memory.svg)
+
 The base can change each time Windows loads the program, so recheck it after a restart. Exercise 8.3 in [Chapter 8](08-first-steps-in-x64dbg.md) practices both this and Ghidra's Set Image Base.
 
 <details><summary>Quiz: Ghidra shows a function at `0x140001a20`, and x64dbg's base for the program is `0x7FF712340000`. Where is the function in x64dbg?</summary>
