@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" width="760" height="330" role="img" aria-labelledby="title desc" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="title">The pieces of RAX</title>
+  <desc id="desc">RAX is 64 bits. EAX is its low 32 bits, AX the low 16, AL the low 8 and AH bits 8 to 15. Writing EAX zeroes the top 32 bits of RAX; writing AX, AH or AL leaves the other bits unchanged.</desc>
+  <style>
+    text { white-space: pre; fill: #1f2328; font-size: 13px; }
+    .t  { font-size: 17px; font-weight: bold; }
+    .st { font-size: 12px; fill: #57606a; }
+    .b  { font-weight: bold; }
+    .s  { font-size: 11px; }
+    .xs { font-size: 10px; }
+    .mu { fill: #57606a; }
+    .m  { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 12px; }
+    .ms { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 11px; }
+    .ml { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 14px; }
+    .acc { fill: #c2410c; }
+  </style>
+  <defs></defs>
+  <rect x="0.5" y="0.5" width="759" height="329" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="22" y="32" class="t">One register, several names</text><text x="22" y="52" class="st">The pieces are the low parts of the same 64 bits, not separate storage</text>
+  <rect x="110" y="92" width="610" height="34" rx="5" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+  <text x="415" y="113.5" class="b s" text-anchor="middle">RAX  (64 bits)</text>
+  <rect x="415" y="138" width="305" height="34" rx="5" fill="#dafbe1" stroke="#4ac26b" stroke-width="1"/>
+  <text x="567.5" y="159.5" class="b s" text-anchor="middle">EAX  (32 bits)</text>
+  <rect x="567.5" y="184" width="152.5" height="34" rx="5" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+  <text x="643.75" y="205.5" class="b s" text-anchor="middle">AX  (16 bits)</text>
+  <rect x="567.5" y="230" width="76.25" height="34" rx="5" fill="#fbefff" stroke="#c297ff" stroke-width="1"/>
+  <text x="605.625" y="251.5" class="b s" text-anchor="middle">AH (8)</text>
+  <rect x="643.75" y="230" width="76.25" height="34" rx="5" fill="#fff1e5" stroke="#fb8f44" stroke-width="1"/>
+  <text x="681.875" y="251.5" class="b s" text-anchor="middle">AL (8)</text>
+  <text x="112" y="84" class="ms mu">63</text>
+  <text x="417" y="84" class="ms mu">31</text>
+  <text x="569.5" y="84" class="ms mu">15</text>
+  <text x="645.75" y="84" class="ms mu">7</text>
+  <text x="718" y="84" class="ms mu" text-anchor="end">0</text>
+  <text x="30" y="84" class="ms mu">bit</text>
+  <text x="30" y="113" class="s mu">64-bit</text>
+  <text x="30" y="159" class="s mu">32-bit</text>
+  <text x="30" y="205" class="s mu">16-bit</text>
+  <text x="30" y="251" class="s mu">8-bit</text>
+  <rect x="110" y="280" width="290" height="36" rx="6" fill="#dafbe1" stroke="#4ac26b" stroke-width="1"/>
+  <text x="122" y="302" class="s b">Write EAX: bits 63 to 32 become 0</text>
+  <rect x="420" y="280" width="300" height="36" rx="6" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+  <text x="432" y="302" class="s b">Write AX, AH or AL: the rest stays</text>
+</svg>

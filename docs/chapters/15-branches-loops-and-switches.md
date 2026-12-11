@@ -280,6 +280,8 @@ The three parts are always there:
 
 **Reading a table by hand.** MinGW GCC stores each entry as a 4-byte offset from the start of the table, not a full address. The table sits in `.rdata`, after the code, so the offsets are negative and show as large hex values such as `0xFFFFD4A0`. Target = table address + entry, with the entry read as a signed number.
 
+![A switch on opt = 3: the bounds check, the table of offsets and the target it computes](../images/jump-table.svg)
+
 If the lowest case isn't 0, a `sub eax, lowest` comes before the bounds check.
 
 ### Switches in Ghidra
@@ -545,6 +547,8 @@ for (i = 0; i < 8; i++) {
 A conditional jump out of the middle of a loop, to the code after it, is a `break` or a `return`. Several exits are also what `&&` in a loop condition looks like, as in this chapter's `ex2`.
 
 ### Loops in the Listing and in x64dbg
+
+![The shapes of if, if-else and a while loop at -O0, with the back edge that marks a loop](../images/branch-shapes.svg)
 
 1. **`for` and `while`.** The code jumps forward to the condition first. The body sits above the condition, and a conditional jump at the bottom goes back up to the body. A `for` loop also sets its counter before the first jump, and changes it just before the condition.
 2. **`do`-`while`.** There is no jump to the condition first. The body runs once, then the condition at the bottom jumps back up. That missing first jump is how you tell them apart.

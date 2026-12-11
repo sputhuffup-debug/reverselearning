@@ -75,6 +75,8 @@ Four operations cover almost every use: OR sets a bit, AND tests it, AND with th
 | `f &= ~0x04` | Clear bit 2, leave the others | `and eax, 0xfffffffb`, which is -5 as a signed number |
 | `f ^= 0x10` | Toggle bit 4: set it if clear, clear it if set | `xor eax, 0x10` |
 
+![A flags byte through or, and, and with an inverted mask, and xor](../images/bit-ops.svg)
+
 At `-O0` GCC tests a bit with `and eax, 8`, then `test eax, eax`. Optimized code tests a bit in one instruction: `test al, 8`, then `je` or `jne`. `test` ANDs without storing the result, so ZF is 1 when the bit is clear.
 
 A test of bit 7 in a byte is often `test al, al`, then `js` or `jns`, because bit 7 is the sign bit.

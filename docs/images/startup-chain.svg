@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" width="760" height="300" role="img" aria-labelledby="title desc" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="title">The startup chain of a MinGW console program</title>
+  <desc id="desc">The entry point is mainCRTStartup, which calls __tmainCRTStartup. That function sets up the runtime, calls __main, which runs constructors, then calls main with argc, argv and envp, and passes main's result to exit. In a stripped program, main is the call right after the call to __main.</desc>
+  <style>
+    text { white-space: pre; fill: #1f2328; font-size: 13px; }
+    .t  { font-size: 17px; font-weight: bold; }
+    .st { font-size: 12px; fill: #57606a; }
+    .b  { font-weight: bold; }
+    .s  { font-size: 11px; }
+    .xs { font-size: 10px; }
+    .mu { fill: #57606a; }
+    .m  { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 12px; }
+    .ms { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 11px; }
+    .ml { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 14px; }
+    .acc { fill: #c2410c; }
+  </style>
+  <defs><marker id="arr-57606a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#57606a"/></marker></defs>
+  <rect x="0.5" y="0.5" width="759" height="299" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="22" y="32" class="t">The entry point is not main</text><text x="22" y="52" class="st">What runs, in order, in a MinGW console program</text>
+  <rect x="40" y="90" width="180" height="50" rx="5" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+  <text x="130" y="112" class="m b" text-anchor="middle">mainCRTStartup</text>
+  <text x="130" y="127" class="s mu" text-anchor="middle">the entry point</text>
+  <line x1="220" y1="115" x2="268" y2="115" stroke="#57606a" stroke-width="1.5" marker-end="url(#arr-57606a)"/>
+  <rect x="270" y="90" width="200" height="50" rx="5" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+  <text x="370" y="112" class="m b" text-anchor="middle">__tmainCRTStartup</text>
+  <text x="370" y="127" class="s mu" text-anchor="middle">sets up the runtime</text>
+  <line x1="470" y1="115" x2="528" y2="115" stroke="#57606a" stroke-width="1.5" marker-end="url(#arr-57606a)"/>
+  <rect x="530" y="90" width="200" height="50" rx="5" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+  <text x="630" y="112" class="m b" text-anchor="middle">1. __main</text>
+  <text x="630" y="127" class="s mu" text-anchor="middle">runs constructors</text>
+  <path d="M370,140 L370,175 L528,175" fill="none" stroke="#57606a" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arr-57606a)"/>
+  <rect x="530" y="150" width="200" height="50" rx="5" fill="#dafbe1" stroke="#4ac26b" stroke-width="1"/>
+  <text x="630" y="172" class="m b" text-anchor="middle">2. main(argc, argv, envp)</text>
+  <text x="630" y="187" class="s mu" text-anchor="middle">your program</text>
+  <path d="M370,140 L370,235 L528,235" fill="none" stroke="#57606a" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arr-57606a)"/>
+  <rect x="530" y="210" width="200" height="50" rx="5" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+  <text x="630" y="232" class="m b" text-anchor="middle">3. exit(result)</text>
+  <text x="630" y="247" class="s mu" text-anchor="middle">main's return value</text>
+  <rect x="40" y="168" width="300" height="78" rx="6" fill="#fff1e5" stroke="#fb8f44" stroke-width="1"/>
+  <text x="54" y="190" class="s b">Finding main in a stripped program:</text>
+  <text x="54" y="208" class="s">it is the call right after the call to __main,</text>
+  <text x="54" y="224" class="s">with argc, argv and envp loaded into</text>
+  <text x="54" y="240" class="s">ECX, RDX and R8 just before it.</text>
+  <text x="380" y="284" class="st" text-anchor="middle">GCC also calls __main at the start of main itself.</text>
+</svg>

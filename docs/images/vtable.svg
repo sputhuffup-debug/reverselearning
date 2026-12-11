@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" width="800" height="420" role="img" aria-labelledby="title desc" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="title">An object, its vtable and a virtual call</title>
+  <desc id="desc">A Barometer object starts with its vtable pointer, followed by name_ (32 bytes), offset_ = 7 and scale_ = 3. The vtable pointer points at slot 0 of Barometer's vtable, not at its start: the 16 bytes before slot 0 hold offset-to-top (0) and a pointer to the typeinfo for Barometer. Slots: [0] ~Barometer (D1) at vptr+0, [1] ~Barometer (D0) at +8, [2] Barometer::read at +0x10, [3] Barometer::unit at +0x18. A virtual call loads the vtable pointer, adds the slot offset, loads the function and calls it with the object in RCX.</desc>
+  <style>
+    text { white-space: pre; fill: #1f2328; font-size: 13px; }
+    .t  { font-size: 17px; font-weight: bold; }
+    .st { font-size: 12px; fill: #57606a; }
+    .b  { font-weight: bold; }
+    .s  { font-size: 11px; }
+    .xs { font-size: 10px; }
+    .mu { fill: #57606a; }
+    .m  { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 12px; }
+    .ms { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 11px; }
+    .ml { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 14px; }
+    .acc { fill: #c2410c; }
+  </style>
+  <defs><marker id="arr-1a7f37" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker><marker id="arr-57606a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#57606a"/></marker><marker id="arr-c2410c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker></defs>
+  <rect x="0.5" y="0.5" width="799" height="419" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="22" y="32" class="t">A virtual call goes through the vtable</text><text x="22" y="52" class="st">GCC's layout, which MinGW follows. The object here is a Barometer from ex1.</text>
+  <text x="40" y="86" class="b s">the object</text>
+  <rect x="40" y="94" width="200" height="34" rx="5" fill="#fff1e5" stroke="#fb8f44" stroke-width="1"/>
+  <text x="140" y="115.5" class="ms b" text-anchor="middle">vtable pointer</text>
+  <rect x="40" y="128" width="200" height="34" rx="5" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+  <text x="140" y="149.5" class="ms" text-anchor="middle">name_  (32 bytes)</text>
+  <rect x="40" y="162" width="200" height="30" rx="5" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+  <text x="140" y="181.5" class="ms" text-anchor="middle">offset_  7</text>
+  <rect x="40" y="192" width="200" height="30" rx="5" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+  <text x="140" y="211.5" class="ms" text-anchor="middle">scale_   3</text>
+  <text x="330" y="86" class="b s">vtable for Barometer (.rdata)</text>
+  <rect x="330" y="94" width="220" height="32" rx="5" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+  <text x="340" y="114.5" class="ms">offset-to-top: 0</text>
+  <text x="558" y="114" class="ms mu">vptr - 0x10</text>
+  <rect x="330" y="126" width="220" height="32" rx="5" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+  <text x="340" y="146.5" class="ms">typeinfo for Barometer</text>
+  <text x="558" y="146" class="ms mu">vptr - 0x08</text>
+  <rect x="330" y="158" width="220" height="32" rx="5" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+  <text x="340" y="178.5" class="ms">[0] ~Barometer (D1)</text>
+  <text x="558" y="178" class="ms mu">vptr + 0x00</text>
+  <rect x="330" y="190" width="220" height="32" rx="5" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+  <text x="340" y="210.5" class="ms">[1] ~Barometer (D0)</text>
+  <text x="558" y="210" class="ms mu">vptr + 0x08</text>
+  <rect x="330" y="222" width="220" height="32" rx="5" fill="#dafbe1" stroke="#4ac26b" stroke-width="1"/>
+  <text x="340" y="242.5" class="ms b">[2] Barometer::read</text>
+  <text x="558" y="242" class="ms mu">vptr + 0x10</text>
+  <rect x="330" y="254" width="220" height="32" rx="5" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+  <text x="340" y="274.5" class="ms">[3] Barometer::unit</text>
+  <text x="558" y="274" class="ms mu">vptr + 0x18</text>
+  <path d="M240,111 L290,111 L290,174 L328,174" fill="none" stroke="#c2410c" stroke-width="2" stroke-linejoin="round" marker-end="url(#arr-c2410c)"/>
+  <text x="40" y="246" class="s" style="fill:#c2410c">The vtable pointer points at slot 0,</text>
+  <text x="40" y="262" class="s" style="fill:#c2410c">not at the start of the vtable.</text>
+  <line x1="642" y1="142" x2="680" y2="142" stroke="#57606a" stroke-width="1.5" marker-end="url(#arr-57606a)"/>
+  <rect x="682" y="126" width="100" height="32" rx="5" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+  <text x="732" y="146.5" class="s" text-anchor="middle">RTTI</text>
+  <line x1="642" y1="238" x2="680" y2="238" stroke="#1a7f37" stroke-width="1.5" marker-end="url(#arr-1a7f37)"/>
+  <rect x="682" y="222" width="100" height="32" rx="5" fill="#dafbe1" stroke="#4ac26b" stroke-width="1"/>
+  <text x="732" y="242.5" class="ms b" text-anchor="middle">read()</text>
+  <text x="682" y="270" class="xs mu">raw * scale_</text>
+  <text x="682" y="282" class="xs mu">  - offset_</text>
+  <rect x="40" y="300" width="720" height="102" rx="6" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+  <text x="52" y="320" class="s b">The call  sensors[i]-&gt;read(raw[i]):</text>
+  <text x="52" y="340" class="ms">mov  rdx, qword ptr [rax]</text>
+  <text x="300" y="340" class="ms mu">; rdx = the vtable pointer (the object's first 8 bytes)</text>
+  <text x="52" y="356" class="ms">add  rdx, 0x10</text>
+  <text x="300" y="356" class="ms mu">; slot 2: 0x10 / 8</text>
+  <text x="52" y="372" class="ms">mov  r8, qword ptr [rdx]</text>
+  <text x="300" y="372" class="ms mu">; r8 = the function in slot 2</text>
+  <text x="52" y="388" class="ms">mov  rcx, rax  /  call r8</text>
+  <text x="300" y="388" class="ms mu">; this = the object, then call</text>
+</svg>

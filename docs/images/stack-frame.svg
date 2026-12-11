@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 470" width="800" height="470" role="img" aria-labelledby="title desc" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="title">The stack right after a call, and after the prologue</title>
+  <desc id="desc">Two snapshots of the stack, higher addresses at the top. Left, right after call: RSP points at the return address; above it the 32-byte shadow space at rsp+0x08 to rsp+0x27, then arguments 5 and up from rsp+0x28. Right, after push rbp, mov rbp, rsp and sub rsp, 0x70: RBP points at the saved RBP; the return address is at rbp+0x08, the shadow space at rbp+0x10 to rbp+0x2f, arguments 5 and up from rbp+0x30, locals below RBP, and RSP at rbp-0x70.</desc>
+  <style>
+    text { white-space: pre; fill: #1f2328; font-size: 13px; }
+    .t  { font-size: 17px; font-weight: bold; }
+    .st { font-size: 12px; fill: #57606a; }
+    .b  { font-weight: bold; }
+    .s  { font-size: 11px; }
+    .xs { font-size: 10px; }
+    .mu { fill: #57606a; }
+    .m  { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 12px; }
+    .ms { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 11px; }
+    .ml { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 14px; }
+    .acc { fill: #c2410c; }
+  </style>
+  <defs><marker id="arr-57606a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#57606a"/></marker><marker id="arr-c2410c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker></defs>
+  <rect x="0.5" y="0.5" width="799" height="469" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="22" y="32" class="t">One function call, two snapshots of the stack</text><text x="22" y="52" class="st">Higher addresses at the top. The stack grows down the page.</text>
+  <text x="80" y="86" class="b">Right after call</text>
+  <rect x="80" y="98" width="210" height="40" rx="5" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+  <text x="185" y="122.5" class="s" text-anchor="middle">caller's frame</text>
+  <rect x="80" y="138" width="210" height="40" rx="5" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+  <text x="185" y="162.5" class="s" text-anchor="middle">arguments 5, 6, ... (if any)</text>
+  <text x="298" y="162" class="ms mu">rsp+0x28 ...</text>
+  <rect x="80" y="178" width="210" height="56" rx="5" fill="#dafbe1" stroke="#4ac26b" stroke-width="1"/>
+  <text x="185" y="210.5" class="s" text-anchor="middle">shadow space, 32 bytes</text>
+  <text x="298" y="210" class="ms mu">rsp+0x08 to +0x27</text>
+  <rect x="80" y="234" width="210" height="32" rx="5" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+  <text x="185" y="254.5" class="s" text-anchor="middle">return address</text>
+  <text x="298" y="254" class="ms mu">rsp+0x00</text>
+  <line x1="26" y1="250" x2="76" y2="250" stroke="#c2410c" stroke-width="2" marker-end="url(#arr-c2410c)"/>
+  <text x="22" y="254" class="ms b" text-anchor="end" style="fill:#c2410c">rsp</text>
+  <text x="452" y="86" class="b">After push rbp / mov rbp, rsp / sub rsp, 0x70</text>
+  <rect x="452" y="98" width="210" height="40" rx="5" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+  <text x="557" y="122.5" class="s" text-anchor="middle">caller's frame</text>
+  <rect x="452" y="138" width="210" height="40" rx="5" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+  <text x="557" y="162.5" class="s" text-anchor="middle">arguments 5, 6, ... (if any)</text>
+  <text x="670" y="162" class="ms mu">rbp+0x30 ...</text>
+  <rect x="452" y="178" width="210" height="56" rx="5" fill="#dafbe1" stroke="#4ac26b" stroke-width="1"/>
+  <text x="557" y="210.5" class="s" text-anchor="middle">shadow space, 32 bytes</text>
+  <text x="670" y="210" class="ms mu">rbp+0x10 to +0x2f</text>
+  <rect x="452" y="234" width="210" height="32" rx="5" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+  <text x="557" y="254.5" class="s" text-anchor="middle">return address</text>
+  <text x="670" y="254" class="ms mu">rbp+0x08</text>
+  <rect x="452" y="266" width="210" height="32" rx="5" fill="#fff1e5" stroke="#fb8f44" stroke-width="1"/>
+  <text x="557" y="286.5" class="s" text-anchor="middle">caller's saved RBP</text>
+  <text x="670" y="286" class="ms mu">rbp+0x00</text>
+  <rect x="452" y="298" width="210" height="60" rx="5" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+  <text x="557" y="332.5" class="s" text-anchor="middle">local variables</text>
+  <text x="670" y="332" class="ms mu">rbp-0x01 and down</text>
+  <rect x="452" y="358" width="210" height="80" rx="5" fill="#fbefff" stroke="#c297ff" stroke-width="1"/>
+  <text x="557" y="402.5" class="s" text-anchor="middle">space for calls this function makes</text>
+  <text x="670" y="402" class="ms mu">down to rbp-0x70</text>
+  <line x1="398" y1="282" x2="448" y2="282" stroke="#c2410c" stroke-width="2" marker-end="url(#arr-c2410c)"/>
+  <text x="394" y="286" class="ms b" text-anchor="end" style="fill:#c2410c">rbp</text>
+  <line x1="398" y1="436" x2="448" y2="436" stroke="#c2410c" stroke-width="2" marker-end="url(#arr-c2410c)"/>
+  <text x="394" y="440" class="ms b" text-anchor="end" style="fill:#c2410c">rsp</text>
+  <line x1="40" y1="120" x2="40" y2="330" stroke="#57606a" stroke-width="1.5" marker-end="url(#arr-57606a)"/>
+  <text x="30" y="350" class="xs mu">grows</text>
+  <text x="30" y="362" class="xs mu">down</text>
+  <rect x="80" y="330" width="290" height="116" rx="6" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+  <text x="92" y="350" class="s b">Read the right-hand frame:</text>
+  <text x="92" y="370" class="ms">[rbp+0x10] ... saved RCX, RDX, R8, R9</text>
+  <text x="92" y="388" class="ms">[rbp+0x8]  return address</text>
+  <text x="92" y="406" class="ms">[rbp]      caller's RBP</text>
+  <text x="92" y="424" class="ms">[rbp-0x4]  a local variable</text>
+</svg>

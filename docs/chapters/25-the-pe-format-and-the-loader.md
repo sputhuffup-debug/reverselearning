@@ -63,17 +63,7 @@ Run `ex1` once with a wrong key; it says "License rejected.". The values in this
 
 **Understand.** A PE file starts with a short DOS header, kept for compatibility, which points to the real headers. Those describe the file as a whole, then each section. Everything else (imports, resources, relocations) is found through a table of **data directories** at the end of the optional header.
 
-```text
- file offset
- 0x0000  DOS header            "MZ" ... e_lfanew (at 0x3c) = where the PE header starts
- 0x0040  DOS stub              "This program cannot be run in DOS mode."
- 0x0080  PE signature          "PE\0\0"                     <- e_lfanew, usually 0x80 with MinGW
- 0x0084  File header (COFF)    Machine, NumberOfSections, TimeDateStamp, SizeOfOptionalHeader, Characteristics
- 0x0098  Optional header       Magic, AddressOfEntryPoint, ImageBase, alignments, SizeOfImage, Subsystem,
-                               DllCharacteristics, NumberOfRvaAndSizes, then 16 data directories
- 0x0188  Section table         40 bytes per section: name, virtual size and address, raw size and offset, flags
- 0x0400  first section (.text) ...
-```
+![The headers at the start of a PE file, from MZ to the first section](../images/pe-layout.svg)
 
 The fields you will read most, with their offsets from the start of the PE signature (call it NT). The optional header starts at NT + 0x18; these offsets are for PE32+, the 64-bit format:
 
@@ -155,15 +145,7 @@ Data directory 1 points to an array of **import descriptors**, 20 bytes each, on
 
 Each ILT entry is 8 bytes (in PE32+). If its top bit is clear, it is the RVA of a **hint/name** entry: a 2-byte hint (a guess at the function's position in the DLL's export table) followed by the name. If its top bit is set, the function is imported by its number (ordinal) instead. In the file, the IAT holds a copy of the ILT; the loader overwrites each slot with the function's real address.
 
-```text
- import descriptor (KERNEL32.dll)
-   OriginalFirstThunk --> ILT:  [0x0000d3d0] [0x0000d3e8] ... [0]
-                                     |            |
-                                     v            v
-                       hint/name: 0119 "DeleteCriticalSection"   013d "EnterCriticalSection"
-   Name ---------------> "KERNEL32.dll"
-   FirstThunk ---------> IAT:  [same as ILT in the file]  --loader-->  [address of DeleteCriticalSection] ...
-```
+![An import descriptor, its lookup table, hint/name entries and the IAT the loader fills in](../images/imports.svg)
 
 `objdump -p` prints the descriptors and their functions, and PE-bear's **Imports** tab lists them per DLL with each slot's address. Knowing the structure matters when a packer has destroyed it, or when a program imports by ordinal and you need to know which function a number is.
 

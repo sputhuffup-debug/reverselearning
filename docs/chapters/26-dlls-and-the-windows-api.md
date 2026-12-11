@@ -113,13 +113,7 @@ Data directory 0 points to the **export directory**, a 40-byte structure. The fi
 
 Every exported function has an **ordinal**, its number: Base + its index in the address table. Most also have a name. To find a function by name, take the name's position in the name table, read the 2-byte index at the same position in the ordinal table, and read the address table at that index:
 
-```text
- AddressOfNames        AddressOfNameOrdinals     AddressOfFunctions (ordinal = Base + index)
- [0] "vault_name"  -->  [0] 0  ------------------>  [0] 0x13ea   ordinal 1
- [1] "vault_open"  -->  [1] 1  ------------------>  [1] 0x13f7   ordinal 2
- [2] "vault_seal_amber" [2] 2  ------------------>  [2] 0x1492   ordinal 3
- ...
-```
+![Looking up vault_open through the export name, ordinal and address tables](../images/exports.svg)
 
 Two special cases:
 

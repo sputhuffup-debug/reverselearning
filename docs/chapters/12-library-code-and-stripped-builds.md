@@ -79,6 +79,8 @@ Stripping removes the symbol table. Imports keep their names, because the loader
 
 The entry point is not `main`. In a MinGW console program it is `mainCRTStartup`, which calls `__tmainCRTStartup` to set up the runtime. That function calls `__main`, then calls `main` with `argc`, `argv` and `envp`, and finally passes `main`'s result to `exit`.
 
+![mainCRTStartup, __tmainCRTStartup, __main, main and exit, in order](../images/startup-chain.svg)
+
 GCC also puts a call to `__main` at the start of `main` itself. Chapter 10 shows it in [ex3's main](10-the-stack-and-calling-convention.md#the-hidden-call-__main).
 
 <details><summary>Quiz: In a stripped MinGW program, how do you find `main` from the startup code?</summary>

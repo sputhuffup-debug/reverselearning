@@ -171,17 +171,7 @@ Expect some noise: short runs of code bytes that happen to start with a digit an
 
 The compiler can't know which one at compile time, so each object carries a pointer to a table: the class's **vtable**, one function pointer per virtual function, in declaration order. Every `Barometer` points to `Barometer`'s vtable, every `Thermometer` to `Thermometer`'s. A virtual call reads the object's vtable pointer, reads the function pointer from the right slot, and calls it with the object as `this`:
 
-```text
-  object (a Barometer)        vtable for Barometer               functions
- +-------------------+       +-------------------------+
- | vtable pointer ---+---+   | offset-to-top: 0        |  vptr - 16
- | name_  (32 bytes) |   |   | typeinfo for Barometer -+-> (RTTI, below)   vptr - 8
- | offset_  7        |   +-->| [0] ~Barometer  (D1)    |  vptr + 0x00
- | scale_   3        |       | [1] ~Barometer  (D0)    |  vptr + 0x08
- +-------------------+       | [2] Barometer::read  ---+-> raw * scale_ - offset_
-                             | [3] Barometer::unit     |  vptr + 0x18
-                             +-------------------------+
-```
+![A Barometer object, its vtable and the instructions of a virtual call](../images/vtable.svg)
 
 The GCC layout, which MinGW follows:
 

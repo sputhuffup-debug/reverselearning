@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 360" width="760" height="360" role="img" aria-labelledby="title desc" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="title">cmp sets the flags, the jump reads them</title>
+  <desc id="desc">A branch in two instructions. cmp eax, 5 with EAX = 3 computes 3 - 5 = -2, keeps no result, and sets the flags: ZF 0, SF 1, CF 1, OF 0. Then jl reads the flags: SF differs from OF, so the jump is taken. jb would also be taken (CF = 1) and je would not (ZF = 0).</desc>
+  <style>
+    text { white-space: pre; fill: #1f2328; font-size: 13px; }
+    .t  { font-size: 17px; font-weight: bold; }
+    .st { font-size: 12px; fill: #57606a; }
+    .b  { font-weight: bold; }
+    .s  { font-size: 11px; }
+    .xs { font-size: 10px; }
+    .mu { fill: #57606a; }
+    .m  { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 12px; }
+    .ms { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 11px; }
+    .ml { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 14px; }
+    .acc { fill: #c2410c; }
+  </style>
+  <defs><marker id="arr-1a7f37" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker><marker id="arr-57606a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#57606a"/></marker></defs>
+  <rect x="0.5" y="0.5" width="759" height="359" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="22" y="32" class="t">A branch is two instructions</text><text x="22" y="52" class="st">Example: EAX = 3</text>
+  <rect x="40" y="80" width="220" height="50" rx="5" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+  <text x="150" y="109.5" class="ml b" text-anchor="middle">cmp eax, 5</text>
+  <text x="150" y="152" class="s" text-anchor="middle">computes 3 - 5 = -2</text>
+  <text x="150" y="168" class="s" text-anchor="middle">throws the result away,</text>
+  <text x="150" y="184" class="s" text-anchor="middle">keeps only the flags</text>
+  <line x1="260" y1="105" x2="318" y2="105" stroke="#57606a" stroke-width="1.5" marker-end="url(#arr-57606a)"/>
+  <text x="320" y="74" class="b s mu">RFLAGS</text>
+  <rect x="320" y="80" width="46" height="28" rx="5" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+  <text x="343" y="98.5" class="ms b" text-anchor="middle">ZF</text>
+  <rect x="366" y="80" width="34" height="28" rx="5" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+  <text x="383" y="98.5" class="ml b" text-anchor="middle">0</text>
+  <text x="410" y="98" class="s mu">result not zero</text>
+  <rect x="320" y="114" width="46" height="28" rx="5" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+  <text x="343" y="132.5" class="ms b" text-anchor="middle">SF</text>
+  <rect x="366" y="114" width="34" height="28" rx="5" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+  <text x="383" y="132.5" class="ml b" text-anchor="middle">1</text>
+  <text x="410" y="132" class="s mu">result negative</text>
+  <rect x="320" y="148" width="46" height="28" rx="5" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+  <text x="343" y="166.5" class="ms b" text-anchor="middle">CF</text>
+  <rect x="366" y="148" width="34" height="28" rx="5" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+  <text x="383" y="166.5" class="ml b" text-anchor="middle">1</text>
+  <text x="410" y="166" class="s mu">unsigned 3 &lt; 5: borrow</text>
+  <rect x="320" y="182" width="46" height="28" rx="5" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+  <text x="343" y="200.5" class="ms b" text-anchor="middle">OF</text>
+  <rect x="366" y="182" width="34" height="28" rx="5" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+  <text x="383" y="200.5" class="ml b" text-anchor="middle">0</text>
+  <text x="410" y="200" class="s mu">no signed overflow</text>
+  <line x1="150" y1="194" x2="150" y2="226" stroke="#57606a" stroke-width="1.5" marker-end="url(#arr-57606a)"/>
+  <rect x="40" y="228" width="220" height="50" rx="5" fill="#fbefff" stroke="#c297ff" stroke-width="1"/>
+  <text x="150" y="257.5" class="ml b" text-anchor="middle">jl target</text>
+  <text x="150" y="300" class="s" text-anchor="middle">jl jumps if SF != OF</text>
+  <text x="150" y="316" class="s b" text-anchor="middle" style="fill:#1a7f37">(1 != 0, so: taken)</text>
+  <path d="M260,253 L320,253 L320,300" fill="none" stroke="#1a7f37" stroke-width="2" stroke-linejoin="round" marker-end="url(#arr-1a7f37)"/>
+  <rect x="290" y="302" width="140" height="32" rx="5" fill="#dafbe1" stroke="#4ac26b" stroke-width="1"/>
+  <text x="360" y="322.5" class="s b" text-anchor="middle">target: taken</text>
+  <path d="M150,278 L150,290" fill="none" stroke="#57606a" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="3 3"/>
+  <rect x="470" y="222" width="270" height="124" rx="6" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+  <text x="482" y="242" class="b s">Other jumps after the same cmp</text>
+  <text x="482" y="262" class="xs mu">jump</text>
+  <text x="552" y="262" class="xs mu">jumps if</text>
+  <text x="728" y="262" class="xs mu" text-anchor="end">here</text>
+  <text x="482" y="282" class="ms b">je</text>
+  <text x="552" y="282" class="ms">ZF = 1</text>
+  <text x="728" y="282" class="s b" text-anchor="end" style="fill:#57606a">no</text>
+  <text x="482" y="300" class="ms b">jb</text>
+  <text x="552" y="300" class="ms">CF = 1 (unsigned &lt;)</text>
+  <text x="728" y="300" class="s b" text-anchor="end" style="fill:#1a7f37">taken</text>
+  <text x="482" y="318" class="ms b">jl</text>
+  <text x="552" y="318" class="ms">SF != OF (signed &lt;)</text>
+  <text x="728" y="318" class="s b" text-anchor="end" style="fill:#1a7f37">taken</text>
+  <text x="482" y="336" class="ms b">jg</text>
+  <text x="552" y="336" class="ms">ZF = 0 and SF = OF</text>
+  <text x="728" y="336" class="s b" text-anchor="end" style="fill:#57606a">no</text>
+</svg>

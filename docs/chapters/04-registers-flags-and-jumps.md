@@ -69,18 +69,7 @@ This is why, in [Chapter 8](08-first-steps-in-x64dbg.md), you pause on a `call` 
 
 Each register can also be used in smaller pieces. Writing to a piece uses the low part of the full register; they are not separate storage.
 
-```
- bit 63                          32 31            16 15      8 7       0
-+----------------------------------+----------------+---------+---------+
-|                              RAX (64 bits)                            |
-+----------------------------------+----------------+---------+---------+
-                                   |          EAX (32 bits)             |
-                                   +----------------+---------+---------+
-                                                    |    AX (16 bits)   |
-                                                    +---------+---------+
-                                                    | AH (8)  | AL (8)  |
-                                                    +---------+---------+
-```
+![RAX, EAX, AX, AH and AL: the pieces of one 64-bit register](../images/register-pieces.svg)
 
 | 64-bit | 32-bit | 16-bit | High 8 bits of the 16 | Low 8 bits |
 | --- | --- | --- | --- | --- |
@@ -274,6 +263,10 @@ cmp  eax, 5        computes EAX - 5, keeps only the flags
        v
 je   success       reads ZF: jumps if ZF = 1, falls through if ZF = 0
 ```
+
+The same pair with numbers, EAX = 3, and the jumps that could follow it:
+
+![cmp eax, 5 with EAX = 3: the flags it sets and which jumps they take](../images/cmp-jcc.svg)
 
 A conditional jump goes to its target if its condition holds. Otherwise it **falls through** to the next instruction. After `cmp a, b`, the common jumps mean:
 

@@ -54,6 +54,8 @@ Each step answers one question and feeds the next.
 
 You will loop through steps 3 to 7 many times. A test that fails is useful: it removes a guess and usually suggests the next one.
 
+![The method: record and triage once, then loop through steps 3 to 7](../images/method-loop.svg)
+
 The sections below explain each step. [Exercise 2.1](#exercise-21-the-method-worked-on-sample) then applies them, one by one, to `sample.exe`.
 
 ## Triage: what kind of file it is

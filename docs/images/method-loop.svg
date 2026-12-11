@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 368" width="760" height="368" role="img" aria-labelledby="title desc" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="title">The analysis method as a loop</title>
+  <desc id="desc">Seven steps: 1 record the target and 2 triage happen once per file. Then steps 3 form hypotheses, 4 choose static or dynamic, 5 find the code that matters, 6 read it and name things, and 7 keep notes form a loop that repeats until the program is explained. A failed test sends you back to step 3.</desc>
+  <style>
+    text { white-space: pre; fill: #1f2328; font-size: 13px; }
+    .t  { font-size: 17px; font-weight: bold; }
+    .st { font-size: 12px; fill: #57606a; }
+    .b  { font-weight: bold; }
+    .s  { font-size: 11px; }
+    .xs { font-size: 10px; }
+    .mu { fill: #57606a; }
+    .m  { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 12px; }
+    .ms { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 11px; }
+    .ml { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 14px; }
+    .acc { fill: #c2410c; }
+  </style>
+  <defs><marker id="arr-57606a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#57606a"/></marker><marker id="arr-c2410c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker></defs>
+  <rect x="0.5" y="0.5" width="759" height="367" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="22" y="32" class="t">The method: two steps once, then a loop</text><text x="22" y="52" class="st">Record and triage once per file. Then loop through steps 3 to 7 until you can explain the program.</text>
+  <rect x="28" y="86" width="156" height="56" rx="5" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+  <text x="106" y="111" class="b s" text-anchor="middle">1. Record the target</text>
+  <text x="106" y="126" class="s mu" text-anchor="middle">name, size, SHA-256</text>
+  <rect x="28" y="182" width="156" height="56" rx="5" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+  <text x="106" y="207" class="b s" text-anchor="middle">2. Triage</text>
+  <text x="106" y="222" class="s mu" text-anchor="middle">type, imports, strings, packing</text>
+  <line x1="106" y1="142" x2="106" y2="180" stroke="#57606a" stroke-width="1.5" marker-end="url(#arr-57606a)"/>
+  <path d="M184,210 L205,210 L205,114 L228,114" fill="none" stroke="#57606a" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arr-57606a)"/>
+  <text x="106" y="268" class="s mu" text-anchor="middle">once per file</text>
+  <rect x="230" y="86" width="200" height="56" rx="5" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+  <text x="330" y="111" class="b s" text-anchor="middle">3. Form hypotheses</text>
+  <text x="330" y="126" class="s mu" text-anchor="middle">a guess precise enough to test</text>
+  <rect x="500" y="86" width="200" height="56" rx="5" fill="#fbefff" stroke="#c297ff" stroke-width="1"/>
+  <text x="600" y="111" class="b s" text-anchor="middle">4. Static or dynamic?</text>
+  <text x="600" y="126" class="s mu" text-anchor="middle">whichever answers fastest</text>
+  <rect x="500" y="182" width="200" height="56" rx="5" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+  <text x="600" y="207" class="b s" text-anchor="middle">5. Find the code</text>
+  <text x="600" y="222" class="s mu" text-anchor="middle">from strings, imports, XREFs</text>
+  <rect x="500" y="266" width="200" height="56" rx="5" fill="#dafbe1" stroke="#4ac26b" stroke-width="1"/>
+  <text x="600" y="291" class="b s" text-anchor="middle">6. Read it, name things</text>
+  <text x="600" y="306" class="s mu" text-anchor="middle">rename until it reads like source</text>
+  <rect x="230" y="266" width="200" height="56" rx="5" fill="#fff1e5" stroke="#fb8f44" stroke-width="1"/>
+  <text x="330" y="291" class="b s" text-anchor="middle">7. Keep notes</text>
+  <text x="330" y="306" class="s mu" text-anchor="middle">known, guessed, checked, wrong</text>
+  <line x1="430" y1="114" x2="498" y2="114" stroke="#57606a" stroke-width="1.5" marker-end="url(#arr-57606a)"/>
+  <line x1="600" y1="142" x2="600" y2="180" stroke="#57606a" stroke-width="1.5" marker-end="url(#arr-57606a)"/>
+  <line x1="600" y1="238" x2="600" y2="264" stroke="#57606a" stroke-width="1.5" marker-end="url(#arr-57606a)"/>
+  <line x1="500" y1="294" x2="432" y2="294" stroke="#57606a" stroke-width="1.5" marker-end="url(#arr-57606a)"/>
+  <path d="M330,266 L330,144" fill="none" stroke="#c2410c" stroke-width="2" stroke-linejoin="round" marker-end="url(#arr-c2410c)"/>
+  <text x="342" y="200" class="s" style="fill:#c2410c">loop until you can</text>
+  <text x="342" y="214" class="s" style="fill:#c2410c">explain the program</text>
+  <text x="380" y="352" class="st" text-anchor="middle">A failed test is a result too: it removes a guess and usually suggests the next one.</text>
+</svg>

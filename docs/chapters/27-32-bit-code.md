@@ -128,6 +128,8 @@ N is the number of bytes of arguments: 4 per `int` or pointer, 8 per `long long`
 
 The most useful single clue is the callee's last instruction. `ret 0xc` means "I remove 12 bytes of arguments": the function is stdcall, fastcall or thiscall, and takes 12 bytes on the stack, often three arguments. A plain `ret` with arguments read from `[ebp+8]` and up means cdecl. Ghidra uses the same clue during analysis, and you can set the convention by hand in Edit Function Signature.
 
+![The 32-bit stack in a callee, then after ret (cdecl) and after ret 8 (stdcall)](../images/conventions32.svg)
+
 **Observe.** `ex1`'s `main` calls its three helpers like this (from a build with symbols, so the names show):
 
 ```nasm

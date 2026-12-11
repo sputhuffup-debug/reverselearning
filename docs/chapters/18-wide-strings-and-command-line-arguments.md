@@ -80,6 +80,8 @@ A wide string literal has an `L` in front of the quotes: `L"Door code"`. It is s
 
 `L"Door code"` has 9 characters, so it takes 18 bytes, plus 2 for the terminator `00 00` at `0x140004012`. `L"OK"` starts at `0x140004014`. A wide string of n characters always takes 2n + 2 bytes, and the text column shows a dot between every pair of letters.
 
+!["OK" as a 3-byte C string and L"OK" as a 6-byte wide string](../images/ascii-utf16.svg)
+
 ### The wide C functions
 
 `wcslen`, `wcscmp`, `wcscpy` and `wprintf` are the `wchar_t` twins of `strlen`, `strcmp`, `strcpy` and `printf`. They are imports from `msvcrt.dll`, so they keep their names in a stripped program. `wcslen` counts characters, not bytes.

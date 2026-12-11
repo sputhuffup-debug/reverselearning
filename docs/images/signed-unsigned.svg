@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 304" width="760" height="304" role="img" aria-labelledby="title desc" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="title">One byte read as unsigned and as signed</title>
+  <desc id="desc">The 256 byte values 0x00 to 0xFF on a line. Read as unsigned they are 0 to 255. Read as signed, 0x00 to 0x7F are 0 to 127 and 0x80 to 0xFF are -128 to -1, because the top bit marks negative numbers. Example: 0xFB is 251 unsigned and -5 signed.</desc>
+  <style>
+    text { white-space: pre; fill: #1f2328; font-size: 13px; }
+    .t  { font-size: 17px; font-weight: bold; }
+    .st { font-size: 12px; fill: #57606a; }
+    .b  { font-weight: bold; }
+    .s  { font-size: 11px; }
+    .xs { font-size: 10px; }
+    .mu { fill: #57606a; }
+    .m  { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 12px; }
+    .ms { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 11px; }
+    .ml { font-family: ui-monospace, Consolas, "DejaVu Sans Mono", monospace; font-size: 14px; }
+    .acc { fill: #c2410c; }
+  </style>
+  <defs></defs>
+  <rect x="0.5" y="0.5" width="759" height="303" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="22" y="32" class="t">Same bits, two readings</text><text x="22" y="52" class="st">The 256 values of a byte. The top bit decides the sign when the code reads the byte as signed.</text>
+  <text x="30" y="100" class="b s">Bits (hex)</text>
+  <text x="30" y="150" class="b s">Unsigned</text>
+  <text x="30" y="200" class="b s">Signed</text>
+  <rect x="150" y="112" width="260" height="14" rx="3" fill="#dafbe1" stroke="#4ac26b" stroke-width="1"/>
+  <rect x="450" y="112" width="260" height="14" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+  <text x="280" y="123" class="xs" text-anchor="middle" style="fill:#1a7f37">top bit 0</text>
+  <text x="580" y="123" class="xs" text-anchor="middle" style="fill:#cf222e">top bit 1</text>
+  <line x1="150" y1="108" x2="150" y2="130" stroke="#57606a" stroke-width="1"/>
+  <text x="150" y="100" class="ms" text-anchor="middle">0x00</text>
+  <text x="150" y="150" class="ms" text-anchor="middle">0</text>
+  <text x="150" y="200" class="ms" text-anchor="middle" style="fill:#1a7f37">0</text>
+  <line x1="245" y1="108" x2="245" y2="130" stroke="#57606a" stroke-width="1"/>
+  <text x="245" y="100" class="ms" text-anchor="middle">0x2A</text>
+  <text x="245" y="150" class="ms" text-anchor="middle">42</text>
+  <text x="245" y="200" class="ms" text-anchor="middle" style="fill:#1a7f37">42</text>
+  <line x1="410" y1="108" x2="410" y2="130" stroke="#57606a" stroke-width="1"/>
+  <text x="410" y="100" class="ms" text-anchor="middle">0x7F</text>
+  <text x="410" y="150" class="ms" text-anchor="middle">127</text>
+  <text x="410" y="200" class="ms" text-anchor="middle" style="fill:#1a7f37">127</text>
+  <line x1="450" y1="108" x2="450" y2="130" stroke="#57606a" stroke-width="1"/>
+  <text x="450" y="100" class="ms" text-anchor="middle">0x80</text>
+  <text x="450" y="150" class="ms" text-anchor="middle">128</text>
+  <text x="450" y="200" class="ms" text-anchor="middle" style="fill:#cf222e">-128</text>
+  <line x1="640" y1="108" x2="640" y2="130" stroke="#57606a" stroke-width="1"/>
+  <text x="640" y="100" class="ms" text-anchor="middle">0xFB</text>
+  <text x="640" y="150" class="ms" text-anchor="middle">251</text>
+  <text x="640" y="200" class="ms" text-anchor="middle" style="fill:#cf222e;font-weight:bold">-5</text>
+  <line x1="710" y1="108" x2="710" y2="130" stroke="#57606a" stroke-width="1"/>
+  <text x="710" y="100" class="ms" text-anchor="middle">0xFF</text>
+  <text x="710" y="150" class="ms" text-anchor="middle">255</text>
+  <text x="710" y="200" class="ms" text-anchor="middle" style="fill:#cf222e">-1</text>
+  <text x="430" y="123" class="s mu" text-anchor="middle">|</text>
+  <rect x="440" y="226" width="290" height="46" rx="6" fill="#fff1e5" stroke="#fb8f44" stroke-width="1"/>
+  <text x="452" y="244" class="s b">0xFB: unsigned 251, signed -5</text>
+  <text x="452" y="261" class="s">251 - 256 = -5: a large value is often a small negative</text>
+  <text x="380" y="290" class="xs mu" text-anchor="middle">Not to scale: each half holds 128 values.</text>
+  <text x="30" y="240" class="s">The CPU stores no sign.</text>
+  <text x="30" y="256" class="s">The instruction decides:</text>
+  <text x="30" y="272" class="s">jb / ja unsigned, jl / jg signed.</text>
+</svg>
