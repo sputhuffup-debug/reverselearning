@@ -71,6 +71,15 @@ public class SignedBytes {
 
 [Chapter 3](03-numbers-bytes-and-text.md) explains why the same bits read as -61 or 195: it is the signed and unsigned reading of one byte.
 
+<details><summary>Quiz: A Java `byte` holds `0xF0`. What does `b & 0xff` give, as an `int`?</summary>
+
+Answer: 240
+Answer: 0xf0
+
+Java's `byte` is signed, so 0xF0 is -16 on its own. `& 0xff` keeps the low 8 bits as an `int`: 240. Mask every byte you read from a program.
+
+</details>
+
 ## Arrays
 
 An array has a fixed length, set when you create it. Indexes start at 0, and `.length` gives the count. Reading past the end throws an `ArrayIndexOutOfBoundsException` instead of reading random memory.
@@ -147,6 +156,16 @@ String key = sb.toString();                 // "key"
 
 Compare strings with `.equals`, never with `==`. `==` asks whether two variables refer to the same object, which can be false for equal text. Write `name.equals("strcmp")`.
 
+<details><summary>Quiz: Which compares two Java strings by their text?</summary>
+
+- [ ] `a == b`
+- [x] `a.equals(b)`
+- [ ] `a.compareTo(b) == 1`
+
+`==` compares references: whether they are the same object. `.equals` compares the characters.
+
+</details>
+
 ## Hex formatting
 
 | Call | Result | Notes |
@@ -160,6 +179,16 @@ Compare strings with `.equals`, never with `==`. `==` asks whether two variables
 | `String.format("[%-6s][%3d]", "main", 7)` | `[main  ][  7]` | `-` aligns left; numbers align right |
 
 `String.format` uses the same `%` codes as C's `printf`: `%d`, `%x`, `%s`, `%c`, plus widths.
+
+<details><summary>Quiz: Which prints an `int` in hex in Java?</summary>
+
+- [x] `Integer.toHexString(x)`
+- [ ] `x.hex()`
+- [ ] `String.hex(x)`
+
+`Integer.toHexString(x)` or `String.format("%x", x)`. `int` is a primitive type, so it has no methods of its own.
+
+</details>
 
 ## Operators
 

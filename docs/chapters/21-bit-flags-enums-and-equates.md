@@ -62,6 +62,16 @@ A test of bit 7 in a byte is often `test al, al`, then `js` or `jns`, because bi
 
 **Testing a combination.** `(f & (0x01 | 0x04)) == 0x01` asks two things at once: bit 0 set and bit 2 clear. It compiles to `and eax, 5` then `cmp eax, 1`. The mask says which bits matter; the compared value says what each must be.
 
+<details><summary>Quiz: Which bit does `and eax, 0xfffffffb` clear?</summary>
+
+- [ ] Bit 0 (0x1)
+- [x] Bit 2 (0x4)
+- [ ] Bit 3 (0x8)
+
+Clearing uses an inverted mask: flip 0xfffffffb and you get 0x00000004, bit 2.
+
+</details>
+
 ## Packed fields: masks and shifts
 
 Several small fields can share one integer. A shift right moves a field down to bit 0, and an AND with a mask cuts off what is above it.
@@ -81,6 +91,16 @@ So a `shr` followed by an `and` pulls a field out of a larger value. The shift c
 
 Write each field down as a bit range, such as "bits 8 to 11". Building a value goes the other way, with `shl` and `or`: shift each field into place and combine them.
 
+<details><summary>Quiz: `shr eax, 8` followed by `and eax, 0xf` extracts which bits?</summary>
+
+- [x] Bits 8 to 11
+- [ ] Bits 0 to 7
+- [ ] Bits 8 to 15
+
+The shift says where the field starts (bit 8) and the mask its width (0xf is 4 bits).
+
+</details>
+
 ## Enums
 
 A C `enum` gives names to integer constants. Unless the code says otherwise, the first is 0 and each next one is 1 higher.
@@ -96,6 +116,15 @@ The clues are in the use. An enum field is only compared with a few small consta
 GCC treats an enum with no negative values as unsigned. So a range check on it uses `ja` or `jbe`, not `jg` or `jle`.
 
 **A switch over an enum.** Enum values are usually small and consecutive, which is what a jump table needs. So a `switch` with one case per value often becomes a jump table: a bounds check, a lookup and `jmp rax`. See the jump tables in [Chapter 15](15-branches-loops-and-switches.md).
+
+<details><summary>Quiz: You want names for every value a field can hold, such as a user's role. Enum or equate?</summary>
+
+- [x] An enum
+- [ ] An equate
+
+An enum is a type: applied to the field, it names every value wherever the field is used. An equate names one constant at the places you choose.
+
+</details>
 
 ## Magic constants
 

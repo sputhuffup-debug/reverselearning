@@ -101,6 +101,16 @@ After Chapter 1, run `./bin/ch00/types.exe` in the Devkit shell and compare.
 
 **If it doesn't match.** `long 8` means the program was built by a Linux or macOS compiler, not the kit's `gcc`.
 
+<details><summary>Quiz: How many bytes does a `long` take in a 64-bit Windows program?</summary>
+
+- [ ] 2
+- [x] 4
+- [ ] 8
+
+On 64-bit Windows a `long` is 4 bytes, the same as an `int`. A `long long` and every pointer are 8. (On 64-bit Linux, `long` is 8, which is why the course uses `long long` when it means 8 bytes.)
+
+</details>
+
 ## Functions, parameters and return values
 
 **Understand.** A function takes **parameters**, runs, and hands back one **return value**. Its first line says all three: the return type, the name, and the parameters with their types.
@@ -196,6 +206,16 @@ if (tests[i]) {
 | 42 | no | `if` | `truth: 42 is true` |
 
 Negative numbers are true too. Only 0 is false.
+
+<details><summary>Quiz: `if (strcmp(a, b))` runs its body when...</summary>
+
+- [ ] the two strings are equal
+- [x] the two strings differ
+- [ ] always
+
+`strcmp` returns 0 when the strings are equal, and 0 counts as false. So the body runs when they differ. That is why password checks read `if (strcmp(...) == 0)`.
+
+</details>
 
 ## Loops: for, while and do-while
 
@@ -364,6 +384,15 @@ A function that receives a pointer can change the caller's variable. A function 
 3. Predict how many bytes `q + 1` is after `q` for an `int *`, `b + 1` after `b` for a `long long *`, and `c + 1` after `c` for a `char *`.
 
 After Chapter 1, run `./bin/ch00/pointers.exe` and compare. Run it twice: the `address of x` line changes, and every other number stays the same.
+
+<details><summary>Quiz: `int *p` holds the address `0x1000`. What address does `p + 2` hold?</summary>
+
+Answer: 0x1008
+Answer: 4104
+
+Pointer arithmetic counts in elements, not bytes: `p + 2` moves two `int`s, 2 × 4 = 8 bytes, to `0x1008`.
+
+</details>
 
 ## Structs and the -> operator
 

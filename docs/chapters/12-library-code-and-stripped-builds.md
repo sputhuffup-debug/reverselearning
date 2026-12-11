@@ -41,11 +41,31 @@ A PE file can carry a symbol table: the names and addresses of functions and glo
 
 The code doesn't change. `ex2.exe` and `ex2sym.exe` come from the same source and options, so every function sits at the same address in both.
 
+<details><summary>Quiz: What does building with `-s` (stripping) remove?</summary>
+
+- [x] The names of the program's own functions and globals
+- [ ] The names of imported functions
+- [ ] The strings
+
+Stripping removes the symbol table. Imports keep their names, because the loader needs them, and strings are data the program uses.
+
+</details>
+
 ## The startup chain
 
 The entry point is not `main`. In a MinGW console program it is `mainCRTStartup`, which calls `__tmainCRTStartup` to set up the runtime. That function calls `__main`, then calls `main` with `argc`, `argv` and `envp`, and finally passes `main`'s result to `exit`.
 
 GCC also puts a call to `__main` at the start of `main` itself. Chapter 10 shows it in [ex3's main](10-the-stack-and-calling-convention.md#the-hidden-call-__main).
+
+<details><summary>Quiz: In a stripped MinGW program, how do you find `main` from the startup code?</summary>
+
+- [ ] It is the first call after the entry point
+- [x] It is the call right after the call to `__main`
+- [ ] It is the last function in `.text`
+
+The C runtime's startup calls `__main` (which runs constructors) just before it calls `main` with `argc`, `argv` and `envp`.
+
+</details>
 
 ## Spotting library code without names
 
@@ -63,6 +83,16 @@ These signs help in a stripped build:
 Ghidra's Function ID analyzer hashes each function and looks the hash up in databases of known library functions. On a match it gives the function the library name. The databases that come with Ghidra are built from Microsoft Visual Studio's libraries, so MinGW's runtime may get few names or none.
 
 Treat Function ID as "see what it finds". A short function can match a wrong name, so check each name against what the function does.
+
+<details><summary>Quiz: Function ID gave a short function a library name. What do you do?</summary>
+
+- [ ] Trust it: the hash matched
+- [x] Check the name against what the function does
+- [ ] Remove every Function ID name
+
+Short functions can match the wrong library function, and Ghidra's databases come from Microsoft's libraries, not MinGW's. Treat each name as a hypothesis to check.
+
+</details>
 
 ## Analyzer options
 

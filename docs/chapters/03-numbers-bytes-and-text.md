@@ -35,6 +35,14 @@ To convert hex to binary, replace each hex digit with its four bits from the tab
 
 You don't need to do this by hand often. Windows Calculator has a Programmer mode, and in Python, which the kit has in the Devkit shell, `hex(182)` gives `'0xb6'` and `int("b6", 16)` gives `182`. In Ghidra, right-click a number to switch between hex and decimal. The Devkit shell can do it too, as the next exercise shows.
 
+<details><summary>Quiz: What is `0xB6` in decimal?</summary>
+
+Answer: 182
+
+0xB6 is 11 × 16 + 6 = 182. In the Devkit shell, `echo $((0xB6))` checks it.
+
+</details>
+
 ## Exercise 3.1: Hex in the shell (10 min)
 
 The Devkit shell's arithmetic understands hex, and its `printf` prints in hex. Work out each answer on paper first, then check it:
@@ -127,6 +135,16 @@ The last value looks like an address inside the program (near `0x140000000`). Th
 
 The dump can't tell you where one value ends and the next starts. You decide that from the code that reads the memory, for example a `dword ptr` operand. Ghidra does the reversing for you once you give the bytes a type, and x64dbg can show the dump as dwords or qwords (right-click in the dump).
 
+<details><summary>Quiz: The 4-byte value `0x12345678` is stored at an address. Which bytes are in memory, lowest address first?</summary>
+
+- [ ] `12 34 56 78`
+- [x] `78 56 34 12`
+- [ ] `87 65 43 21`
+
+x86-64 is little-endian: the lowest byte (0x78) comes first. Reverse the bytes to read a value out of a dump. Each byte stays the same; only their order changes.
+
+</details>
+
 ## Signed and unsigned numbers
 
 The same bits can mean two different numbers. **Unsigned** values are never negative: a dword holds 0 to 4,294,967,295. **Signed** values use the top bit to mark negative numbers, so the range is split around zero.
@@ -145,6 +163,14 @@ A few more to recognize: -2 is `0xFFFFFFFE`, -5 is `0xFFFFFFFB`, and the most ne
 Two's complement means addition and subtraction work the same for signed and unsigned values. The CPU doesn't store which one a value is. The code that uses it decides, by its choice of instruction: for example `jl` compares signed and `jb` unsigned. [Chapter 4](04-registers-flags-and-jumps.md) shows how.
 
 The same applies when a small value is widened. **Sign extension** copies the top bit into the new bytes, so the byte `0xFF` (-1) becomes the dword `0xFFFFFFFF` (still -1). **Zero extension** fills with zeros, so `0xFF` (255) becomes `0x000000FF`. GCC on Windows treats plain `char` as signed.
+
+<details><summary>Quiz: Read as a 32-bit `int`, what is `0xFFFFFFFB`?</summary>
+
+Answer: -5
+
+The top bit is set, so as a signed value it is negative: 0xFFFFFFFB − 2^32 = −5. Flip the bits (0x00000004) and add 1 to check: 5.
+
+</details>
 
 ## Exercise 3.2: Sizes, byte order and signs in your own program (30 min)
 
@@ -417,6 +443,15 @@ print(bytes(b ^ 0x5A for b in data))   # b'Hi!'
 ```
 
 If you know one original byte, you can also find the key: `key = stored ^ original`. [Chapter 9](09-capstone-solve-and-patch-ex3.md)'s `ex3` hides its key this way, and Exercise 9.1 asks you to undo it.
+
+<details><summary>Quiz: A program stores the byte `0x2B` where the text has `a` (`0x61`). What is the XOR key, in hex?</summary>
+
+Answer: 0x4a
+Answer: 74
+
+XOR undoes itself, so key = stored ^ original = 0x2B ^ 0x61 = 0x4A. Every other byte decodes with the same key.
+
+</details>
 
 ## Exercise 3.5: Hide a string, then find it again (20 min)
 

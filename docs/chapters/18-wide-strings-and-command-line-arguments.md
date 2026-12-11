@@ -82,6 +82,25 @@ In C source the plain name `MessageBox` is a macro: it means `MessageBoxW` when 
 - **In triage**, plain `strings` finds only 8-bit text; `strings -el program.exe` finds 16-bit little-endian text instead. FLOSS lists both in one run: its static strings come in an ASCII part and a UTF-16LE part, so a program whose messages are all wide shows them in the second.
 - **In a hex editor**, ImHex's Data Inspector reads the bytes at the cursor as a UTF-16 character too, and its search can look for text as UTF-16.
 
+<details><summary>Quiz: How is the wide string `L"Hi"` stored in memory?</summary>
+
+- [ ] `48 69 00`
+- [x] `48 00 69 00 00 00`
+- [ ] `00 48 00 69 00 00`
+
+UTF-16LE takes 2 bytes per character, low byte first, and ends with a 2-byte zero. In an ASCII view it reads `H.i.`.
+
+</details>
+
+<details><summary>Quiz: `MessageBoxW` takes its text as...</summary>
+
+- [x] UTF-16 (wide) text
+- [ ] 8-bit text in the ANSI code page
+
+W functions take UTF-16; their A twins take 8-bit text. The imports show which one a program calls, and so which kind of string to look for.
+
+</details>
+
 ## The command line and arguments
 
 When Windows starts a process, it copies the command line into the new process's memory. The environment variables, the current folder and the program's path go with it. They sit in a block called the **process parameters**, which the **PEB** points to.
@@ -214,6 +233,16 @@ wmain:
 ```
 
 This is the [string loop from Chapter 17](17-global-data-and-strings.md#worked-example-a-string-loop) with two changes: `word ptr` instead of `byte ptr`, and the index doubled before it is added. Those two details are how you spot wide text in code. The `add rax, 8` followed by a load is `argv[1]`; an `add rax, 0x10` would be `argv[2]`.
+
+<details><summary>Quiz: In `main(int argc, char **argv)`, what is `argv[1]`?</summary>
+
+- [ ] The program's name
+- [x] The first argument after the program's name
+- [ ] The number of arguments
+
+`argv[0]` is the program's name, `argv[1]` the first real argument, and `argc` counts them all, the name included.
+
+</details>
 
 ## Exercise 18.1: Read the badge check in ex5 (20 min)
 

@@ -87,6 +87,38 @@ Windows loads the program at a random address each run (ASLR), so x64dbg's addre
 
 The answer key has the expected results.
 
+<details><summary>Quiz: Which key runs the program until the next breakpoint?</summary>
+
+- [ ] F2
+- [ ] F7
+- [ ] F8
+- [x] F9
+
+F9 runs; F2 sets or clears a breakpoint; F7 steps into a call; F8 steps over it.
+
+</details>
+
+<details><summary>Quiz: You stepped into a call and landed in `ntdll.dll`. How do you get back to your program?</summary>
+
+- [x] Ctrl+F9 to run to the end of the function, then F8
+- [ ] F2
+- [ ] Restart the program
+
+Ctrl+F9 runs until the current function returns; one F8 then steps over the `ret` back into the caller. Use F8 on calls you don't need to see inside.
+
+</details>
+
+<details><summary>Quiz: At a `call`, which register holds the first argument on Windows x64?</summary>
+
+- [ ] RAX
+- [x] RCX
+- [ ] RDI
+- [ ] RDX
+
+The first four integer or pointer arguments go in RCX, RDX, R8 and R9. RDI is the first argument on Linux, not Windows. RAX holds the return value afterwards.
+
+</details>
+
 ## Exercise 8.1: Watch the password check in ex1 (20 min)
 
 1. Use String references to find "Access denied." and jump to it.

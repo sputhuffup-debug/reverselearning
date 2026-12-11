@@ -300,6 +300,16 @@ Any part can be missing. Some examples:
 
 Ghidra writes the same thing with spaces and explicit signs: `[RBP + RAX*0x1 + -0x40]`. It may also show a local variable's name, such as `RAX=>local_48`. [Chapter 19](19-structs-arrays-and-pointers.md) covers arrays and structs in depth.
 
+<details><summary>Quiz: What does `mov eax, dword ptr [rbx+0x8]` do?</summary>
+
+- [ ] Puts the number RBX + 8 into EAX
+- [x] Loads 4 bytes from the address RBX + 8 into EAX
+- [ ] Stores EAX at the address RBX + 8
+
+Square brackets mean memory: the address is RBX + 8, and `dword ptr` says 4 bytes are read. In Intel syntax the destination comes first.
+
+</details>
+
 ## RIP-relative addressing
 
 64-bit code reaches global data and strings relative to RIP. The displacement is counted from the address of the next instruction, because RIP has already moved there when the instruction runs.
@@ -371,6 +381,16 @@ Before `idiv`, `cdq` sign-extends EAX into EDX; before `div`, the code zeroes ED
 | `nop` | Do nothing | `nop` (also longer forms such as `nop dword ptr [rax]`) |
 
 The full list of conditional jumps and their flags is in [Chapter 4](04-registers-flags-and-jumps.md#cmp-test-and-conditional-jumps). Padding between functions is often `nop` or `int3` bytes; they never run.
+
+<details><summary>Quiz: What does `lea rax, [rcx+rcx*2]` set RAX to?</summary>
+
+- [ ] The value stored at the address RCX × 3
+- [x] RCX × 3
+- [ ] RCX + 2
+
+`lea` computes the address expression but reads no memory, so compilers use it for quick arithmetic: RCX + RCX × 2 = RCX × 3.
+
+</details>
 
 ## Exercise 5.3: Memory operands in your own code (20 min)
 
@@ -514,6 +534,16 @@ ret
 Its `add` also saves ECX and EDX to `[rbp+0x10]` and `[rbp+0x18]` before it adds them. The extra lines are stack alignment (RSP must be a multiple of 16 at each `call`), **shadow space** (32 bytes the caller reserves for the callee to store its register arguments), saved registers and local variables. [Chapter 10](10-the-stack-and-calling-convention.md) explains each one, and how arguments five and up travel on the stack. At `-O2`, the same GCC makes `add` a single `lea eax,[rcx+rdx*1]` and has `main` return 15 without calling it at all. As always, output varies with the compiler, its version, the optimization level and the target.
 
 **Practice.** Exercise 5.4 is a trace of your own, on paper. **Apply.** In Exercise 5.5 you read the arguments of every `call` in `sample`'s `main`, and in [Chapter 8](08-first-steps-in-x64dbg.md) you watch them in x64dbg.
+
+<details><summary>Quiz: At the first instruction of a function, just after the `call`, what is at `[rsp]`?</summary>
+
+- [ ] The first argument
+- [x] The return address
+- [ ] The caller's RBP
+
+`call` pushes the address of the next instruction, so it is on top of the stack. `ret` pops it. The first argument is in RCX on Windows x64.
+
+</details>
 
 ## Exercise 5.4: Trace a call on paper (10 min)
 

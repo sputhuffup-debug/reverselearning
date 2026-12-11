@@ -11,7 +11,7 @@ const Manual = (() => {
   const INDEX = 'docs/chapters/README.md';
   const REPO = 'https://github.com/sputhuffup-debug/reverselearning/blob/main/';
   const cache = new Map();
-  let info = null, toc = null;
+  let info = null, toc = null, tocNav = null, tocPath = null;
 
   async function fetchCourse(path) {
     if (cache.has(path)) return cache.get(path);
@@ -88,10 +88,15 @@ const Manual = (() => {
   }
 
   function renderToc(nav, path) {
+    tocNav = nav; tocPath = path;
     const cur = (toc || []).flatMap(g => g.items).find(x => x.path === path);
     nav.replaceChildren(h('a', { class: 'manual-toc-search', href: '#/manual?q=' }, 'Search the course'),
       ...(toc || []).map(g => h('div', { class: 'manual-toc-group' }, h('div', { class: 'manual-toc-head' }, g.title),
-        g.items.map(it => h('a', { href: toRoute(it.path), class: 'manual-toc-item' + (it === cur ? ' active' : '') + (chapterNo(it.path) > reached() ? ' later' : '') }, it.title)))));
+        g.items.map(it => {
+          const sc = quizScore(it.path);
+          const badge = sc.total ? h('span', { class: 'manual-toc-quiz' + (sc.right === sc.total ? ' done' : ''), title: 'Quick checks right: ' + sc.right + ' of ' + sc.total }, sc.right === sc.total ? '✓' : sc.right + '/' + sc.total) : null;
+          return h('a', { href: toRoute(it.path), class: 'manual-toc-item' + (it === cur ? ' active' : '') + (chapterNo(it.path) > reached() ? ' later' : '') }, it.title, badge);
+        }))));
   }
 
   function pager(path) {
@@ -122,17 +127,94 @@ const Manual = (() => {
     return note;
   }
 
+  // --- quick checks: the interactive quizzes in the chapters ---------------------------
+  // Results are kept per browser (Settings), by page and question, so a chapter shows your score
+  // when you come back to it, and the table of contents shows each chapter's progress.
+  const qKey = (path, q, k) => path + '#' + k + ':' + q.slice(0, 60);
+  const quizStore = () => Settings.get('quiz', {});
+  function quizScore(path) {
+    const all = quizStore(), keys = Object.keys(all).filter(k => k.startsWith(path + '#'));
+    return { right: keys.filter(k => all[k] === 1).length, total: (Settings.get('quizCount', {})[path]) || 0 };
+  }
+  function normal(t) { return String(t).trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.!]$/, '').replace(/^["'`]|["'`]$/g, ''); }
+  function sameAnswer(typed, accepted) {
+    const a = normal(typed), b = normal(accepted);
+    if (a === b) return true;
+    const x = Num.parse(typed, false), y = Num.parse(accepted, false);   // 28, 0x1c and 1ch are one number
+    return x != null && y != null && /^[-+]?(0x[0-9a-f]+|0b[01]+|[0-9a-f]+h|\d+)$/i.test(a) && x === y;
+  }
+  function wireQuizzes(body, path) {
+    const cards = [...body.querySelectorAll('.quiz')];
+    if (!cards.length) return null;
+    const counts = Settings.get('quizCount', {}); counts[path] = cards.length; Settings.set('quizCount', counts);
+    const score = h('div', { class: 'manual-quizscore' });
+    const drawScore = () => {
+      const s = quizScore(path);
+      score.replaceChildren(h('span', {}, 'Quick checks in this chapter: ' + s.right + ' of ' + s.total + ' right'), s.right ? h('button', { type: 'button', class: 'btn-link small', onclick: () => {
+        const all = quizStore(); for (const k of Object.keys(all)) if (k.startsWith(path + '#')) delete all[k]; Settings.set('quiz', all);
+        cards.forEach(c => reset(c)); drawScore(); if (tocNav) renderToc(tocNav, tocPath);
+      } }, 'Reset') : null);
+    };
+    const reset = card => {
+      card.classList.remove('is-right', 'is-wrong', 'checked');
+      card.querySelectorAll('.quiz-opt').forEach(b => { b.classList.remove('picked', 'right', 'wrong', 'missed'); b.setAttribute('aria-pressed', 'false'); b.disabled = false; });
+      const inp = card.querySelector('.quiz-input'); if (inp) { inp.value = ''; inp.disabled = false; }
+      card.querySelector('.quiz-explain').hidden = true;
+      card.querySelector('.quiz-result').textContent = '';
+      card.querySelector('.quiz-check').textContent = 'Check';
+    };
+    cards.forEach((card, k) => {
+      const kind = card.dataset.kind, q = card.querySelector('.quiz-q').textContent, key = qKey(path, q, k);
+      const opts = [...card.querySelectorAll('.quiz-opt')], input = card.querySelector('.quiz-input');
+      const check = card.querySelector('.quiz-check'), result = card.querySelector('.quiz-result');
+      opts.forEach(b => b.addEventListener('click', () => {
+        if (card.classList.contains('checked')) return;
+        if (kind === 'single') opts.forEach(o => { if (o !== b) { o.classList.remove('picked'); o.setAttribute('aria-pressed', 'false'); } });
+        b.classList.toggle('picked'); b.setAttribute('aria-pressed', String(b.classList.contains('picked')));
+      }));
+      if (input) input.addEventListener('keydown', e => { if (e.key === 'Enter') check.click(); });
+      check.addEventListener('click', () => {
+        if (card.classList.contains('checked')) { reset(card); (input || opts[0]).focus(); return; }
+        let ok;
+        if (kind === 'text') {
+          if (!input.value.trim()) { result.textContent = 'Type an answer first.'; return; }
+          ok = JSON.parse(card.dataset.answers || '[]').some(a => sameAnswer(input.value, a));
+          input.disabled = true;
+        } else {
+          const picked = opts.filter(o => o.classList.contains('picked'));
+          if (!picked.length) { result.textContent = 'Pick an answer first.'; return; }
+          ok = opts.every(o => o.classList.contains('picked') === !!o.dataset.right);
+          opts.forEach(o => {
+            o.disabled = true;
+            if (o.dataset.right) o.classList.add(o.classList.contains('picked') ? 'right' : 'missed');
+            else if (o.classList.contains('picked')) o.classList.add('wrong');
+          });
+        }
+        card.classList.add('checked', ok ? 'is-right' : 'is-wrong');
+        result.textContent = ok ? 'Right.' : (kind === 'text' ? 'Not quite. Read why below, then try again.' : 'Not quite: the right answer is marked. Read why below, then try again.');
+        card.querySelector('.quiz-explain').hidden = false;
+        check.textContent = 'Try again';
+        const all = quizStore(); if (all[key] !== 1) all[key] = ok ? 1 : 0; Settings.set('quiz', all);
+        drawScore();
+        if (tocNav) renderToc(tocNav, tocPath);
+      });
+    });
+    drawScore();
+    return score;
+  }
+
   async function page(path, anchor, article) {
     const file = await fetchCourse(path);
     const parts = [crumbs(path)];
     if (isSpoiler(path)) parts.push(h('div', { class: 'manual-spoiler' }, h('strong', {}, 'Spoilers. '), 'This is from lab/solutions: answers and walkthroughs. Try the exercise first.'));
-    let body;
+    let body, quizScore_ = null;
     if (file.body && file.body.dir) {
       body = h('div', {}, h('h1', {}, path.split('/').pop() + '/'),
         h('ul', {}, file.body.entries.map(e => h('li', {}, h('a', { href: toRoute(path.replace(/\/$/, '') + '/' + e.name) }, e.name + (e.dir ? '/' : ''))))));
     } else if (/\.md$/i.test(path)) {
-      body = h('div', { html: Markdown.render(file.body, { ids: true }) });
+      body = h('div', { html: Markdown.render(file.body, { ids: true, quiz: true }) });
       fixLinks(body, path);
+      quizScore_ = wireQuizzes(body, path);
     } else if (/\.(svg|png)$/i.test(path)) {
       body = h('div', {}, h('h1', {}, path.split('/').pop()), h('img', { src: '/api/course/' + path, alt: path }));
     } else {
@@ -141,7 +223,7 @@ const Manual = (() => {
         h('p', { class: 'hint' }, 'Read-only. To build or change it, open the file in the lab folder (Devkit.cmd opens a shell there).'),
         h('pre', {}, h('code', { class: lang ? 'lang-' + lang : null }, file.body)));
     }
-    parts.push(reachedNote(path), body, pager(path));
+    parts.push(reachedNote(path), body, quizScore_, pager(path));
     article.replaceChildren(...parts.filter(Boolean));
     Settings.set('manualLast', path);
     if (anchor) {
@@ -214,7 +296,7 @@ const Manual = (() => {
     if (path.includes('#')) { anchor = path.slice(path.indexOf('#') + 1); path = path.slice(0, path.indexOf('#')); }
     if (!path) path = INDEX;
     renderToc(nav, path);
-    try { await page(path, anchor, article); } catch (e) {
+    try { await page(path, anchor, article); renderToc(nav, path); } catch (e) {
       article.replaceChildren(crumbs(path), h('h1', {}, 'Not found'), h('p', {}, path + ': ' + e.message), h('p', {}, h('a', { href: '#/manual' }, 'Back to the chapters')));
     }
     const active = nav.querySelector('.active');

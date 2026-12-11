@@ -113,6 +113,26 @@ The switch on `state` has two cases, so it is a short compare chain, not a table
 
 Draw the states as boxes and the writes as arrows, as in the pseudo-code. The same kind of drawing helps in [Exercise 15.1](15-branches-loops-and-switches.md#exercise-151-map-the-menu-in-ex1-25-min).
 
+<details><summary>Quiz: How does x86-64 code usually reach a global variable?</summary>
+
+- [ ] By its absolute address
+- [x] Relative to RIP
+- [ ] Relative to RSP
+
+Most loads and stores of globals are `[rip+offset]`, which works wherever the image is loaded. Ghidra shows the target address and its label.
+
+</details>
+
+<details><summary>Quiz: A global with a start value that the program can change, such as `int level = 3;`, lives in...</summary>
+
+- [x] `.data`
+- [ ] `.rdata`
+- [ ] `.bss`
+
+`.data` holds changeable globals with a start value, `.bss` those that start at zero, and `.rdata` constants and strings.
+
+</details>
+
 ## Strings in the Listing
 
 String loops read one byte at a time with `movzx eax, byte ptr [...]` and stop on `test al, al`, the zero terminator. A pointer that is advanced with `add qword ptr [...], 1` walks the string itself. Calls such as `strcmp`, `strtok` and `tolower` keep their names in a stripped program, because they are imports.
@@ -160,6 +180,16 @@ count_char(s, c):              s is char*, c is a byte
 ```
 
 The `char` argument arrived in DL and was saved as a single byte at `[rbp+0x18]`. The loop has no counter at all; the pointer is the counter. The decompiler may show it as a `for` or a `while`; both are right.
+
+<details><summary>Quiz: A table of 8-byte values in `.rdata`, each pointing at a string, is most likely...</summary>
+
+- [x] an array of string pointers, such as `const char *names[]`
+- [ ] a jump table
+- [ ] the import address table
+
+Each entry is an address of a string, so the code that indexes the table picks a string by number. A jump table holds addresses of code, and the IAT lives in `.idata`.
+
+</details>
 
 ## Exercise 17.1: Recover the passphrase table in ex4 (35 min)
 

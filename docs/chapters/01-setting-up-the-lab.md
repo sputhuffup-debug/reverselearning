@@ -59,6 +59,16 @@ Reverse engineering tools can open and run any program. That makes a few rules e
 - Don't open a chapter's folder in `lab/solutions` until you have finished its exercises or checkpoint. It holds the spoilers.
 - Keep notes for every program, in the kit's Note Atlas or in a copy of the [analysis notes template](../templates/analysis-notes.md). [Chapter 2](02-approaching-an-unknown-program.md) shows how.
 
+<details><summary>Quiz: A friend sends you an unknown `.exe` and asks what it does. Where may you run it?</summary>
+
+- [ ] On your own laptop, if antivirus is on
+- [x] Only in the VM, and only once you know you may analyze it
+- [ ] Anywhere, as long as you only open it in Ghidra
+
+Unknown programs run only in the VM, never on a personal or work machine, and only when the owner gives you permission to study them. Opening a file in Ghidra doesn't run it, but the habit of keeping unknown files in the VM is what keeps you safe when you do.
+
+</details>
+
 ## The kit
 
 The kit is portable: nothing is installed on Windows, and you can move its folder later. `scripts/Build-PortableRE.ps1` builds it in a folder called `RE-Portable`. Each launcher sets up its tool's environment from the kit's folder, wherever that folder is now.
@@ -160,7 +170,7 @@ One rule for all of them: their answers are **clues, not proof**. Detect It Easy
 
 `Devkit.cmd`'s shell also has the toolbox's command-line tools on its PATH: `python`, `floss`, `capa` and `diec`.
 
-Start `Ghidra.cmd` once now and close it again; the first start takes longer. Then start `Atlas.cmd`: your browser opens the Note Atlas. Leave it running while you work; Chapter 2 shows how to use it. Its **Manual** page has this course as a book, with a table of contents, search and the hints folded, so you can read the chapters on the VM next to your notes.
+Start `Ghidra.cmd` once now and close it again; the first start takes longer. Then start `Atlas.cmd`: your browser opens the Note Atlas. Leave it running while you work; Chapter 2 shows how to use it. Its **Manual** page has this course as a book, with a table of contents, search and the hints folded, so you can read the chapters on the VM next to your notes. Each chapter there also has a few **quick checks**: short questions with instant feedback, to test yourself as you read.
 
 Then start each toolbox launcher once, and close it again: `ImHex.cmd`, `DIE.cmd`, `PE-bear.cmd`, `ProcMon.cmd` and `ProcExp.cmd`. Process Monitor and Process Explorer show Microsoft's license the first time; accept it. Last, start `Workbench.cmd`. Ghidra opens on the left and x64dbg on the right; close both. You will use it from Chapter 8, where the two tools first work together.
 
@@ -216,6 +226,16 @@ To put the programs somewhere else, pass `OUT`, with forward slashes and no spac
 - "make: command not found" means you are in an ordinary Command Prompt. Open `Devkit.cmd` instead.
 - "No rule to make target" means the shell is not in the repo's `lab` folder. `Devkit.cmd` prints the folder it used; see Exercise 1.4.
 - More cases: [The Devkit shell or `make`](../troubleshooting.md#the-devkit-shell-opens-in-the-wrong-folder-or-make-fails) and [A practice program won't build](../troubleshooting.md#a-practice-program-wont-build) in the troubleshooting guide.
+
+<details><summary>Quiz: You run the build script a second time, without `-Force`. What happens to the tools that are already installed?</summary>
+
+- [ ] They are downloaded again
+- [x] They are skipped, and nothing is deleted
+- [ ] They are deleted and installed fresh
+
+A rerun skips what is installed and only fills in what is missing; it never deletes anything. `-Force` downloads everything again, but it still deletes nothing.
+
+</details>
 
 ## Your first reverse-engineered program
 
@@ -306,6 +326,16 @@ floss --only static -- bin/ch01/first.exe | grep -i -e password -e unlocked -e w
 - The password fails: check that you typed the quoted string from the second argument of `strcmp`, without the quotes and without spaces.
 
 You just reverse engineered a program. Chapters 3 to 6 explain what the machine code underneath looks like, and Chapter 7 returns to this route with the full set of Ghidra's tools.
+
+<details><summary>Quiz: Which route leads fastest to the password check in a small program?</summary>
+
+- [ ] Read the code from the entry point onwards
+- [x] Find the success message in Defined Strings, follow its XREF, read that function
+- [ ] Look for a function called `check_password` in the Symbol Tree
+
+A message you can see leads, through its cross-reference, to the code that prints it, and the decision is right next to it. The entry point is compiler startup code, and a stripped program has no function names to search for.
+
+</details>
 
 ## Labs
 

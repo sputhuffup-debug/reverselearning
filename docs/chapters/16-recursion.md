@@ -170,6 +170,34 @@ In x64dbg, the Call Stack tab shows one line per call still waiting. Each frame 
 
 In Ghidra, Window → Function Call Trees lists a recursive function among its own outgoing calls. [Chapter 17](17-global-data-and-strings.md) uses the same window on a larger `main`.
 
+<details><summary>Quiz: What do you look for first in a recursive function?</summary>
+
+- [x] The base case: when it returns without calling itself
+- [ ] The deepest call
+- [ ] The return value
+
+The base case says when the recursion stops. Then read what each self-call receives and how the results are combined.
+
+</details>
+
+<details><summary>Quiz: Each call of a recursive function gets...</summary>
+
+- [x] its own stack frame, with its own locals
+- [ ] the same frame as the first call
+- [ ] a block of memory on the heap
+
+Every call pushes a return address and builds a new frame, so each level has its own parameters and locals. Deep recursion uses a lot of stack for that reason.
+
+</details>
+
+<details><summary>Quiz: `f(0) = 1` and `f(n) = f(n - 1) + 2`. What is `f(3)`?</summary>
+
+Answer: 7
+
+Unwind it: f(1) = 3, f(2) = 5, f(3) = 7. Writing a call tree for small inputs is the quickest way to read a recursive function.
+
+</details>
+
 ## Exercise 16.1: Solve ex3 from the Listing alone (35 min)
 
 Close the Decompiler window before you start (Window → Decompiler opens it again later). Use only the Listing and your notes.

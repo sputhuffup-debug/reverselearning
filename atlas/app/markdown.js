@@ -3,6 +3,9 @@
 // links, images and folded <details><summary> hints. Input is escaped first, so notes can never
 // inject HTML or scripts: <details> and <summary> are recognized as whole lines and rebuilt.
 // render(src, { ids: true }) also gives headings GitHub-style ids, so #anchor links work.
+// render(src, { quiz: true }) turns a <details> block whose summary starts "Quiz:" into an interactive
+// quiz card (the Manual wires it up): "- [x]" / "- [ ]" lines are the options (one or more right),
+// or "Answer: ..." lines are accepted typed answers; the rest of the block is the explanation.
 'use strict';
 
 const Markdown = (() => {
@@ -52,6 +55,26 @@ const Markdown = (() => {
   const detailsOpen = /^\s*<details(?:\s+open)?>\s*(?:<summary>(.*?)<\/summary>)?\s*$/i;
   const detailsClose = /^\s*<\/details>\s*$/i;
 
+  // A quiz card: the question, its options (or a text box) and the explanation, hidden until checked.
+  function quizCard(question, body, sub) {
+    const options = [], answers = [], rest = [];
+    for (const l of body) {
+      let m;
+      if ((m = l.match(/^\s*[-*]\s+\[([ xX])\]\s+(.*)$/))) options.push({ right: m[1] !== ' ', text: m[2] });
+      else if ((m = l.match(/^\s*Answer:\s*(.+?)\s*$/i))) answers.push(m[1]);
+      else rest.push(l);
+    }
+    const kind = options.length ? (options.filter(o => o.right).length > 1 ? 'multi' : 'single') : 'text';
+    let html = '<div class="quiz" data-kind="' + kind + '"' + (kind === 'text' ? ' data-answers="' + esc(JSON.stringify(answers)) + '"' : '') + '>' +
+      '<div class="quiz-head"><span class="quiz-tag">Quick check</span>' + (kind === 'multi' ? '<span class="quiz-hint">Choose all that apply</span>' : '') + '</div>' +
+      '<div class="quiz-q">' + inline(question) + '</div>';
+    if (kind === 'text') html += '<div class="quiz-text"><input type="text" class="quiz-input" spellcheck="false" aria-label="Your answer" placeholder="Your answer"></div>';
+    else html += '<ul class="quiz-options">' + options.map((o, k) => '<li><button type="button" class="quiz-opt" data-i="' + k + '"' + (o.right ? ' data-right="1"' : '') + ' aria-pressed="false">' + inline(o.text) + '</button></li>').join('') + '</ul>';
+    html += '<div class="quiz-actions"><button type="button" class="btn btn-small quiz-check">Check</button><span class="quiz-result" role="status"></span></div>' +
+      '<div class="quiz-explain" hidden>' + sub(rest.join('\n')) + '</div></div>';
+    return html;
+  }
+
   function render(src, opts, seen) {
     opts = opts || {};
     seen = seen || new Set();
@@ -90,6 +113,8 @@ const Markdown = (() => {
           body.push(lines[i++]);
         }
         i++;
+        const q = opts.quiz && summary && summary.match(/^\s*Quiz:\s*(.+)$/i);
+        if (q) { out.push(quizCard(q[1], body, sub)); continue; }
         out.push('<details><summary>' + inline(summary || 'Details') + '</summary>' + sub(body.join('\n')) + '</details>');
         continue;
       }

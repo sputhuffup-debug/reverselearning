@@ -114,6 +114,16 @@ x64dbg can also hide itself from this check: Debug → Advanced → Hide debugge
 
 **If it doesn't match.** If you set RAX before the call runs, the call overwrites it. Set it while paused on the instruction after the call.
 
+<details><summary>Quiz: A program calls `IsDebuggerPresent` and exits if it returns non-zero. For one run, what makes it carry on?</summary>
+
+- [x] Set RAX to 0 on the instruction just after the call
+- [ ] Set RAX to 0 on the `call` instruction itself
+- [ ] Close the debugger first
+
+The call writes its result into RAX, so a change made before it is overwritten. Change RAX once the call has returned, before the `test` reads it. A patch makes the change permanent.
+
+</details>
+
 ## Exercise 9.3: Patch the program (30 min)
 
 1. Find the conditional jump after the `IsDebuggerPresent` call and work out where it goes. Then apply the rule below: select it, press Space and rewrite it so the program never reaches "Debugger detected", whether or not a debugger is attached.
@@ -151,6 +161,16 @@ Short jumps are 2 bytes: `74` is `je`, `75` is `jne` and `EB` is `jmp`; `90` is 
 
 - If the patched copy always prints "Debugger detected", that patch sent execution the wrong way. Check where the original jump went, then apply the rule above.
 - For the write-up, subtract the base from each x64dbg address. The offsets then match Ghidra's addresses minus `0x140000000`.
+
+<details><summary>Quiz: You want execution to reach a conditional jump's target every time. What do you patch the jump to?</summary>
+
+- [ ] NOPs
+- [x] An unconditional `jmp` to the same target
+- [ ] The opposite condition
+
+Ask where you want execution to go. If you want the target, make the jump unconditional; if you want the fall-through, NOP it. Reversing the condition only swaps which inputs pass.
+
+</details>
 
 ## Exercise 9.4: The decoy: when the first guess is wrong (35 min)
 
@@ -204,6 +224,16 @@ Two things made H1 fail fast. The test was cheap: one run. And the reference che
 - A function's log message may name it. Treat that name as a guess too, and rename the function only after you have read what it does.
 
 **Apply.** The [Checkpoint](#checkpoint) below has no step-by-step help. Keep the same five-part log for it.
+
+<details><summary>Quiz: A promising string turned out to be a decoy. What belongs in your notes?</summary>
+
+- [ ] Nothing: delete the guess
+- [x] The guess, marked as tested and wrong, with how you tested it
+- [ ] The guess, still marked as a guess
+
+A refuted guess is a result. Keeping it, with the test, stops you (or a reader) from testing the same idea again, and shows how you reached the real answer.
+
+</details>
 
 ## Checkpoint
 

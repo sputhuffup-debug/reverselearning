@@ -63,6 +63,16 @@ objdump -p bin/ch26/ex1.exe | grep -A4 'DLL Name: vault'
 
 The DLL exports five functions, and `ex1.exe` imports two of them by name. The other three are never imported. Note them; the program reaches one of them another way.
 
+<details><summary>Quiz: When does a DLL's `DllMain` run with reason 1 (`DLL_PROCESS_ATTACH`)?</summary>
+
+- [x] When the DLL is loaded into the process
+- [ ] Every time an export is called
+- [ ] When the process exits
+
+Reason 1 means the DLL has just been loaded: at start for imported DLLs, or at `LoadLibrary`. It runs before any export is called.
+
+</details>
+
 ## The export table
 
 Data directory 0 points to the **export directory**, a 40-byte structure. The fields that matter, with their offsets:
@@ -93,6 +103,16 @@ Two special cases:
 - **Forwarders.** If an entry in the address table points inside the export directory itself, it is not code but a string such as `NTDLL.RtlAllocateHeap`: the function is in another DLL, and the loader follows the forward. Many of `kernel32.dll`'s exports forward to `kernelbase.dll` or `ntdll.dll`.
 
 **Practice** is Exercise 26.1, with a prediction first.
+
+<details><summary>Quiz: `GetProcAddress` is called with `mov edx, 0x3`. What does the program ask for?</summary>
+
+- [x] The export with ordinal 3
+- [ ] The third name in the export table
+- [ ] A function with three arguments
+
+A number below 0x10000 where a name pointer would be means "by ordinal". Look it up in the export address table: ordinal = Base + index.
+
+</details>
 
 ## LoadLibrary and GetProcAddress
 
@@ -147,6 +167,16 @@ test:
 "Rotate right by 13, then add each character" is one of the best-known name hashes. Others multiply by 33 (djb2), or XOR then multiply by 0x01000193 (FNV-1a). To find the name behind a constant, hash every export name of the DLL with the same algorithm and look for the match: in Python, or with the Note Atlas's **Export name hashes** tool. Check the details first: whether the hash starts at 0, whether names are upper-cased, and whether the terminating zero is hashed too.
 
 **Practice** is Exercise 26.3.
+
+<details><summary>Quiz: Which name hash rotates the value right by 13 bits, then adds each character?</summary>
+
+- [x] ROR 13
+- [ ] djb2
+- [ ] FNV-1a
+
+ROR 13 is one of the best-known. djb2 multiplies by 33 and adds; FNV-1a XORs each character in and multiplies by 0x01000193.
+
+</details>
 
 ## A program and its DLL in Ghidra and x64dbg (10 min)
 

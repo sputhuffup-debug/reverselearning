@@ -106,6 +106,15 @@ Read it little-endian, as in [Chapter 3](03-numbers-bytes-and-text.md#little-end
 
 **Practice** is Exercise 25.1, with a prediction first. **Apply** is Lab 25B, which reads the headers of a program that reads its own.
 
+<details><summary>Quiz: At which file offset is `e_lfanew`, the pointer to the PE header?</summary>
+
+Answer: 0x3c
+Answer: 60
+
+The DOS header keeps one field that still matters: the 4 bytes at 0x3C give the file offset of `PE\0\0`.
+
+</details>
+
 ## The import table, all the way down
 
 [Chapter 6](06-a-program-in-memory.md#imports-and-the-iat) showed the IAT: a table of addresses the loader fills in, which every call to a DLL goes through. Here is the structure that tells the loader what to fill in.
@@ -153,6 +162,16 @@ objdump -p bin/ch25/ex1sym.exe | sed -n '/Base Relocations/,+20p'
 ```
 
 A pointer in the data that has a relocation entry is a real pointer, which is a useful test when you are not sure whether 8 bytes are an address or a number.
+
+<details><summary>Quiz: Which of these needs a base relocation entry?</summary>
+
+- [x] An absolute pointer stored in `.rdata`, such as an entry of a string table
+- [ ] A RIP-relative load
+- [ ] A `call` to a function in the same program
+
+If the image moves, an absolute address is wrong until the loader adds the difference. RIP-relative addresses and relative calls move with the code.
+
+</details>
 
 ## Resources
 
@@ -208,6 +227,17 @@ done:
 Nothing in the program calls it, so Ghidra lists it with no callers from code; its XREF is from the TLS callback array. In the stripped `ex1.exe`, Ghidra still finds the TLS directory and labels the callbacks, often as `tls_callback_0` and so on, because the directory is part of the format.
 
 **In x64dbg.** Options → Preferences → Events: tick **TLS Callbacks** (and **Entry Breakpoint**, ticked by default). Restart the program: x64dbg stops at each TLS callback before the entry point, with RCX the module's base, EDX the reason and R8 reserved.
+
+<details><summary>Quiz: Which of these run before the program's entry point?</summary>
+
+- [x] TLS callbacks
+- [x] The `DllMain` of each DLL it imports
+- [ ] `main`
+- [ ] `atexit` functions
+
+The loader maps the DLLs (running their `DllMain`) and calls the TLS callbacks before it jumps to the entry point. `main` comes later, from the C runtime's startup, and `atexit` functions at the end.
+
+</details>
 
 ## Delay-loaded imports
 

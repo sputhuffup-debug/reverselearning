@@ -52,6 +52,16 @@ Four quick ways to tell:
 
 Also note whether it is a console program or a window program, and whether it is an `.exe` or a `.dll`. A DLL has no `main` to find; you start from its exports instead, as [Chapter 26](26-dlls-and-the-windows-api.md) shows.
 
+<details><summary>Quiz: `objdump -f` prints `file format pei-i386`. Which debugger do you open the program in?</summary>
+
+- [ ] x64dbg
+- [x] x32dbg
+- [ ] Either one
+
+`pei-i386` means PE32, a 32-bit program. x64dbg only debugs 64-bit (PE32+) programs; x32dbg has the same layout and keys for 32-bit ones.
+
+</details>
+
 ## Triage: sections
 
 The section list tells you how the file is laid out and whether anything looks unusual. `objdump -h program.exe` prints it in the Devkit shell. In Ghidra, Window → Memory Map shows the same list with R, W and X flags. **PE-bear** (`PE-bear.cmd`) shows it as a table under **Section Hdrs**, with each section's size in the file and in memory side by side, and Detect It Easy's **Entropy** view graphs how random each section's bytes are.
@@ -91,6 +101,17 @@ Then look at what is left and ask what each function suggests:
 
 An import is a hint, not proof. `VirtualProtect` in a MinGW program is startup code, not something your target chose. Mark import-based ideas as guesses until you find the call that uses them.
 
+<details><summary>Quiz: Which of these imports tells you most about what a MinGW program itself does?</summary>
+
+- [ ] `DeleteCriticalSection`
+- [ ] `TlsGetValue`
+- [x] `strcmp`
+- [ ] `VirtualQuery`
+
+The other three are imported by every MinGW program for its runtime: noise. `strcmp` suggests the program compares input with something. Still a hint, not proof, until you find the call that uses it.
+
+</details>
+
 ## Triage: strings
 
 Strings are the cheapest clue there is. Messages, prompts, format strings and file names tell you what a program talks about.
@@ -124,6 +145,18 @@ A **packed** program stores its real code compressed or encrypted and unpacks it
 
 None of the course's programs so far is packed. Check anyway, so that the check becomes a habit. A later chapter covers unpacking.
 
+<details><summary>Quiz: Which of these, together, suggest a packed program?</summary>
+
+- [x] Very few imports, such as `LoadLibraryA` and `GetProcAddress`
+- [x] A section whose entropy is close to 8
+- [ ] Lots of readable messages in the strings
+- [x] Sections named `UPX0` and `UPX1`
+- [ ] A `.reloc` section
+
+A packed program rebuilds its imports at runtime, stores compressed or encrypted data (high entropy) and often has odd section names. Readable messages and a `.reloc` section are normal in any program.
+
+</details>
+
 ## Form hypotheses
 
 A **hypothesis** is a guess precise enough to test. "It checks a password" is too vague; "it compares the whole input line with the string `hunter2-ghidra`" can be tested in one run.
@@ -153,6 +186,15 @@ Prefer the test that is cheapest and most decisive. Running a program with a gue
 Switch between them often. A typical loop: find a call in Ghidra, break on it in x64dbg and read the arguments. Then go back to Ghidra and rename what you learned.
 
 Only run programs you trust in your VM; the course programs are safe by design.
+
+<details><summary>Quiz: You want to know which string `strcmp` receives as its second argument when the program runs. Static or dynamic?</summary>
+
+- [ ] Static: read it in the decompiler
+- [x] Dynamic: break on the call in x64dbg and follow RDX
+
+A value at a moment in a run is a dynamic question: pause on the `call` and read RDX, the second argument on Windows x64. Static analysis is better for "what does this function do in general".
+
+</details>
 
 ## Find the code that matters
 

@@ -47,6 +47,16 @@ If `make` says it is skipping the 32-bit programs, the kit has no 32-bit compile
 
 On 64-bit Windows, 32-bit programs run under **WoW64** (Windows 32-bit on Windows 64-bit). They get the 32-bit versions of the system DLLs, from `C:\Windows\SysWOW64` (which, despite its name, holds the 32-bit ones), and x32dbg shows those in its Symbols tab. Process Explorer marks them as 32-bit.
 
+<details><summary>Quiz: An optional header's Magic is `0x10b`. What is the file?</summary>
+
+- [x] PE32: a 32-bit program
+- [ ] PE32+: a 64-bit program
+- [ ] A DLL
+
+0x10b is PE32 and 0x20b PE32+. Whether it is a DLL is in the file header's Characteristics (0x2000).
+
+</details>
+
 ## Registers and frames
 
 **Understand.** x86 has eight general registers of 32 bits: EAX, EBX, ECX, EDX, ESI, EDI, EBP and ESP. They are the low halves of the 64-bit registers you know; R8 to R15 don't exist. EIP is the instruction pointer. The 16-bit and 8-bit pieces (AX, AL, AH and so on) work as in [Chapter 4](04-registers-flags-and-jumps.md).
@@ -69,6 +79,16 @@ There is no shadow space and no register arguments in the default convention: ev
 **No RIP-relative addressing.** 32-bit code reaches globals and strings with absolute addresses: `mov dword ptr [esp], 0x410044` passes the address of a string directly. Ghidra and x32dbg show these as addresses near 0x400000. Every such address in the code needs a base relocation ([Chapter 25](25-the-pe-format-and-the-loader.md#base-relocations)), type 3 (HIGHLOW), so a 32-bit program's `.reloc` is much larger than a 64-bit one's.
 
 **Return values.** EAX holds the result; a 64-bit result comes back in EDX:EAX (high half in EDX); a `float` or `double` in ST(0), the top of the x87 floating-point register stack, not in XMM0.
+
+<details><summary>Quiz: In a 32-bit function, after `push ebp` / `mov ebp, esp`, where is its second argument?</summary>
+
+Answer: [ebp+0xc]
+Answer: ebp+0xc
+Answer: [ebp+12]
+
+`[ebp]` is the saved EBP, `[ebp+4]` the return address, `[ebp+8]` the first argument and `[ebp+0xc]` the second.
+
+</details>
 
 ## The calling conventions
 
@@ -114,6 +134,17 @@ _weigh@8:    ...  mov eax, [ebp+0x8] / imul eax, [ebp+0xc] / add eax, 7   ret 0x
 `shift` takes its two arguments in ECX and EDX, so nothing is on the stack and it ends with a plain `ret`, like cdecl. Its first instructions, saving ECX and EDX into locals before anything has set them, give it away.
 
 **Practice** is Exercise 27.1, with a prediction first. **Apply** is Lab 27A.
+
+<details><summary>Quiz: A 32-bit function ends with `ret 0x8`. Which conventions could it use?</summary>
+
+- [x] stdcall
+- [x] fastcall
+- [ ] cdecl
+- [x] thiscall
+
+`ret N` means the callee removes its own stack arguments, which stdcall, fastcall and thiscall do. A cdecl function ends with a plain `ret`, and its caller cleans up.
+
+</details>
 
 ## 64-bit numbers on a 32-bit CPU
 
