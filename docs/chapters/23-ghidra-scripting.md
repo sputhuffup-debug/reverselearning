@@ -60,6 +60,16 @@ This chapter never prints a complete script. The complete solutions are in [lab/
 
 **When you are stuck,** read [When a script goes wrong](#when-a-script-goes-wrong). Most problems in this chapter are one of the five it describes.
 
+<details><summary>Quiz: What comes before you write any code in a scripting exercise?</summary>
+
+- [x] Solve the task by hand, then plan the script in words
+- [ ] Run the skeleton to see what it prints
+- [ ] Write a comment on every line
+
+By hand first, then a plan in words: those first two steps are what make the script yours. Then fill one `TODO` at a time, check it, and explain each line.
+
+</details>
+
 ## Set up: build the practice programs
 
 This chapter has one new program, a lighthouse keeper's log. It holds 20 short messages, each encoded with its own one-byte key. It decodes a message only when you ask for it, and some messages are sealed and never shown. Its source is in the repo's `lab/ch23` folder. As in Chapter 7, don't read it once it's compiled.
@@ -225,6 +235,16 @@ To check it, put the cursor in `ex3`'s `main` and compare with the variable list
 
 Print offsets in decimal first: a negative `int` printed in hex comes out as `ffffffb8`. Background: [Locals and how Ghidra names them](10-the-stack-and-calling-convention.md#locals-and-how-ghidra-names-them).
 
+<details><summary>Quiz: Where does `println` in a Ghidra script print?</summary>
+
+- [x] In the Console window
+- [ ] In the Listing
+- [ ] In a pop-up dialog
+
+Script output goes to the Console (Window → Console). Errors and stack traces appear there too.
+
+</details>
+
 ## References in a script
 
 ### Addresses, references and instructions
@@ -344,6 +364,16 @@ Plan in words:
 The calls to look up are [`Listing.getInstructions(boolean)`](https://ghidra.re/ghidra_docs/api/ghidra/program/model/listing/Listing.html) on `currentProgram.getListing()`, `Instruction.getReferencesFrom()`, `getMemoryBlock(Address)`, [`MemoryBlock.getName()`](https://ghidra.re/ghidra_docs/api/ghidra/program/model/mem/MemoryBlock.html) and `getFunctionContaining(Address)`. Step 5's "different targets" is a `Set` of addresses.
 
 To check it, run it on `ex3` and find "Bad license key." among the targets. Most other lines come from MinGW's startup code; filtering out lines with no function, or with names you don't recognize, is a good refinement. Background: [Sections](06-a-program-in-memory.md#sections) explains what lives in `.rdata`.
+
+<details><summary>Quiz: Which `GhidraScript` call lists the references to an address?</summary>
+
+- [x] `getReferencesTo(address)`
+- [ ] `getXrefs()`
+- [ ] `findReferences(name)`
+
+`getReferencesTo` returns every reference to an address, like Show References to in the GUI. Each reference gives the address it comes from.
+
+</details>
 
 ## Decoding ex3's key with a script
 

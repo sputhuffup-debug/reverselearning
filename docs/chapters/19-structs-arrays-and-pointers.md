@@ -259,6 +259,14 @@ Then reorder the fields to make the struct as small as possible, and give its ne
 
 Draw it as eight-byte rows, like the diagram above; padding is easier to see on a grid.
 
+<details><summary>Quiz: What is the size of `struct { char c; int n; }` on Windows x64, in bytes?</summary>
+
+Answer: 8
+
+`n` must start at a multiple of 4, so 3 bytes of padding follow `c`: c at 0, padding 1 to 3, n at 4, size 8.
+
+</details>
+
 ## Arrays of structs
 
 In an array of structs, the distance from one element to the next is the stride, and it equals `sizeof` of the struct, padding included. Field `f` of element `i` is at `base + i * sizeof + offset_of_f`. So `base + i * 0x28 + 0x10` reads the field at offset `0x10` of entry `i`, in an array of `0x28`-byte elements.
@@ -280,6 +288,16 @@ The `-O0` build does the same with `sal` (another name for `shl`, shift left) an
 Whatever the form, work out the total multiplier; that is the stride. The constant added on top is the field offset.
 
 **Arrays versus structs.** A plain array of values has no field offset. Equal-sized reads at `base + i * size` are an array. Reads of different sizes at fixed offsets from one pointer are a struct. Both together are an array of structs.
+
+<details><summary>Quiz: A loop over records adds `0x18` to its pointer on each pass. What is `0x18`?</summary>
+
+- [x] The size of one record (the stride)
+- [ ] The offset of a field
+- [ ] The number of records
+
+Stepping the pointer by the record size moves to the next element of the array. Field offsets show up as the small displacements in the loads inside the loop.
+
+</details>
 
 ## Linked lists
 
@@ -305,6 +323,16 @@ jne     loop
 ```
 
 How loops look in general is in [Chapter 15](15-branches-loops-and-switches.md).
+
+<details><summary>Quiz: A loop does `mov rax, qword ptr [rax+8]` until RAX is 0. What is it doing?</summary>
+
+- [x] Walking a linked list, whose `next` pointer is at offset 8
+- [ ] Stepping through an array of 8-byte values
+- [ ] Reading a string
+
+Each node points to the next; following the pointer until it is NULL visits every node. The offset of the load is the offset of `next` in the node struct.
+
+</details>
 
 ## Worked examples (30 min)
 

@@ -249,6 +249,30 @@ try {
     if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
 }
 
+# The Manual turns "<details><summary>Quiz: ..." blocks into quick checks. Each needs an answer:
+# a checked option ("- [x] ...") or an "Answer: ..." line. Checked in the repo's chapters only.
+$chapterDir = Join-Path $PSScriptRoot '..\docs\chapters'
+if (-not $Kit -and (Test-Path -LiteralPath $chapterDir)) {
+    Write-Host "Quick checks in the chapters"
+    $quizCount = 0
+    $badQuiz = @()
+    foreach ($file in Get-ChildItem -LiteralPath $chapterDir -Filter '*.md') {
+        $text = [IO.File]::ReadAllText($file.FullName, [Text.Encoding]::UTF8)
+        $pattern = '(?ms)^<details><summary>Quiz:(.*?)</summary>\s*$(.*?)^</details>\s*$'
+        foreach ($m in [regex]::Matches($text, $pattern)) {
+            $quizCount++
+            $body = $m.Groups[2].Value
+            $options = [regex]::Matches($body, '(?m)^\s*[-*]\s+\[([ xX])\]\s+\S')
+            $right = @($options | Where-Object { $_.Groups[1].Value -match '[xX]' }).Count
+            $typed = [regex]::IsMatch($body, '(?mi)^\s*Answer:\s*\S')
+            $ok = ($options.Count -ge 2 -and $right -ge 1 -and -not $typed) -or ($options.Count -eq 0 -and $typed)
+            if (-not $ok) { $badQuiz += "$($file.Name):$($m.Groups[1].Value.Trim())" }
+        }
+    }
+    Write-Result ($quizCount -gt 0) "the chapters have quick checks ($quizCount)"
+    Write-Result ($badQuiz.Count -eq 0) 'every quick check has two or more options with one checked, or an Answer: line' ($badQuiz -join '; ')
+}
+
 Write-Host ""
 if ($script:Failures -gt 0) {
     Write-Host "$($script:Failures) check(s) failed." -ForegroundColor Red

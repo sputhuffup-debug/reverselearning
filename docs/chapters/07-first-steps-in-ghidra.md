@@ -131,6 +131,35 @@ The programs are stripped, so `main` shows up with a name like `FUN_140001450`. 
 
 The answer key has the expected results.
 
+<details><summary>Quiz: Which Ghidra window shows C-like code for the function you are in?</summary>
+
+- [ ] Listing
+- [x] Decompiler
+- [ ] Symbol Tree
+- [ ] Defined Strings
+
+The Listing shows the instructions with their addresses; the Decompiler turns the current function into C-like pseudocode. Clicking in one highlights the matching line in the other.
+
+</details>
+
+<details><summary>Quiz: What does `XREF` next to a string in the Listing tell you?</summary>
+
+- [x] Where in the code the string is used
+- [ ] How long the string is
+- [ ] Which encoding it uses
+
+An XREF (cross-reference) lists the places that refer to this address. Double-click one to go to the code that uses the string.
+
+</details>
+
+<details><summary>Quiz: Which key renames the function or variable under the cursor in Ghidra?</summary>
+
+Answer: L
+
+`L` renames (labels). Rename as soon as you know what something is; a guess gets a prefix such as `maybe_` until you have checked it.
+
+</details>
+
 ## Exercise 7.1: Find the password in ex1 (25 min)
 
 1. Open Defined Strings and filter for `Access`.

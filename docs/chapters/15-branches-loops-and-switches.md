@@ -177,6 +177,15 @@ classify:
 
 GCC rewrote `temp < 10` as `temp > 9` and jumped on it, so read every condition backwards. Each body ends with a `jmp` to the same `.Lend`: the mark of an else-if ladder. `jg` rather than `ja` says `temp` is signed; see "Signed and unsigned numbers" in [Chapter 3](03-numbers-bytes-and-text.md).
 
+<details><summary>Quiz: At `-O0`, `if (x > 5) { ... }` usually becomes a compare and a jump that...</summary>
+
+- [ ] jumps into the body when x > 5
+- [x] jumps over the body when x <= 5
+
+Compilers write the jump that skips the "then" block, so it tests the opposite condition: `cmp x, 5` then `jle` past the body.
+
+</details>
+
 ## Switches and jump tables
 
 A `switch` with only a few cases compiles to a chain of compares and jumps. With many cases close together, the compiler builds a jump table instead. It is an array with one entry per case value, and one indirect `jmp` uses the value to pick an entry.
@@ -398,6 +407,14 @@ A breakpoint in a busy loop is useless if you press F9 a hundred times. A condit
 x64dbg's addresses differ from Ghidra's because of ASLR. "ASLR: why x64dbg's addresses differ" in [Chapter 6](06-a-program-in-memory.md) shows the offset sum.
 
 **If it never stops.** Check that the breakpoint sits on the `cmp` itself, after the value has been loaded. Check that the condition names the same register or memory operand as the `cmp`. Numbers in x64dbg expressions are hex, which doesn't matter for 7 but does for 10 and up.
+
+<details><summary>Quiz: A switch starts with `cmp eax, 6` and `ja default`, then jumps through a table indexed by EAX. How many entries does the table have?</summary>
+
+Answer: 7
+
+Values 0 to 6 pass the check: seven entries. `ja` is unsigned, so negative values also go to `default`.
+
+</details>
 
 ## Loops
 
@@ -686,6 +703,16 @@ When the exact count matters, as in a key check, this one jump is the difference
 **What you should see.** The digits are ASCII: bytes `0x30` to `0x39`, shown as digits in the text column. See "Text in a dump" in [Chapter 3](03-numbers-bytes-and-text.md).
 
 If the dump shows something else, your offset is wrong: check it against the `lea` or `movzx` that reads the array in the Listing. A condition on `dl` and `al` compares single bytes, which is right here because the array is `char`.
+
+<details><summary>Quiz: What marks a loop in the Listing or the graph view?</summary>
+
+- [x] A jump backwards to an earlier address (a back edge)
+- [ ] A `call`
+- [ ] A `ret`
+
+Every loop has a jump back to its start or its test. Find the back edges first: they give you the loops' structure.
+
+</details>
 
 ## Function calls and return values
 

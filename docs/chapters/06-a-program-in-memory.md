@@ -68,6 +68,17 @@ The image is split into **sections**: named blocks that each hold one kind of co
 
 `.bss` takes no space in the file. The header only records its size, and the loader hands out zeroed memory for it. Ghidra marks it as uninitialized for the same reason.
 
+<details><summary>Quiz: Which section usually holds a MinGW program's string literals?</summary>
+
+- [ ] `.text`
+- [ ] `.data`
+- [x] `.rdata`
+- [ ] `.bss`
+
+String literals are read-only data, in `.rdata`. `.text` is code, `.data` changeable globals with a start value, `.bss` globals that start at zero.
+
+</details>
+
 ## Where each kind of variable lives
 
 Here is one small program with every kind of variable:
@@ -105,6 +116,17 @@ int main(void) {
 | `*nums` | Heap block | Heap | Nothing; only the pointer `nums` exists in the code |
 
 The addresses and offsets in the table are made up; yours will differ. A **static local** works like a global: it lives in `.data` or `.bss` and keeps its value between calls. Only the C compiler limits which code may use its name, and a stripped program has no names anyway.
+
+<details><summary>Quiz: A global `static int count;` with no start value: where does it live?</summary>
+
+- [ ] `.data`
+- [x] `.bss`
+- [ ] `.rdata`
+- [ ] On the stack
+
+Globals that start at zero go in `.bss`, which takes no bytes in the file: the loader just gives it zeroed memory. A global with a non-zero start value goes in `.data`.
+
+</details>
 
 ## Exercise 6.1: Find each variable's section (15 min)
 
@@ -339,6 +361,15 @@ x64dbg address = x64dbg base     + offset           0x7FF6A1B20000 + 0x14f3   = 
 ```
 
 The base can change each time Windows loads the program, so recheck it after a restart. Exercise 8.3 in [Chapter 8](08-first-steps-in-x64dbg.md) practices both this and Ghidra's Set Image Base.
+
+<details><summary>Quiz: Ghidra shows a function at `0x140001a20`, and x64dbg's base for the program is `0x7FF712340000`. Where is the function in x64dbg?</summary>
+
+Answer: 0x7ff712341a20
+Answer: 7ff712341a20
+
+Work in offsets: 0x140001a20 − 0x140000000 = 0x1a20, and 0x7FF712340000 + 0x1a20 = 0x7FF712341A20. The offset stays the same in every run and in both tools.
+
+</details>
 
 ## Exercise 6.4: Watch ASLR move the program (25 min)
 

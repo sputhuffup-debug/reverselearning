@@ -79,6 +79,17 @@ The R8 to R15 pieces end in D (dword), W (word) and B (byte). Intel's manuals al
 
 Compiled code uses the 32-bit pieces all the time, because `int` is 32 bits. So an `int` argument arrives in ECX, not RCX, and an `int` result comes back in EAX.
 
+<details><summary>Quiz: Which register is the low 8 bits of RCX?</summary>
+
+- [ ] CH
+- [x] CL
+- [ ] CX
+- [ ] ECX
+
+ECX is the low 32 bits, CX the low 16, CL the low 8 and CH bits 8 to 15.
+
+</details>
+
 ## From C to registers
 
 Here is a first look at how C becomes register work. Take three lines of C:
@@ -129,6 +140,16 @@ mov ah,  0x00          ; RAX = 0x1122334455660088  (only bits 8 to 15 change)
 So `mov ecx, 1` sets all of RCX to 1, and `xor eax, eax` clears all of RAX. Compilers use the 32-bit forms for this because their encodings are shorter.
 
 Tools sometimes report the full register when an instruction names a piece. In a Ghidra script, `getRegister(0)` on `MOV EDX,0xe` returns `RDX`, as you see in [Chapter 23](23-ghidra-scripting.md). x64dbg's register pane lists the full 64-bit registers, so for an `int` read only the low 8 hex digits.
+
+<details><summary>Quiz: RAX holds `0x1122334455667788`. After `mov eax, 1`, what does RAX hold?</summary>
+
+- [ ] `0x1122334400000001`
+- [x] `0x0000000000000001`
+- [ ] `0x1122334455667701`
+
+Writing a 32-bit register clears the top 32 bits of the 64-bit register. Writing an 8-bit or 16-bit piece (`mov al, 1`) would leave the rest unchanged.
+
+</details>
 
 ## Exercise 4.1: Write a piece, read the whole (15 min)
 
@@ -285,6 +306,15 @@ With EAX = 4, other jumps would go too: `jne` (ZF = 0), `jl` (SF ≠ OF) and `jb
 **Practice.** Exercise 4.2 gives you values and a jump; you predict the flags and whether it jumps. **Apply.** Exercise 4.5 asks the same questions about two real jumps in `sample`, with no table to guide you.
 
 Compilers often reverse the condition: they jump past the "then" block when the `if` is false. [Chapter 15](15-branches-loops-and-switches.md) shows how `if`, loops and `switch` turn into these jumps.
+
+<details><summary>Quiz: `cmp eax, 5` is followed by `jl`. EAX holds -1. Does it jump?</summary>
+
+- [x] Yes
+- [ ] No
+
+`jl` is a signed jump, and -1 is less than 5. The unsigned `jb` would not jump: as unsigned, 0xFFFFFFFF is larger than 5. The jump's name tells you how the values are meant.
+
+</details>
 
 ## Exercise 4.2: Predict the jump (10 min)
 

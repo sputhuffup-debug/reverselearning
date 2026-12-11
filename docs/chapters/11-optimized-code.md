@@ -82,6 +82,16 @@ Start from what you can anchor: string references, calls to known library functi
 
 The worked examples below are not exercise programs; Chapter 10 explains [how to read them](10-the-stack-and-calling-convention.md#how-to-read-the-worked-examples). They show MinGW GCC 13 output at `-O0` and `-O2`, so learn the shapes, not the exact lines.
 
+<details><summary>Quiz: A small function you found at `-O0` is missing from the `-O2` build. What most likely happened?</summary>
+
+- [ ] Stripping removed it
+- [x] It was inlined into its caller
+- [ ] It moved into a DLL
+
+The optimizer copies small functions into their callers (inlining), so there is no `call` and no separate function. Its code is still there, inside the caller.
+
+</details>
+
 ## Worked example: a value kept in a register
 
 This function keeps two values alive across a call.
@@ -283,6 +293,16 @@ sub   eax, ecx                     ; adds 1 when x < 0: rounds toward zero
 The `sar ..., 0x1f` and `sub` pair is the sign fix. `sar` instead of `shr`, and `movsx` instead of `mov`, tell you the value is signed. Here 2^34 / `0x66666667` is 9.99999…, so the divisor is 10.
 
 [Chapter 3](03-numbers-bytes-and-text.md) explains signed and unsigned numbers.
+
+<details><summary>Quiz: A `mul` by `0xCCCCCCCD`, then `shr edx, 3` on the high half. What is the code computing?</summary>
+
+- [x] A division by 10
+- [ ] A multiplication by 3
+- [ ] An XOR
+
+Compilers replace division by a constant with a multiply by a "magic number" and a shift. 0xCCCCCCCD is about 2^35 / 10, and the shift by 3 on the high 32 bits completes the 2^35: x / 10.
+
+</details>
 
 ## Worked example: a loop rotated, then unrolled
 
@@ -526,6 +546,16 @@ When `validate` runs its `ret`, it pops the return address that `check_input`'s 
 Two details are worth noting. The `-O0` test `jns` and the `-O2` test `js` jump in opposite directions, because the blocks were swapped. And at `-O2` the argument is computed directly in ECX, since `validate` takes it from there.
 
 **Stepping through a tail call in x64dbg.** F7 and F8 both follow a `jmp`; F8 only differs on a `call`. Ctrl+F9 in the callee runs to its `ret`, and the next step lands in the caller of the function that jumped. That skip is expected, not a mistake.
+
+<details><summary>Quiz: A function ends with `jmp other_function` instead of `call` then `ret`. What is it?</summary>
+
+- [ ] A loop
+- [x] A tail call
+- [ ] A switch
+
+When a function's last act is to call another, the optimizer jumps there instead: the other function's `ret` returns straight to the original caller. No return address is pushed, so the call stack skips a level.
+
+</details>
 
 ## Exercise 11.3: ex4 at -O2 in Ghidra (20 min)
 

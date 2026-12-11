@@ -84,6 +84,16 @@ These features are also in the Reading state and Watching values tables of the [
 
 **If you get lost in the list.** Press Ctrl+G and enter `rcx` again to return to the head. RCX still holds it while you are paused on the call.
 
+<details><summary>Quiz: Which x64dbg expression reads the 4-byte field at offset 0x14 of the struct RAX points to?</summary>
+
+- [ ] `[rax+0x14]`
+- [x] `dword:[rax+0x14]`
+- [ ] `byte:[rax]+0x14`
+
+A plain `[...]` reads 8 bytes; a size prefix such as `dword:` reads 4. The address inside the brackets is the struct's base plus the field's offset.
+
+</details>
+
 ## Type archives
 
 Types you create in Ghidra go into the archive named after the program, so `item` from `ex1.exe` doesn't exist in `ex3.exe`. A type archive fixes that.
@@ -91,6 +101,16 @@ Types you create in Ghidra go into the archive named after the program, so `item
 A `.gdt` file is an archive outside any program. The arrow menu at the top right of the Data Type Manager creates one (New File Archive) or opens one (Open File Archive). Any program can then use its types.
 
 Applying an archive type copies it into the program, and the copy remembers which archive it came from. Changes flow between them only when you ask: Commit to Archive sends a program's change to the archive, and Update from Archive brings the archive's version into a program.
+
+<details><summary>Quiz: Why put a recovered struct in a type archive (`.gdt`)?</summary>
+
+- [x] So other programs that share the struct can use the same type
+- [ ] To make analysis faster
+- [ ] To store your notes
+
+Programs built from one code base share headers. A type recovered once and kept in an archive is applied everywhere, and fixed in one place.
+
+</details>
 
 ## Capstone: sharing a type with ex3 (50 min)
 

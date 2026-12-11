@@ -98,6 +98,16 @@ Two loads through RCX at offsets 0x28 and 0x2c: that is a member function readin
 
 **Practice** is Exercise 24.1, with a prediction first. **Apply** is Exercise 24.2, on the stripped build.
 
+<details><summary>Quiz: On Windows x64, where does a C++ member function receive `this`?</summary>
+
+- [x] RCX
+- [ ] RDX
+- [ ] On the stack
+
+`this` is a hidden first argument, so it takes the first slot: RCX. The visible arguments start in RDX.
+
+</details>
+
 ## Names: mangling and demangling
 
 C++ lets two functions share a name if their parameters differ, and lets classes and namespaces reuse names. The linker needs one unique name per function, so the compiler **mangles** each name: it encodes the class, the function and the parameter types into one string. GCC uses the Itanium C++ ABI's scheme, which MinGW follows:
@@ -206,6 +216,14 @@ In a stripped program both calls are unnamed, but the shape gives them away: a c
 
 **Practice** is Exercise 24.1, with a prediction first. **Apply** is Exercise 24.2.
 
+<details><summary>Quiz: After `mov rax, [rcx]`, the code does `call qword ptr [rax+0x18]`. Which vtable slot is that, counting from 0?</summary>
+
+Answer: 3
+
+0x18 / 8 = 3. With a virtual destructor, slots 0 and 1 are the two destructors, so slot 3 is the second other virtual function.
+
+</details>
+
 ## RTTI: the class names that survive stripping
 
 **Run-time type information** (RTTI) lets a C++ program ask an object's type at runtime, for `dynamic_cast`, `typeid` and for matching a thrown exception to a `catch`. Every class with virtual functions gets a **typeinfo** object, and the vtable points to it (the slot at vptr − 8). Stripping removes symbol names but not RTTI, because the program uses it while it runs.
@@ -227,6 +245,16 @@ So from any vtable you can name the class and its base: read the pointer at vtab
 ```
 
 Exceptions use RTTI too: `throw SensorFault{...}` passes `SensorFault`'s typeinfo to the runtime, so even a plain struct that is thrown gets a typeinfo name, here `11SensorFault`.
+
+<details><summary>Quiz: Why do class names survive in a stripped C++ program?</summary>
+
+- [x] RTTI needs them at runtime, for `dynamic_cast` and exceptions
+- [ ] They are kept as debug information
+- [ ] They are exported
+
+Stripping removes symbols, but typeinfo name strings such as `9Barometer` are data the program uses while it runs.
+
+</details>
 
 ## Templates, std::string and std::vector
 

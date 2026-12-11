@@ -92,6 +92,17 @@ Some patterns are worth knowing on sight: 1.0 is `0x3FF0000000000000`, 0.5 is `0
 
 **In x64dbg.** The register pane shows the XMM registers below the general-purpose ones, in its FPU section. You may need to scroll down or show that section first. They are shown in hex by default, so a `double` reads as a 64-bit pattern such as `0x3FF0000000000000`, which is 1.0.
 
+<details><summary>Quiz: Where does a function return a `double` on Windows x64?</summary>
+
+- [ ] RAX
+- [x] XMM0
+- [ ] ST(0)
+- [ ] XMM1
+
+Floating-point results come back in XMM0. ST(0), the top of the x87 stack, is where 32-bit code returns them (Chapter 27).
+
+</details>
+
 ## Floating-point compares and jumps
 
 `comisd a, b` compares two `double` values and sets ZF, PF and CF. It always clears OF and SF. So the result looks like an unsigned compare. Compiled code follows it with the unsigned jumps `ja`, `jae`, `jb` and `jbe`, or with `je` and `jne`.
@@ -118,6 +129,16 @@ je      .Lequal                    ; ZF = 1 and PF = 0: equal
 ```
 
 The `float` versions are `comiss` and `ucomiss`. They set the flags in the same way.
+
+<details><summary>Quiz: After `comisd xmm0, xmm1`, which jump means "jump if XMM0 is less than XMM1"?</summary>
+
+- [ ] `jl`
+- [x] `jb`
+- [ ] `js`
+
+`comisd` sets the flags the way an unsigned compare does, so "below" (`jb`) and "above" (`ja`) mean less and greater for doubles.
+
+</details>
 
 ## Floating-point arguments and return values
 
@@ -159,6 +180,16 @@ ret
 ```
 
 Look for a `movups` or `movaps` of XMM6 or higher into the frame at a function's start, and a matching load before `ret`. That pair is the XMM version of `push rbx` and `pop rbx`.
+
+<details><summary>Quiz: A function takes `(int a, double b)`. Where does `b` arrive?</summary>
+
+- [ ] XMM0
+- [x] XMM1
+- [ ] RDX
+
+On Windows x64 arguments use slots by position: the second argument goes in the second slot, which is RDX for an integer and XMM1 for a double.
+
+</details>
 
 ## Worked example: a double argument and a compare
 

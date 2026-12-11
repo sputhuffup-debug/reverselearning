@@ -77,6 +77,16 @@ So `call` is a `push` plus a `jmp`, and `ret` is a `pop` into RIP. If a function
 
 Only `call` pushes a return address; a plain `jmp` pushes nothing. [Chapter 11](11-optimized-code.md) shows why that matters for tail calls.
 
+<details><summary>Quiz: What does a `call` instruction push onto the stack?</summary>
+
+- [ ] The function's arguments
+- [x] The return address
+- [ ] The caller's RBP
+
+`call` pushes the address of the instruction after it and jumps; `ret` pops that address back into RIP. Arguments are placed by the caller before the call, and RBP is saved by the callee.
+
+</details>
+
 ## Stack frames
 
 A function's **frame** is the part of the stack it owns while it runs: saved registers, local variables, and space for the arguments of the calls it makes. At `-O0`, GCC builds every frame the same way. The first instructions, the **prologue**, set it up:
@@ -187,6 +197,17 @@ That is why stack arguments start at `[rsp+0x20]`: the 32 bytes below them are t
 
 **Return value.** The result comes back in RAX, or EAX for an `int`. A `double` comes back in XMM0. A caller that tests a result uses `test eax, eax` right after the `call`.
 
+<details><summary>Quiz: Where is the fifth integer argument when the `call` runs?</summary>
+
+- [ ] In R10
+- [x] At `[rsp+0x20]`
+- [ ] At `[rsp+0x28]`
+- [ ] In R8
+
+The first four go in RCX, RDX, R8 and R9. The caller reserves 32 bytes of shadow space above the return address, so the fifth sits at `[rsp+0x20]` at the call, and at `[rsp+0x28]` inside the callee, after the return address is pushed.
+
+</details>
+
 ## Volatile and non-volatile registers
 
 A call can destroy some registers and must keep others. **Volatile** registers (caller-saved) may hold anything after a call; if the caller needs a value in one, it saves it first. **Non-volatile** registers (callee-saved) must hold the same value after the call; a callee that uses one pushes it first and pops it before `ret`.
@@ -197,6 +218,18 @@ A call can destroy some registers and must keep others. **Volatile** registers (
 | Non-volatile (callee-saved) | RBX, RBP, RDI, RSI, RSP, R12 to R15, XMM6 to XMM15 |
 
 This explains two patterns you will see. A function that starts with `push rbx` and `push rsi` uses those registers and must restore them. And a value that must outlive a call is kept in a non-volatile register or on the stack, never in RCX.
+
+<details><summary>Quiz: Which registers must a function give back unchanged to its caller on Windows x64?</summary>
+
+- [x] RBX
+- [x] RSI
+- [ ] RAX
+- [ ] RCX
+- [x] R12
+
+RBX, RBP, RDI, RSI, RSP and R12 to R15 are non-volatile: a function that uses them saves and restores them. RAX, RCX, RDX and R8 to R11 are volatile: any call may change them.
+
+</details>
 
 ## Stack alignment
 

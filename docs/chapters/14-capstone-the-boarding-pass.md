@@ -73,6 +73,24 @@ In Python, `(0x34333231).to_bytes(4, "little")` prints `b'1234'`; use the same p
 
 Write a short write-up. Cover the pass, how and where it is built, and which functions were inlined. Add the call chain from `main` to `strcmp`, and why the last call is not a tail call.
 
+<details><summary>Quiz: `mov dword ptr [rsp+0x30], 0x6b636f6c` writes four characters. Which, in memory order?</summary>
+
+Answer: lock
+
+Little-endian: the lowest byte, 0x6c (`l`), comes first, then 0x6f (`o`), 0x63 (`c`) and 0x6b (`k`). A run of such stores builds a string a strings search won't find.
+
+</details>
+
+<details><summary>Quiz: A program prints a message you can't find with a strings search. Which explanations are likely?</summary>
+
+- [x] The text is built on the stack with `mov` instructions
+- [x] The text is stored encoded and decoded at runtime
+- [ ] The program is broken
+
+Text that only exists while the program runs is either assembled from immediates or decoded. Read the stores, or let the debugger show the finished string.
+
+</details>
+
 ## Checkpoint
 
 Allow about 45 minutes. `checkpoint.exe` is a program you haven't seen. Solve it on your own, without its source, the answer key or a classmate. It needs only the skills from Chapters 7 to 13.
