@@ -175,7 +175,7 @@ function Write-IfMissing {
 
 # Generated launchers carry this marker. When the kit's launchers change, bump the number: the build
 # then replaces older copies (keeping a .bak-<time> backup), so old kits pick up fixes on a re-run.
-$LauncherVersion = 4
+$LauncherVersion = 5
 $LauncherMarker  = "portable-re-lab launcher v$LauncherVersion"
 
 function Write-Launcher {
@@ -751,13 +751,23 @@ set "LAB=%ROOT%lab"
 :lab_ok
 cd /d "%LAB%"
 >>"%LOG%" echo LAB=%CD%
-rem The toolbox's command-line tools come after the compiler: python, floss, capa and diec.
-set "PATH=%ROOT%__DEVKIT__\bin;%ROOT%python;%ROOT%floss;%ROOT%capa;%ROOT%die;%PATH%"
+rem Every command-line tool in the kit comes after the compiler: python, floss, capa, diec, the
+rem ImHex command line, Process Monitor's options, java and javac, Ghidra's analyzeHeadless, and the
+rem kit's own launchers (Ghidra.cmd, x64dbg.cmd, PE-bear.cmd ...) from any folder.
+set "JAVA_HOME=%ROOT%jdk"
+set "PATH=%ROOT%__DEVKIT__\bin;%ROOT%python;%ROOT%python\Scripts;%ROOT%floss;%ROOT%capa;%ROOT%die;%ROOT%imhex;%ROOT%sysinternals;%ROOT%jdk\bin;%ROOT%ghidra\support;%ROOT%;%PATH%"
+rem analyzeHeadless reads Ghidra's launch.properties, so point it at this kit's Java and settings,
+rem as Ghidra.cmd does. A failure only matters for analyzeHeadless, so the shell opens anyway.
+if not exist "%ROOT%ghidra\support\launch.properties" goto ghidra_paths_done
+>>"%LOG%" echo --- fix-ghidra-paths.ps1 ---
+powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%data\fix-ghidra-paths.ps1" -Root "%ROOT:~0,-1%" >>"%LOG%" 2>&1
+>>"%LOG%" echo fix-ghidra-paths.ps1 exit code: %ERRORLEVEL%
+:ghidra_paths_done
 rem The 32-bit GCC's folder, with forward slashes, for the lab's 32-bit programs (lab/common.mk).
 if exist "%ROOT%w64devkit32\bin\gcc.exe" set "CC32DIR=%ROOT:\=/%w64devkit32/bin"
 >>"%LOG%" echo CC32DIR=%CC32DIR%
 >>"%LOG%" echo toolchain: %ROOT%__DEVKIT__\bin
->>"%LOG%" echo toolbox on PATH: python, floss, capa, diec
+>>"%LOG%" echo toolbox on PATH: python, floss, capa, diec, imhex, procmon, java, javac, analyzeHeadless, kit launchers
 "%ROOT%__DEVKIT__\bin\gcc.exe" --version >>"%LOG%" 2>&1
 >>"%LOG%" echo gcc --version exit code: %ERRORLEVEL%
 if /i "%MODE%"=="check" goto check_done
@@ -831,7 +841,8 @@ Write-Host "  Devkit32.cmd - the same with the 32-bit GCC (w64devkit32), for 32-
 Write-Host "  Atlas.cmd    - the Note Atlas: your analysis notes in the browser, saved as JSON in notes\"
 Write-Host "  Workbench.cmd - Ghidra and x64dbg side by side (/32 for x32dbg, /atlas adds the Note Atlas)"
 Write-Host "  ImHex.cmd, DIE.cmd, PE-bear.cmd, ProcMon.cmd, ProcExp.cmd - the analysis toolbox"
-Write-Host "                 (FLOSS, capa and Python run from the Devkit.cmd shell: floss, capa, python)"
+Write-Host "                 (from the Devkit.cmd shell: floss, capa, diec, python, imhex, java, javac,"
+Write-Host "                  analyzeHeadless.bat, and every launcher above by name, such as x64dbg.cmd)"
 Write-Host "  logs\        - each launcher logs to logs\<name>.log; any launcher takes /check to test it without starting anything"
 if ($script:Missing.Count -gt 0) {
     Write-Warning "Not installed this time: $($script:Missing -join ', '). Run the script again to add them."

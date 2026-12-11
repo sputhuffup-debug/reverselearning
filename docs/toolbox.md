@@ -36,6 +36,23 @@ A signature, a capability rule or a string is a **clue**, never proof. Each one 
 | **GCC** (w64devkit) | `make`, `gcc` in the Devkit shell | Builds the practice programs, and baselines to compare with | [Chapter 1](chapters/01-setting-up-the-lab.md) |
 | **Note Atlas** | `Atlas.cmd` | Your notes, the calculators, the glossary and this course as a manual | [Chapter 1](chapters/01-setting-up-the-lab.md) |
 
+## In the Devkit shell
+
+`Devkit.cmd` (and `Devkit32.cmd`) open a shell with every command-line tool in the kit on the PATH, so each runs by name from any folder:
+
+| Command | What it is |
+| --- | --- |
+| `gcc`, `make`, `objdump`, `strings`, `nm` | The w64devkit toolchain (`Devkit32.cmd`: the 32-bit one) |
+| `python` | The kit's Python, for keygens, decoders and sums |
+| `floss`, `capa`, `diec` | FLOSS, capa and Detect It Easy's command line |
+| `imhex` | ImHex's command line: `imhex --help` lists what it can do without its window |
+| `Procmon64` | Process Monitor, which also takes command-line options, such as `/Quiet` and `/BackingFile` |
+| `java`, `javac` | The kit's JDK, the one Ghidra runs on |
+| `analyzeHeadless.bat` | Ghidra without its windows: imports and analyzes programs, and runs scripts, from the command line |
+| `Ghidra.cmd`, `x64dbg.cmd`, `x32dbg.cmd`, `PE-bear.cmd`, `DIE.cmd`, `ImHex.cmd`, `ProcMon.cmd`, `ProcExp.cmd`, `Atlas.cmd` | The kit's launchers; most take the full path of a file to open |
+
+The shell is w64devkit's Unix-style shell, so paths can use forward slashes. Type a launcher's name with its `.cmd`. These commands work only in the Devkit shells, not in an ordinary Command Prompt or PowerShell window.
+
 ## Detect It Easy
 
 `DIE.cmd` opens the program; drag an `.exe` onto its window. It names the file type (`PE64` for PE32+, `PE32` for 32-bit), the operating system and subsystem (console or GUI), and the compiler, linker and any packer or protector it has a signature for. Its **Entropy** view graphs how random each part of the file looks, which is the fastest check for packing.

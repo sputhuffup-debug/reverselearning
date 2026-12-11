@@ -42,7 +42,7 @@ Two parts of this repo do different jobs:
 - **w64devkit**, a portable GCC toolchain for compiling the practice programs, in 64-bit (`w64devkit\`) and 32-bit (`w64devkit32\`) builds
 - **Note Atlas**, the course's note-keeping app: your analysis notes in the browser, saved as JSON in `notes\` (see [atlas/README.md](atlas/README.md))
 - **The toolbox**, each from its publisher's latest release: **ImHex** (hex editor, NoGPU build), **Detect It Easy** (file identification), **PE-bear** (PE viewer), **FLOSS** (strings, including decoded ones), **capa** (capabilities), **Python** (the official embeddable package), **Process Monitor** and **Process Explorer** (Sysinternals, checked against Microsoft's signature) and **ScyllaHide** (an x64dbg plugin). If one of these downloads fails, the build warns and carries on; run it again to add it.
-- Launchers: `Ghidra.cmd`, `x64dbg.cmd`, `x32dbg.cmd`, `Devkit.cmd` (64-bit GCC, with `python`, `floss`, `capa` and `diec` on the PATH), `Devkit32.cmd` (32-bit GCC), `Atlas.cmd` (Note Atlas), `Workbench.cmd` (Ghidra and the debugger side by side), `ImHex.cmd`, `DIE.cmd`, `PE-bear.cmd`, `ProcMon.cmd` and `ProcExp.cmd`
+- Launchers: `Ghidra.cmd`, `x64dbg.cmd`, `x32dbg.cmd`, `Devkit.cmd` (64-bit GCC, with every command-line tool in the kit on the PATH: `python`, `floss`, `capa`, `diec`, `imhex`, `java`, `analyzeHeadless.bat` and the launchers), `Devkit32.cmd` (32-bit GCC), `Atlas.cmd` (Note Atlas), `Workbench.cmd` (Ghidra and the debugger side by side), `ImHex.cmd`, `DIE.cmd`, `PE-bear.cmd`, `ProcMon.cmd` and `ProcExp.cmd`
 
 Nothing is installed on the system. You can move the folder to another drive or PC, and Ghidra's settings stay inside it.
 
