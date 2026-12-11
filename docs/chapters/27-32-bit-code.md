@@ -19,6 +19,29 @@ By the end of this chapter you can:
 3. Recognize cdecl, stdcall, fastcall and thiscall from a call and from a function's `ret`.
 4. Follow 64-bit arithmetic done with 32-bit registers.
 
+## Warm-up
+
+Two questions on earlier chapters that this one builds on. Answer them from memory before you look anything up: the effort of recalling is what makes it stick, and a miss shows you what to look back at first. [How to study with this course](../how-to-study.md) explains why.
+
+<details><summary>Quiz: How many bytes of shadow space does a caller reserve on Windows x64?</summary>
+
+Answer: 32
+Answer: 0x20
+
+The caller always reserves 32 bytes above the return address. This chapter's 32-bit code has no shadow space: its arguments are on the stack. Look back: [Chapter 10](10-the-stack-and-calling-convention.md).
+
+</details>
+
+<details><summary>Quiz: Writing a 16-bit value to AX changes which part of EAX?</summary>
+
+- [x] Only the low 16 bits; the rest stay as they were
+- [ ] All 32 bits: the top half is zeroed
+- [ ] The top 16 bits
+
+Writing an 8-bit or 16-bit piece leaves the other bits unchanged. Only a 32-bit write zeroes the top half of the 64-bit register. Look back: [Chapter 4](04-registers-flags-and-jumps.md).
+
+</details>
+
 ## Build the practice programs
 
 This chapter's sources are in the repo's `lab/ch27` folder. Every program here is built with the kit's 32-bit GCC, from `w64devkit32`. You don't need to open `Devkit32.cmd`: `Devkit.cmd` tells `make` where the 32-bit compiler is (as `CC32DIR`), and the chapter's Makefile marks each program as 32-bit. As before, don't read the sources once they are built.

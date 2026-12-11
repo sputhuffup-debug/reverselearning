@@ -372,3 +372,12 @@ ul.struct-notes { color: var(--warn); font-size: 14px; margin: 4px 0; }
 .manual-toc-quiz { float: right; margin-left: 6px; font-size: 11px; color: var(--muted); }
 .manual-toc-quiz.done { color: var(--ok); font-weight: 600; }
 @media print { .quiz-actions { display: none; } .quiz-explain[hidden] { display: block !important; } }
+
+/* --- Review: spaced practice over the quick checks ----------------------------------- */
+.side-badge { display: inline-block; min-width: 18px; margin-left: 6px; padding: 0 6px; border-radius: 9px; background: var(--accent); color: var(--accent-fg); font-size: 11px; font-weight: 600; line-height: 18px; text-align: center; }
+.side-badge[hidden] { display: none; }
+.review-page { max-width: 760px; }
+.review-stats { padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-subtle); }
+.review-source { margin-top: -6px; }
+.review-next { margin: 12px 0 24px; }
+.review-reset { margin-top: 32px; }

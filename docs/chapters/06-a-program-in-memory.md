@@ -14,6 +14,28 @@ The memory map also tells you where to look. Globals sit in sections, strings in
 
 **New terms:** [image base](../glossary.md#image-base), [section](../glossary.md#section), [import](../glossary.md#import), [IAT](../glossary.md#iat), [loader](../glossary.md#loader), [address space](../glossary.md#address-space), [DLL](../glossary.md#dll), [heap](../glossary.md#heap), [memory leak](../glossary.md#memory-leak), [ASLR](../glossary.md#aslr)
 
+## Warm-up
+
+Two questions on earlier chapters that this one builds on. Answer them from memory before you look anything up: the effort of recalling is what makes it stick, and a miss shows you what to look back at first. [How to study with this course](../how-to-study.md) explains why.
+
+<details><summary>Quiz: In Intel syntax, what does `mov ecx, eax` do?</summary>
+
+- [x] Copies EAX into ECX
+- [ ] Copies ECX into EAX
+- [ ] Swaps them
+
+Intel syntax puts the destination first: read the comma as "gets". ECX gets EAX. Look back: [Chapter 5](05-reading-assembly.md).
+
+</details>
+
+<details><summary>Quiz: A dump shows the 8 bytes `00 00 00 40 01 00 00 00`, a little-endian pointer. What is its value, in hex?</summary>
+
+Answer: 0x140000000
+
+Reverse the bytes: `00 00 00 01 40 00 00 00`, which is 0x140000000. You will meet this number in this chapter: it is MinGW's image base. Look back: [Chapter 3](03-numbers-bytes-and-text.md).
+
+</details>
+
 ## From file to memory
 
 A Windows program is stored in the **PE** (Portable Executable) format. The `.exe` file holds code, data and a header that tells Windows how to load them. The **loader** is the part of Windows that reads that header, maps the file into memory and starts it.

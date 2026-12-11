@@ -14,6 +14,28 @@ Java also has traps that matter when you read program bytes. Its bytes are signe
 
 **New terms:** [class](../glossary.md#class), [method](../glossary.md#method), [object](../glossary.md#object), [null](../glossary.md#null), [exception](../glossary.md#exception), [Iterable](../glossary.md#iterable), [collection](../glossary.md#collection), [FlatProgramAPI](../glossary.md#flatprogramapi)
 
+## Warm-up
+
+Two questions on earlier chapters that this one builds on. Answer them from memory before you look anything up: the effort of recalling is what makes it stick, and a miss shows you what to look back at first. [How to study with this course](../how-to-study.md) explains why.
+
+<details><summary>Quiz: Which instruction sets the flag bit `0x04` in EAX and leaves the others alone?</summary>
+
+- [x] `or eax, 4`
+- [ ] `and eax, 4`
+- [ ] `xor eax, 4`
+
+OR sets a bit, AND tests it (and clears every other bit), and XOR toggles it. Look back: [Chapter 21](21-bit-flags-enums-and-equates.md).
+
+</details>
+
+<details><summary>Quiz: Read as a signed byte, what is `0xC3`?</summary>
+
+Answer: -61
+
+The top bit is set, so it is negative: 0xC3 − 256 = −61. Java's `byte` is always signed, so you will meet this in this chapter. Look back: [Chapter 3](03-numbers-bytes-and-text.md).
+
+</details>
+
 ## Java in one paragraph
 
 Java looks like C: braces, semicolons, `if`, `for`, `while`, and the same arithmetic. The differences that matter here are classes, objects and a few stricter rules about types. Ghidra compiles your script with the kit's JDK (Java Development Kit, the compiler and runtime) each time you run it.

@@ -21,6 +21,30 @@ By the end of this chapter you can:
 3. Recognize `LoadLibrary` and `GetProcAddress`, and find which function a program asks for, by name, by ordinal or by a name it builds while it runs.
 4. Recognize code that walks an export table and compares name hashes, and work out which function a hash stands for.
 
+## Warm-up
+
+Two questions on earlier chapters that this one builds on. Answer them from memory before you look anything up: the effort of recalling is what makes it stick, and a miss shows you what to look back at first. [How to study with this course](../how-to-study.md) explains why.
+
+<details><summary>Quiz: A data directory entry has RVA 0. What does that mean?</summary>
+
+- [x] That part isn't in the file
+- [ ] It starts at the beginning of the file
+- [ ] It is in the first section
+
+An RVA of 0 means the part, such as exports or TLS, isn't there. A DLL is the file that has an export directory, which this chapter reads. Look back: [Chapter 25](25-the-pe-format-and-the-loader.md).
+
+</details>
+
+<details><summary>Quiz: What does a DIR64 base relocation mark?</summary>
+
+- [x] An 8-byte absolute address to fix if the image moves
+- [ ] A RIP-relative instruction
+- [ ] An imported function
+
+Absolute pointers in the data need fixing when Windows loads the image at another base; RIP-relative code doesn't. Look back: [Chapter 25](25-the-pe-format-and-the-loader.md).
+
+</details>
+
 ## Build the practice programs
 
 This chapter's sources are in the repo's `lab/ch26` folder. Each program has its own DLL, which `make` builds first, into the same folder as the program, so Windows finds it there when the program starts. As before, don't read the sources once they are built.

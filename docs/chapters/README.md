@@ -2,6 +2,8 @@
 
 The course in order. Each chapter teaches one topic end to end: the background it needs, then hands-on exercises on practice programs in `lab/`. Each one states how long it takes, has two themed labs that put it to work on new programs, ends with questions to check yourself, extra credit and a **Key takeaways** study guide, and builds on the chapters before it. The last chapter of each group ends with a blind **checkpoint**: a program you solve without its source.
 
+Each chapter also opens with a **warm-up** on earlier chapters and has **quick checks** along the way, and the Note Atlas's **Review** page brings questions back on a schedule. [How to study with this course](../how-to-study.md) explains why and gives a routine for each session; read it first.
+
 New to C? Start with [Chapter 0](00-a-c-refresher.md), a short refresher on the C that decompilers show. Otherwise start with [Chapter 1](01-setting-up-the-lab.md), which sets up the lab and ends with your first reverse-engineered program. The programs for a chapter are in `lab/chNN/`; build them with `make chNN` from `Devkit.cmd` (or `make` for all of them). Spoilers, answer checks and extra-credit hints are in `lab/solutions/chNN/`.
 
 ## Part 1: Getting started
@@ -73,6 +75,7 @@ The rest of Part 7 (the debugger in depth, scripting II) and Part 8 (Real-world 
 
 ## Also useful
 
+- [How to study with this course](../how-to-study.md): what learning research says works, how the course uses it, and a routine for each study session.
 - [The toolbox](../toolbox.md): every program in the kit (Detect It Easy, PE-bear, FLOSS, capa, Process Monitor, Process Explorer, ImHex, Python, ScyllaHide and the side-by-side `Workbench.cmd`), the question each one answers, and the chapter that first uses it.
 - [Ghidra reference](../ghidra-reference.md) and [x64dbg reference](../x64dbg-reference.md): every tool feature the course teaches, with the chapter that covers it.
 - [Glossary](../glossary.md): short definitions of every term the course uses, with the chapter that teaches it. Also searchable in the Note Atlas.

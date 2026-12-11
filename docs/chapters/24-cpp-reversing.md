@@ -21,6 +21,29 @@ By the end of this chapter you can:
 3. Work out which function a virtual call reaches, statically in Ghidra and at runtime in x64dbg.
 4. Recognize `new`, constructors, destructors, `std::string`, `std::vector` and a thrown exception in the machine code.
 
+## Warm-up
+
+Two questions on earlier chapters that this one builds on. Answer them from memory before you look anything up: the effort of recalling is what makes it stick, and a miss shows you what to look back at first. [How to study with this course](../how-to-study.md) explains why.
+
+<details><summary>Quiz: What is the size of `struct { char a; double b; int c; }` on Windows x64, in bytes?</summary>
+
+Answer: 24
+Answer: 0x18
+
+`a` at 0, then 7 bytes of padding so `b` starts at 8, `c` at 16, then 4 bytes of padding so the size is a multiple of 8: 24. C++ classes are laid out the same way. Look back: [Chapter 19](19-structs-arrays-and-pointers.md).
+
+</details>
+
+<details><summary>Quiz: What kind of call is `call qword ptr [rax]`?</summary>
+
+- [x] An indirect call: the target is read from memory
+- [ ] A direct call to the address in RAX
+- [ ] A recursive call
+
+The brackets mean the address is loaded from memory at RAX, like the indirect `jmp` of a jump table. Virtual calls in this chapter look like this. Look back: [Chapter 15](15-branches-loops-and-switches.md).
+
+</details>
+
 ## Build the practice programs
 
 This chapter's sources are in the repo's `lab/ch24` folder. They are C++ (`.cpp`), so `make` builds them with `g++` instead of `gcc`. As before, don't read them once they are built.

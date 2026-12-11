@@ -23,6 +23,28 @@ By the end of this chapter you can:
 
 Chapters 19 to 21 form one block on data structures. [Chapter 20](20-structs-in-x64dbg-and-type-archives.md) follows the same records in x64dbg and shares a type between two programs. [Chapter 21](21-bit-flags-enums-and-equates.md) names the bit flags and enums inside them and ends the block with a checkpoint. The scripts in [Chapter 23](23-ghidra-scripting.md) read a table of records too.
 
+## Warm-up
+
+Two questions on earlier chapters that this one builds on. Answer them from memory before you look anything up: the effort of recalling is what makes it stick, and a miss shows you what to look back at first. [How to study with this course](../how-to-study.md) explains why.
+
+<details><summary>Quiz: What does `wcslen(L"abc")` return?</summary>
+
+Answer: 3
+
+`wcslen` counts characters, not bytes. The string itself takes 8 bytes: three 2-byte characters and a 2-byte zero. Look back: [Chapter 18](18-wide-strings-and-command-line-arguments.md).
+
+</details>
+
+<details><summary>Quiz: In `[rbx + rcx*4 + 8]`, which part is often an element size?</summary>
+
+- [x] The scale, 4
+- [ ] The displacement, 8
+- [ ] RBX
+
+The scale multiplies the index, so it is often the size of one element. A fixed displacement on a pointer is often a field offset, which this chapter builds on. Look back: [Chapter 5](05-reading-assembly.md).
+
+</details>
+
 ## What you need
 
 - The portable kit, as set up in [Chapter 1](01-setting-up-the-lab.md).

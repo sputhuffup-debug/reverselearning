@@ -16,6 +16,30 @@ With this method you can face any unknown program, from a crackme to the final c
 
 **New terms:** [triage](../glossary.md#triage), [Portable Executable](../glossary.md#portable-executable), [PE32+](../glossary.md#pe32), [hypothesis](../glossary.md#hypothesis), [static analysis](../glossary.md#static-analysis), [dynamic analysis](../glossary.md#dynamic-analysis), [packing](../glossary.md#packing), [entropy](../glossary.md#entropy), [baseline](../glossary.md#baseline), [capability](../glossary.md#capability), [decoded string](../glossary.md#decoded-string), [Process Monitor](../glossary.md#process-monitor)
 
+## Warm-up
+
+Two questions on earlier chapters that this one builds on. Answer them from memory before you look anything up: the effort of recalling is what makes it stick, and a miss shows you what to look back at first. [How to study with this course](../how-to-study.md) explains why.
+
+<details><summary>Quiz: Ghidra shows names such as `param_1`, `iVar1` and `local_c`. Why?</summary>
+
+- [ ] The program is damaged
+- [x] The compiler dropped the real names, and the decompiler makes up placeholders
+- [ ] Ghidra needs a plugin to show the real names
+
+Compiling loses names, types and the shape of the code. The decompiler guesses them back as placeholders, and you rename them as you understand them. Look back: [Chapter 0](00-a-c-refresher.md).
+
+</details>
+
+<details><summary>Quiz: The course programs are built with `-s`. What does that mean for you?</summary>
+
+- [x] The function names are stripped, so you recover them yourself
+- [ ] The code is optimized and hard to read
+- [ ] The strings are encrypted
+
+`-s` strips the symbol table, so `main` and the other functions have no names. `-O0` is what keeps the code close to the source. Look back: [Chapter 1](01-setting-up-the-lab.md).
+
+</details>
+
 ## The method in one page
 
 Each step answers one question and feeds the next.

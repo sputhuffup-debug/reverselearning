@@ -14,6 +14,28 @@ The chapter ends with a real result: you find a hidden password with Ghidra. Tha
 
 **New terms:** [virtual machine](../glossary.md#virtual-machine), [snapshot](../glossary.md#snapshot), [crackme](../glossary.md#crackme), [launcher](../glossary.md#launcher), [XREF](../glossary.md#xref), [decompiler](../glossary.md#decompiler), [signature](../glossary.md#signature)
 
+## Warm-up
+
+Every chapter from here on starts with two questions on earlier chapters. These two come from Chapter 0, the optional C refresher; if you skipped it, guess, and the explanation teaches the point. Answer from memory before you look anything up: the effort of recalling is what makes it stick, and a miss shows you what to look back at first. [How to study with this course](../how-to-study.md) explains why.
+
+<details><summary>Quiz: How many bytes does the C string `"cat"` take in memory?</summary>
+
+Answer: 4
+
+Three letters plus the terminating zero byte. C stores no length, so code finds the end by looking for that 0. Look back: [Chapter 0](00-a-c-refresher.md).
+
+</details>
+
+<details><summary>Quiz: What does `printf("%d", 'A')` print?</summary>
+
+- [ ] `A`
+- [x] `65`
+- [ ] `41`
+
+A character is a number: `'A'` is 65. `%c` would print `A`, and `%x` would print `41`, the same value in hex. Look back: [Chapter 0](00-a-c-refresher.md).
+
+</details>
+
 ## What you will be able to do
 
 By the end of this chapter you can:
@@ -170,7 +192,7 @@ One rule for all of them: their answers are **clues, not proof**. Detect It Easy
 
 `Devkit.cmd`'s shell also has the toolbox's command-line tools on its PATH: `python`, `floss`, `capa` and `diec`.
 
-Start `Ghidra.cmd` once now and close it again; the first start takes longer. Then start `Atlas.cmd`: your browser opens the Note Atlas. Leave it running while you work; Chapter 2 shows how to use it. Its **Manual** page has this course as a book, with a table of contents, search and the hints folded, so you can read the chapters on the VM next to your notes. Each chapter there also has a few **quick checks**: short questions with instant feedback, to test yourself as you read.
+Start `Ghidra.cmd` once now and close it again; the first start takes longer. Then start `Atlas.cmd`: your browser opens the Note Atlas. Leave it running while you work; Chapter 2 shows how to use it. Its **Manual** page has this course as a book, with a table of contents, search and the hints folded, so you can read the chapters on the VM next to your notes. Each chapter there also has a few **quick checks**: short questions with instant feedback, to test yourself as you read. The **Review** page brings the ones you have answered back over the following days and weeks; start each study session there. [How to study with this course](../how-to-study.md) explains why.
 
 Then start each toolbox launcher once, and close it again: `ImHex.cmd`, `DIE.cmd`, `PE-bear.cmd`, `ProcMon.cmd` and `ProcExp.cmd`. Process Monitor and Process Explorer show Microsoft's license the first time; accept it. Last, start `Workbench.cmd`. Ghidra opens on the left and x64dbg on the right; close both. You will use it from Chapter 8, where the two tools first work together.
 

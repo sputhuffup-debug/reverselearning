@@ -40,6 +40,30 @@ You don't need to memorize the earlier chapters. Throughout, a short "Background
 
 **Lab rules.** The rules from Chapter 1 still apply. Work in a VM with a snapshot, analyze only the practice programs, and keep notes. Here your notes also hold your finished scripts, with a comment on every line.
 
+## Warm-up
+
+Two questions on earlier chapters that this one builds on. Answer them from memory before you look anything up: the effort of recalling is what makes it stick, and a miss shows you what to look back at first. [How to study with this course](../how-to-study.md) explains why.
+
+<details><summary>Quiz: In Java, what happens when you call a method on `null`?</summary>
+
+- [x] It throws a `NullPointerException`
+- [ ] It returns 0
+- [ ] Nothing
+
+Many Ghidra lookups return `null` when they find nothing, so a script checks before it calls a method on the result. Look back: [Chapter 22](22-just-enough-java.md).
+
+</details>
+
+<details><summary>Quiz: Which Ghidra window lists every function, including the `FUN_` ones?</summary>
+
+- [x] The Symbol Tree
+- [ ] Defined Strings
+- [ ] The Console
+
+The Symbol Tree lists functions, imports and labels. A script walks the same list with `getFirstFunction()` and `getFunctionAfter()`. Look back: [Chapter 7](07-first-steps-in-ghidra.md).
+
+</details>
+
 ## How each exercise works
 
 Every exercise in this chapter follows the same five steps. Don't skip the first two; they are what make the script yours.

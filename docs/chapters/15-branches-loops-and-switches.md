@@ -18,6 +18,30 @@ By the end of the chapter you can:
 2. Tell a `for`, a `while` and a `do`-`while` loop apart by where their condition sits.
 3. Use x64dbg's conditional breakpoints, its command line and its graph view to stop exactly where you need.
 
+## Warm-up
+
+Two questions on earlier chapters that this one builds on. Answer them from memory before you look anything up: the effort of recalling is what makes it stick, and a miss shows you what to look back at first. [How to study with this course](../how-to-study.md) explains why.
+
+<details><summary>Quiz: What does `cmp eax, ebx` change?</summary>
+
+- [x] Only the flags
+- [ ] EAX
+- [ ] EAX and the flags
+
+`cmp` subtracts, sets the flags and throws the result away. No register changes, which is what makes it the first half of a branch. Look back: [Chapter 4](04-registers-flags-and-jumps.md).
+
+</details>
+
+<details><summary>Quiz: You put a breakpoint on a library function the check must use, then read the call stack. What does that find?</summary>
+
+- [x] The program's own code that called it
+- [ ] The library function's source code
+- [ ] The password
+
+Walking back up the call stack from the API leads to the interesting code in the program, even in a large one. Look back: [Chapter 14](14-capstone-the-boarding-pass.md).
+
+</details>
+
 ## How to read the worked examples
 
 The worked examples in this chapter and the next three are not exercise programs. Each shows C, the pseudo-code a reverser would write, and real MinGW GCC `-O0` output on 64-bit Windows, trimmed. Read them, don't type them in.

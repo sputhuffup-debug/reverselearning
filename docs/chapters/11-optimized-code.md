@@ -16,6 +16,28 @@ Optimization also explains why decompiled output can look nothing like the sourc
 
 **New terms:** [optimization level](../glossary.md#optimization-level), [inlining](../glossary.md#inlining), [tail call](../glossary.md#tail-call), [loop rotation](../glossary.md#loop-rotation), [loop unrolling](../glossary.md#loop-unrolling), [magic number](../glossary.md#magic-number), [Version Tracking](../glossary.md#version-tracking), [correlator](../glossary.md#correlator).
 
+## Warm-up
+
+Two questions on earlier chapters that this one builds on. Answer them from memory before you look anything up: the effort of recalling is what makes it stick, and a miss shows you what to look back at first. [How to study with this course](../how-to-study.md) explains why.
+
+<details><summary>Quiz: At `-O0`, where does a local variable live?</summary>
+
+- [x] In a stack slot such as `[rbp-0x4]`
+- [ ] In a register for the whole function
+- [ ] In `.data`
+
+At `-O0` every local has a slot in the stack frame, and the code loads it into a register to work on it. This chapter shows what changes when the optimizer keeps values in registers. Look back: [Chapter 5](05-reading-assembly.md).
+
+</details>
+
+<details><summary>Quiz: At a function's first instruction, what hex digit does RSP end in?</summary>
+
+Answer: 8
+
+RSP is a multiple of 16 at the `call`, and the `call` pushes an 8-byte return address, so at the first instruction RSP ends in 8. Look back: [Chapter 10](10-the-stack-and-calling-convention.md).
+
+</details>
+
 ## The programs
 
 The `lab/ch11` folder holds `levels.c` and the sources of the two [Labs](#labs). Its Makefile builds programs from earlier chapters again with `-O2`, builds `levels.c` at three levels, and builds the labs with `-O2`:

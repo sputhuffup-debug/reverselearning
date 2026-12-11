@@ -16,6 +16,26 @@ Every check a program makes, such as a password compare, ends in flags and a con
 
 **New terms:** [register](../glossary.md#register), [sub-register](../glossary.md#sub-register), [volatile register](../glossary.md#volatile-register), [RIP](../glossary.md#rip), [RSP](../glossary.md#rsp), [RBP](../glossary.md#rbp), [RFLAGS](../glossary.md#rflags), [zero flag](../glossary.md#zero-flag), [conditional jump](../glossary.md#conditional-jump), [fall through](../glossary.md#fall-through)
 
+## Warm-up
+
+Two questions on earlier chapters that this one builds on. Answer them from memory before you look anything up: the effort of recalling is what makes it stick, and a miss shows you what to look back at first. [How to study with this course](../how-to-study.md) explains why.
+
+<details><summary>Quiz: How many hex digits does one byte take?</summary>
+
+Answer: 2
+
+One hex digit is four bits, so a byte (eight bits) is always two hex digits, from `00` to `FF`. Look back: [Chapter 3](03-numbers-bytes-and-text.md).
+
+</details>
+
+<details><summary>Quiz: How many bytes is a dword?</summary>
+
+Answer: 4
+
+A byte is 1, a word 2, a dword 4 and a qword 8 bytes. Look back: [Chapter 3](03-numbers-bytes-and-text.md).
+
+</details>
+
 ## What a register is
 
 A **register** is a small storage slot inside the CPU. An x86-64 CPU has 16 general-purpose registers of 64 bits (8 bytes) each. Instructions work on registers far faster than on memory, so compiled code loads values into registers, works on them, and stores the results back.

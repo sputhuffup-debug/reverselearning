@@ -12,6 +12,29 @@ The stack holds the rest of the story. Reading a frame tells you what a function
 
 **New terms:** [stack](../glossary.md#stack), [stack frame](../glossary.md#stack-frame), [frame pointer](../glossary.md#frame-pointer), [calling convention](../glossary.md#calling-convention), [shadow space](../glossary.md#shadow-space), [stack argument](../glossary.md#stack-argument), [non-volatile register](../glossary.md#non-volatile-register), [stack alignment](../glossary.md#stack-alignment), [function signature](../glossary.md#function-signature), [call stack](../glossary.md#call-stack).
 
+## Warm-up
+
+Two questions on earlier chapters that this one builds on. Answer them from memory before you look anything up: the effort of recalling is what makes it stick, and a miss shows you what to look back at first. [How to study with this course](../how-to-study.md) explains why.
+
+<details><summary>Quiz: After `push rax`, RSP is...</summary>
+
+- [x] 8 lower
+- [ ] 8 higher
+- [ ] unchanged
+
+The stack grows down: `push` moves RSP down by 8, then stores the value at the new top. Look back: [Chapter 6](06-a-program-in-memory.md).
+
+</details>
+
+<details><summary>Quiz: You want execution always to take a conditional jump's fall-through path. What do you patch?</summary>
+
+- [x] NOP out the jump
+- [ ] Turn it into an unconditional `jmp`
+
+If the jump never happens, the code falls through every time. A `jmp` would always go to the target instead. Look back: [Chapter 9](09-capstone-solve-and-patch-ex3.md).
+
+</details>
+
 ## The program
 
 This chapter uses one new program, plus two for the [Labs](#labs). Their sources are in the repo's `lab/ch10` folder.

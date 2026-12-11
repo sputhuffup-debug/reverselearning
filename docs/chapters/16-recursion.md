@@ -23,6 +23,30 @@ By the end of the chapter you can:
 
 The worked examples follow the conventions in [How to read the worked examples](15-branches-loops-and-switches.md#how-to-read-the-worked-examples).
 
+## Warm-up
+
+Two questions on earlier chapters that this one builds on. Answer them from memory before you look anything up: the effort of recalling is what makes it stick, and a miss shows you what to look back at first. [How to study with this course](../how-to-study.md) explains why.
+
+<details><summary>Quiz: What does a conditional jump to a lower address usually mean?</summary>
+
+- [x] A loop: it is the back edge
+- [ ] A function call
+- [ ] A `switch`
+
+Jumping back to code that already ran repeats it. That is the one rule for spotting loops. Look back: [Chapter 15](15-branches-loops-and-switches.md).
+
+</details>
+
+<details><summary>Quiz: At `-O0`, where does GCC save the first argument (RCX) at the start of a function?</summary>
+
+- [x] At `[rbp+0x10]`, in the shadow space the caller reserved
+- [ ] In RBX
+- [ ] In `.data`
+
+The caller always reserves 32 bytes of shadow space, and GCC at `-O0` stores the register arguments there. This chapter shows why that matters when a function calls itself. Look back: [Chapter 10](10-the-stack-and-calling-convention.md).
+
+</details>
+
 ## Build the practice program
 
 [**ex3\_tower.c**](../../lab/ch16/ex3_tower.c): a level number checked with a recursive function. Don't read the source until you have finished with the tools.

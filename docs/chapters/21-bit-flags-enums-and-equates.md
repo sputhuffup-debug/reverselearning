@@ -19,6 +19,27 @@ By the end of this chapter you can:
 1. Read bit flags, packed fields and enums, and name them in Ghidra with enums and equates.
 2. Solve an unseen program on your own in the checkpoint.
 
+## Warm-up
+
+Two questions on earlier chapters that this one builds on. Answer them from memory before you look anything up: the effort of recalling is what makes it stick, and a miss shows you what to look back at first. [How to study with this course](../how-to-study.md) explains why.
+
+<details><summary>Quiz: How many bytes does a plain `[rcx+8]` read in x64dbg's expressions?</summary>
+
+Answer: 8
+
+Without a size prefix it reads 8 bytes, so a small field picks up its neighbours. Prefixes such as `dword:` read less. Look back: [Chapter 20](20-structs-in-x64dbg-and-type-archives.md).
+
+</details>
+
+<details><summary>Quiz: What is `0x0C` in binary?</summary>
+
+Answer: 0b1100
+Answer: 1100
+
+Each hex digit is four bits: C is 1100. Bit flags are much easier to read in binary, which this chapter needs. Look back: [Chapter 3](03-numbers-bytes-and-text.md).
+
+</details>
+
 ## Build the practice programs
 
 This chapter's source is in the repo's `lab/ch21` folder. As before, don't reread it once it's compiled.

@@ -16,6 +16,30 @@ This is also how you follow a pointer through memory, and how you recover text t
 
 **New terms:** [hexadecimal](../glossary.md#hexadecimal), [hex dump](../glossary.md#hex-dump), [little-endian](../glossary.md#endianness), [two's complement](../glossary.md#twos-complement), [sign extension](../glossary.md#sign-extension), [dword](../glossary.md#dword), [dereference](../glossary.md#dereference), [ASCII](../glossary.md#ascii), [wide string](../glossary.md#wide-string), [XOR](../glossary.md#xor), [hex editor](../glossary.md#hex-editor), [data inspector](../glossary.md#data-inspector)
 
+## Warm-up
+
+Two questions on earlier chapters that this one builds on. Answer them from memory before you look anything up: the effort of recalling is what makes it stick, and a miss shows you what to look back at first. [How to study with this course](../how-to-study.md) explains why.
+
+<details><summary>Quiz: You record a new target. What is the next step of the method?</summary>
+
+- [ ] Read the code from the entry point
+- [x] Triage: file kind, sections, imports and strings
+- [ ] Run it in the debugger
+
+Triage takes minutes and points at the code that matters, so you don't have to read thousands of functions to find it. Look back: [Chapter 2](02-approaching-an-unknown-program.md).
+
+</details>
+
+<details><summary>Quiz: A function calls `strcmp` near the text "Access denied", but you haven't tested anything yet. How do you record that it checks the password?</summary>
+
+- [ ] As known
+- [x] As guessed, with the evidence and the cheapest test
+- [ ] Not at all until you are sure
+
+Keep known, guessed and checked apart. A guess with its evidence and a test is a hypothesis, and testing it is the next step. Look back: [Chapter 2](02-approaching-an-unknown-program.md).
+
+</details>
+
 ## Three ways to write a number
 
 A number is the same value however you write it. Only the notation changes.
