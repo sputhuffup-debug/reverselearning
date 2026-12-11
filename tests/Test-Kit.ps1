@@ -160,7 +160,8 @@ foreach ($l in 'x64dbg', 'x32dbg', 'Devkit', 'Devkit32', 'ImHex', 'DIE', 'PE-bea
 }
 $d = Invoke-Launcher 'Devkit'
 Write-Result ($d.Log -match 'gcc --version exit code: 0') 'Devkit.cmd /check finds the compiler' "(log: $($d.Log))"
-Write-Result ($d.Log -match 'toolbox on PATH: python, floss, capa, diec') 'Devkit.cmd puts the toolbox on PATH' "(log: $($d.Log))"
+Write-Result ($d.Log -match 'toolbox on PATH: python, floss, capa, diec, imhex, procmon, java, javac, analyzeHeadless, kit launchers') 'Devkit.cmd puts the toolbox on PATH' "(log: $($d.Log))"
+Write-Result ($d.Log -match 'fix-ghidra-paths.ps1 exit code: 0') 'Devkit.cmd points analyzeHeadless at the kit''s Java' "(log: $($d.Log))"
 Write-Result ($d.Log -match 'CC32DIR=.+/w64devkit32/bin') 'Devkit.cmd names the 32-bit compiler for make' "(log: $($d.Log))"
 foreach ($wb in @(@{ Args = @(); Expect = 'layout=halves' }, @{ Args = @('/32', '/atlas'); Expect = 'debugger=x32dbg layout=thirds' })) {
     $w = Invoke-Launcher 'Workbench' $wb.Args
@@ -251,6 +252,19 @@ try {
         if ($null -eq $cwd) { $cwd = '' }
         Write-Result ((ConvertTo-Comparable $cwd) -eq (ConvertTo-Comparable $c.Expect)) "Devkit.cmd shell starts in: $($c.Name)" `
             "(expected '$($c.Expect)'; output: $($r.Output))"
+    }
+
+    # Every command-line tool in the kit runs by name in the Devkit shell, from any folder.
+    $toolCmds = @('python --version', 'java -version', 'javac -version', 'command -v floss', 'command -v capa', 'command -v diec',
+                  'command -v imhex', 'command -v Procmon64', 'command -v analyzeHeadless.bat', 'command -v x64dbg.cmd', 'command -v Ghidra.cmd', 'exit')
+    $r = Invoke-Program 'cmd.exe' $toolCmds -Arguments @('/c', "`"`"$probe`" `"$OutDir`"`"") -TimeoutSec 180
+    foreach ($t in @(@{ Name = 'python'; Re = 'Python 3\.' }, @{ Name = 'floss'; Re = '(?i)[\\/]floss[\\/]floss(\.exe)?\s*$' }, @{ Name = 'capa'; Re = '(?i)[\\/]capa[\\/]capa(\.exe)?\s*$' },
+                     @{ Name = 'diec'; Re = '(?i)[\\/]die[\\/]diec(\.exe)?\s*$' }, @{ Name = 'java'; Re = '(?i)openjdk version' }, @{ Name = 'javac'; Re = 'javac \d' },
+                     @{ Name = 'imhex'; Re = '(?i)[\\/]imhex[\\/]imhex(\.exe)?\s*$' }, @{ Name = 'Procmon64'; Re = '(?i)[\\/]sysinternals[\\/]Procmon64(\.exe)?\s*$' },
+                     @{ Name = 'analyzeHeadless.bat'; Re = '(?i)[\\/]ghidra[\\/]support[\\/]analyzeHeadless\.bat\s*$' },
+                     @{ Name = 'x64dbg.cmd'; Re = '(?i)[\\/]x64dbg\.cmd\s*$' }, @{ Name = 'Ghidra.cmd'; Re = '(?i)[\\/]Ghidra\.cmd\s*$' })) {
+        $hit = @(($r.Output -split "`r?`n") | Where-Object { $_ -match $t.Re }).Count -gt 0
+        Write-Result $hit "Devkit.cmd shell runs $($t.Name) by name" "(output: $($r.Output))"
     }
 } finally {
     Remove-Item -LiteralPath $probe -ErrorAction SilentlyContinue

@@ -190,7 +190,7 @@ One rule for all of them: their answers are **clues, not proof**. Detect It Easy
 | `ProcMon.cmd` | Process Monitor (Sysinternals) | Records the files and registry keys a program touches. Asks for administrator rights. |
 | `ProcExp.cmd` | Process Explorer (Sysinternals) | Processes, and the DLLs and memory of each. First used in Chapter 6. |
 
-`Devkit.cmd`'s shell also has the toolbox's command-line tools on its PATH: `python`, `floss`, `capa` and `diec`.
+`Devkit.cmd`'s and `Devkit32.cmd`'s shells also have every command-line tool in the kit on their PATH: `python`, `floss`, `capa`, `diec`, `imhex` (ImHex's command line), `java` and `javac`, Ghidra's `analyzeHeadless.bat`, and every launcher of the kit by name, such as `x64dbg.cmd`. [The toolbox](../toolbox.md#in-the-devkit-shell) lists them.
 
 Start `Ghidra.cmd` once now and close it again; the first start takes longer. Then start `Atlas.cmd`: your browser opens the Note Atlas. Leave it running while you work; Chapter 2 shows how to use it. Its **Manual** page has this course as a book, with a table of contents, search and the hints folded, so you can read the chapters on the VM next to your notes. Each chapter there also has a few **quick checks**: short questions with instant feedback, to test yourself as you read. The **Review** page brings the ones you have answered back over the following days and weeks; start each study session there. [How to study with this course](../how-to-study.md) explains why.
 
@@ -603,7 +603,7 @@ A study guide for this chapter. Read it before you move on, and come back to it 
 - **Fix the Devkit folder.** If `Devkit.cmd` opens in the wrong place, edit `data\lab-path.txt` or pass the folder: `Devkit.cmd D:\path\to\lab`.
 - **Keep your own launcher edits.** Add the line `rem portable-re-lab: keep` to a launcher, and a rebuild leaves it alone.
 - **Note Atlas.** `Atlas.cmd` opens your notes at `http://localhost:8765/`. Notes are JSON files in `notes\`, and a rebuild never touches them.
-- **The toolbox reference.** [The toolbox](../toolbox.md) lists every tool, how to start it, the question it answers and the chapter that first uses it. In the Devkit shell, `diec`, `floss`, `capa` and `python` are on the PATH.
+- **The toolbox reference.** [The toolbox](../toolbox.md) lists every tool, how to start it, the question it answers and the chapter that first uses it. In the Devkit shell, every command-line tool in the kit is on the PATH.
 - **Ghidra's first route.** New project in `projects\`, File → Import File, analyze with the defaults, Window → Defined Strings, filter, double-click, follow the XREF, read the Decompiler.
 - **Predict first.** Write down what you expect before you run or open anything, then check.
 - **Read every check in the function.** A program can compare input more than once, and a string in the list can be a trap. Note what each `strcmp` leads to before you test it.
